@@ -20,7 +20,6 @@ On Windows, Rust also needs the Visual Studio C++ build tools.
 
 ```sh
 cd src-tauri
-cargo tauri android init
 cargo tauri android build --debug --apk --target aarch64
 ```
 
