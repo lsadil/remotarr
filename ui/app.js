@@ -410,11 +410,43 @@ function openMovie(id) {
   return page;
 }
 
-// ------------------------------------------------------------------ release picker (interactive search, tracker filter)
+// ------------------------------------------------------------------ release picker (interactive search, filters)
+const trackerName = (n) => n.replace(/ \(Prowlarr\)$/, "");
+const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
+function resKey(r) {
+  const n = r.quality?.quality?.resolution || 0;
+  return n >= 2160 ? "2160" : n >= 1080 ? "1080" : n >= 720 ? "720" : n > 0 ? "sd" : "0";
+}
+function episodesTag(r) {
+  const eps = r.episodeNumbers?.length ? r.episodeNumbers : r.mappedEpisodeNumbers || [];
+  if (r.fullSeason || !eps.length) return "";
+  const e = (n) => "E" + String(n).padStart(2, "0");
+  return `<span class="tag">${eps.length > 1 ? `${e(Math.min(...eps))}–${e(Math.max(...eps))}` : e(eps[0])}</span>`;
+}
+
 function openReleases(service, query, title, tracker = null, parentPage = null) {
-  let filter = tracker ?? settings.preferredTracker ?? "";
+  // Active filters ("" = no filter). tracker matches by substring so a preferred tracker like "C411" matches "C411 (Prowlarr)".
+  const f = { tracker: tracker ?? settings.preferredTracker ?? "", type: "", res: "" };
+  const test = {
+    tracker: (r, v) => r.indexer.toLowerCase().includes(v.toLowerCase()),
+    type: (r, v) => (v === "pack") === !!r.fullSeason,
+    res: (r, v) => resKey(r) === v,
+  };
   let hideRejected = false;
   let releases = null;
+  /** Releases passing every filter except `skip`, so a row's counts reflect the other rows' choices. */
+  const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
+    Object.keys(test).every((k) => k === skip || !f[k] || test[k](r, f[k])));
+  /** One row of filter chips. Options with no release are hidden; a row with a single option is hidden. */
+  function chipRow(key, allLabel, options, alwaysShow = false) {
+    const base = matching(key);
+    const isOn = (v) => (key === "tracker" ? !!f.tracker && test.tracker({ indexer: v }, f.tracker) : f[key] === v);
+    const items = options.map(([v, label]) => [v, label, base.filter((r) => test[key](r, v)).length])
+      .filter(([v, , n]) => n || isOn(v));
+    if (!alwaysShow && !f[key] && items.length < 2) return "";
+    const chip = (v, label, on) => `<button class="chip ${on ? "on" : ""}" data-k="${key}" data-v="${esc(v)}">${icon("check")}${esc(label)}</button>`;
+    return `<div class="chips">${chip("", `${allLabel} (${base.length})`, !f[key])}${items.map(([v, label, n]) => chip(v, `${label} (${n})`, isOn(v))).join("")}</div>`;
+  }
   const page = openPage(title, async (c) => {
     if (!releases) {
       c.innerHTML = `<div class="progress indeterminate"><span></span></div>
@@ -423,16 +455,14 @@ function openReleases(service, query, title, tracker = null, parentPage = null) 
       catch (e) { c.innerHTML = empty("search", esc(String(e))); return; }
       releases.sort((a, b) => (a.rejected - b.rejected) || ((b.seeders ?? 0) - (a.seeders ?? 0)));
       // If the preferred tracker returned nothing, fall back to all.
-      if (filter && !releases.some((r) => r.indexer.toLowerCase().includes(filter.toLowerCase()))) filter = "";
+      if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
     }
     const indexers = [...new Set(releases.map((r) => r.indexer))].sort();
-    const count = (n) => releases.filter((r) => r.indexer === n).length;
-    const shown = releases.filter((r) => (!filter || r.indexer.toLowerCase().includes(filter.toLowerCase())) && (!hideRejected || !r.rejected));
+    const shown = matching(null);
     c.innerHTML = `
-      <div class="chips">
-        <button class="chip ${!filter ? "on" : ""}" data-f="">${icon("check")}All trackers (${releases.length})</button>
-        ${indexers.map((n) => `<button class="chip ${filter && n.toLowerCase().includes(filter.toLowerCase()) ? "on" : ""}" data-f="${esc(n)}">${icon("check")}${esc(n.replace(/ \(Prowlarr\)$/, ""))} (${count(n)})</button>`).join("")}
-      </div>
+      ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
+      ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
+      ${chipRow("res", "Any quality", RESOLUTIONS)}
       <label class="switch-row"><span class="grow body-s">Hide rejected releases</span>
         <span class="switch"><input type="checkbox" id="hide-rej" ${hideRejected ? "checked" : ""}><span></span></span></label>
       ${shown.length ? shown.map((r, i) => `
@@ -443,16 +473,16 @@ function openReleases(service, query, title, tracker = null, parentPage = null) 
             <span class="tag">${size(r.size)}</span>
             <span class="tag ok">▲ ${r.seeders ?? "?"}</span>
             <span class="tag">${ageText(r.ageHours ?? (r.age ?? 0) * 24)}</span>
-            ${r.fullSeason ? `<span class="tag">Season pack</span>` : ""}
+            ${r.fullSeason ? `<span class="tag">Season pack</span>` : episodesTag(r)}
             ${(r.languages || []).slice(0, 3).map((l) => `<span class="tag">${esc(l.name)}</span>`).join("")}
-            <span class="body-s">${esc(r.indexer.replace(/ \(Prowlarr\)$/, ""))}</span>
+            <span class="body-s">${esc(trackerName(r.indexer))}</span>
           </div>
           ${r.rejected ? `<div class="reasons">${(r.rejections || []).map((x) => esc(typeof x === "string" ? x : x.reason)).join("<br>")}</div>` : ""}
           <div class="actions"><button class="btn ${r.rejected ? "outlined" : "tonal"}" data-i="${releases.indexOf(r)}">${icon("download")}${r.rejected ? "Download anyway" : "Download"}</button></div>
         </div>`).join("") : empty("search", "No release for this filter")}`;
     c.onclick = async (e) => {
       const chip = e.target.closest(".chip");
-      if (chip) { filter = chip.dataset.f; page.refresh(); return; }
+      if (chip) { f[chip.dataset.k] = chip.dataset.v; page.refresh(); return; }
       const b = e.target.closest("button[data-i]"); if (!b) return;
       const r = releases[+b.dataset.i];
       b.disabled = true;
@@ -478,14 +508,14 @@ async function loadTrackerChips() {
     const names = idx.filter((i) => i.enableInteractiveSearch !== false).map((i) => i.name);
     el.innerHTML = `<button class="chip ${discTracker === null ? "on" : ""}" data-t="">${icon("check")}Automatic</button>` +
       names.sort((a, b) => (b.toLowerCase().includes((settings.preferredTracker || "~").toLowerCase())) - (a.toLowerCase().includes((settings.preferredTracker || "~").toLowerCase())) || a.localeCompare(b))
-        .map((n) => `<button class="chip ${discTracker === n ? "on" : ""}" data-t="${esc(n)}">${icon("check")}${esc(n.replace(/ \(Prowlarr\)$/, ""))}</button>`).join("");
+        .map((n) => `<button class="chip ${discTracker === n ? "on" : ""}" data-t="${esc(n)}">${icon("check")}${esc(trackerName(n))}</button>`).join("");
   } catch { el.innerHTML = ""; }
 }
 $("#disc-trackers").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   discTracker = c.dataset.t || null;
   $$(".chip", $("#disc-trackers")).forEach((x) => x.classList.toggle("on", x === c));
-  snack(discTracker ? `New additions: you'll pick a ${discTracker.replace(/ \(Prowlarr\)$/, "")} release` : "New additions: best release, any tracker");
+  snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
 segmented($('[data-seg="disc"]'), (v) => {
   discKind = v; discResults = []; $("#disc-list").innerHTML = "";
@@ -534,7 +564,7 @@ async function openAddSheet(kind, item) {
     ]);
   } catch (err) { return fail(err); }
   const prefQ = localStorage.getItem("qp-" + service);
-  const trackerLabel = discTracker ? discTracker.replace(/ \(Prowlarr\)$/, "") : null;
+  const trackerLabel = discTracker ? trackerName(discTracker) : null;
   const sheet = openSheet(`
     <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${item.year || ""}</div></div></div>
     <label class="field"><span>Quality profile</span><select id="add-q">${profiles.map((p) => `<option value="${p.id}" ${String(p.id) === prefQ ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
