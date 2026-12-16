@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141218" />
+  <title>Remotarr</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="appbar" id="appbar">
+    <div class="title-l" id="appbar-title">Library</div>
+    <button class="icon-btn" id="btn-refresh" aria-label="Refresh"></button>
+    <button class="icon-btn" id="btn-settings" aria-label="Settings"></button>
+  </header>
+
+  <main>
+    <!-- LIBRARY -->
+    <section class="view active" id="view-library">
+      <div class="segmented" data-seg="lib">
+        <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
+        <button data-v="movies"><svg class="i"></svg>Movies</button>
+      </div>
+      <div class="searchbar">
+        <svg class="i" data-icon="search"></svg>
+        <input id="lib-filter" type="search" placeholder="Filter your library" autocomplete="off" />
+      </div>
+      <div id="lib-list"></div>
+    </section>
+
+    <!-- DISCOVER -->
+    <section class="view" id="view-discover">
+      <div class="segmented" data-seg="disc">
+        <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
+        <button data-v="movies"><svg class="i"></svg>Movies</button>
+      </div>
+      <form class="searchbar" id="disc-form">
+        <svg class="i" data-icon="search"></svg>
+        <input id="disc-query" type="search" placeholder="Search a new show" autocomplete="off" enterkeyhint="search" />
+      </form>
+      <div class="chips" id="disc-trackers"></div>
+      <div id="disc-list"></div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section class="view" id="view-upload">
+      <div class="section-title">Add a torrent</div>
+      <div class="card">
+        <label class="drop" id="drop">
+          <svg class="i" data-icon="upload"></svg>
+          <span id="drop-label">Choose a .torrent file</span>
+          <input type="file" id="file" accept=".torrent,application/x-bittorrent" hidden />
+        </label>
+        <label class="field"><span>…or paste a magnet link</span>
+          <input id="magnet" placeholder="magnet:?xt=urn:btih:…" autocomplete="off" /></label>
+
+        <div class="segmented" data-seg="dest">
+          <button data-v="tv" class="on"><svg class="i"></svg>Show</button>
+          <button data-v="movies"><svg class="i"></svg>Movie</button>
+          <button data-v="direct"><svg class="i"></svg>Direct</button>
+        </div>
+        <p class="hint" id="dest-hint"></p>
+        <div id="direct-opts" hidden>
+          <label class="field"><span>Library</span>
+            <select id="direct-lib"><option value="Shows">Shows</option><option value="Movies">Movies</option></select></label>
+          <label class="field" id="direct-name-wrap"><span>Show folder name</span>
+            <input id="direct-name" placeholder="e.g. L'amour est dans le pré" /></label>
+        </div>
+        <button class="btn filled block" id="btn-upload" style="margin-top:12px">Add to qBittorrent</button>
+      </div>
+
+      <div class="section-title">Jellyfin</div>
+      <div class="card">
+        <div class="switch-row">
+          <div class="grow"><div class="title-s">Scan library</div>
+            <div class="body-s" id="scan-status">Makes Jellyfin find new files now</div></div>
+          <button class="btn tonal" id="btn-scan">Scan</button>
+        </div>
+      </div>
+
+      <div class="section-title">Downloads</div>
+      <div id="dl-list"></div>
+    </section>
+  </main>
+
+  <nav class="navbar" id="navbar">
+    <button data-view="library" class="active"><span class="pill"><svg class="i" data-icon="library"></svg></span>Library</button>
+    <button data-view="discover"><span class="pill"><svg class="i" data-icon="explore"></svg></span>Discover</button>
+    <button data-view="upload"><span class="pill"><svg class="i" data-icon="upload"></svg></span>Upload</button>
+  </nav>
+
+  <div class="snackbar" id="snackbar"></div>
+  <script src="app.js"></script>
+</body>
+</html>
