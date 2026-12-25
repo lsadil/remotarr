@@ -12,6 +12,7 @@
 <body>
   <mdui-top-app-bar id="appbar" scroll-behavior="elevate">
     <mdui-top-app-bar-title id="appbar-title">Library</mdui-top-app-bar-title>
+    <mdui-button-icon id="btn-filter" hidden><svg class="i" data-icon="tune"></svg></mdui-button-icon>
     <mdui-button-icon id="btn-select" hidden><svg class="i" data-icon="checklist"></svg></mdui-button-icon>
     <mdui-button-icon id="btn-refresh"><svg class="i" data-icon="refresh"></svg></mdui-button-icon>
     <mdui-button-icon id="btn-settings"><svg class="i" data-icon="settings"></svg></mdui-button-icon>
@@ -32,14 +33,8 @@
         <mdui-segmented-button value="shows">Shows</mdui-segmented-button>
         <mdui-segmented-button value="movies">Movies</mdui-segmented-button>
       </mdui-segmented-button-group>
-      <div class="field-row">
-        <mdui-text-field id="lib-filter" class="search" variant="outlined" placeholder="Filter your library" clearable autocomplete="off">
-          <svg class="i" slot="icon" data-icon="search"></svg></mdui-text-field>
-        <mdui-select id="lib-sort" variant="outlined" value="az">
-          <mdui-menu-item value="az">A–Z</mdui-menu-item><mdui-menu-item value="added">Recently added</mdui-menu-item>
-          <mdui-menu-item value="size">Size</mdui-menu-item><mdui-menu-item value="year">Year</mdui-menu-item></mdui-select>
-      </div>
-      <div class="chips" id="lib-chips"></div>
+      <mdui-text-field id="lib-filter" class="search" variant="outlined" placeholder="Filter your library" clearable autocomplete="off">
+        <svg class="i" slot="icon" data-icon="search"></svg></mdui-text-field>
       <div id="lib-list"></div>
     </section>
 

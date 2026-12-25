@@ -1,4 +1,5 @@
 import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
+import { openFilterSheet, triRow, checkRow, nextTri, sortRow, choiceChips, sheetLabel } from "./filter-sheet.js";
 import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { kinds } from "./nav.js";
@@ -65,53 +66,110 @@ export const slimItem = (i) => ({
 });
 
 const sizeOf = (i) => i.statistics?.sizeOnDisk ?? i.sizeOnDisk ?? 0;
+const missingOf = (i) => Math.max(0, (i.statistics?.episodeCount ?? 0) - (i.statistics?.episodeFileCount ?? 0));
+const released = (i) => !isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas);
 const LIB_SORTS = {
-  az: (a, b) => (a.sortTitle || a.title).localeCompare(b.sortTitle || b.title),
-  added: (a, b) => new Date(b.added || 0) - new Date(a.added || 0),
-  size: (a, b) => sizeOf(b) - sizeOf(a),
-  year: (a, b) => (b.year || 0) - (a.year || 0),
+  az: { label: "Alphabetically", asc: true, cmp: (a, b) => (a.sortTitle || a.title).localeCompare(b.sortTitle || b.title) },
+  added: { label: "Date added", asc: false, cmp: (a, b) => new Date(a.added || 0) - new Date(b.added || 0) },
+  size: { label: "Size on disk", asc: false, cmp: (a, b) => sizeOf(a) - sizeOf(b) },
+  year: { label: "Year", asc: false, cmp: (a, b) => (a.year || 0) - (b.year || 0) },
+  missing: { label: "Missing episodes", asc: false, cmp: (a, b) => missingOf(a) - missingOf(b), shows: true },
 };
-const LIB_FILTERS = [
-  ["all", "All", () => true],
-  ["missing", "Missing", (i) => i.statistics ? (i.statistics.episodeFileCount ?? 0) < (i.statistics.episodeCount ?? 0)
-    : i.monitored && !i.hasFile && !isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas)],
-  ["downloading", "Downloading", (i) => !!queueMap[i.id]],
-  ["unmonitored", "Unmonitored", (i) => !i.monitored],
-];
-let libFilter = "all";
+const LIB_FILTERS = {
+  shows: [
+    ["missing", "Missing episodes", (i) => missingOf(i) > 0],
+    ["downloading", "Downloading", (i) => !!queueMap[i.id]],
+    ["monitored", "Monitored", (i) => i.monitored],
+    ["continuing", "Continuing", (i) => i.status === "continuing"],
+  ],
+  movies: [
+    ["downloaded", "Downloaded", (i) => i.hasFile],
+    ["downloading", "Downloading", (i) => !!queueMap[i.id]],
+    ["monitored", "Monitored", (i) => i.monitored],
+    ["released", "Released", released],
+  ],
+};
+const DISPLAYS = [["compact", "Compact grid"], ["comfortable", "Comfortable grid"], ["list", "List"]];
+const VIEW_KEY = "remotarr-lib-view";
+const libView = { sort: "az", asc: true, display: "list", badges: true, filters: { shows: {}, movies: {} } };
+try { Object.assign(libView, JSON.parse(localStorage.getItem(VIEW_KEY) || "{}")); } catch {}
+const saveLibView = () => localStorage.setItem(VIEW_KEY, JSON.stringify(libView));
+export const libFiltered = () => Object.values(libView.filters[libKind] || {}).some(Boolean);
+
+export function openLibrarySheet() {
+  const filters = libView.filters[libKind] ||= {};
+  openFilterSheet([
+    {
+      id: "filter", label: "Filter",
+      render: () => LIB_FILTERS[libKind].map(([k, label]) => triRow(k, label, filters[k])).join(""),
+      click: (t) => { const r = t.closest("[data-tri]"); if (r) filters[r.dataset.tri] = nextTri(filters[r.dataset.tri]); },
+    },
+    {
+      id: "sort", label: "Sort",
+      render: () => Object.entries(LIB_SORTS).filter(([, s]) => !s.shows || libKind === "shows")
+        .map(([k, s]) => sortRow(k, s.label, libView.sort, libView.asc)).join(""),
+      click: (t) => {
+        const r = t.closest("[data-sort]"); if (!r) return;
+        if (libView.sort === r.dataset.sort) libView.asc = !libView.asc;
+        else { libView.sort = r.dataset.sort; libView.asc = LIB_SORTS[libView.sort].asc; }
+      },
+    },
+    {
+      id: "display", label: "Display",
+      render: () => sheetLabel("Display mode") + choiceChips("display", DISPLAYS, libView.display)
+        + sheetLabel("Badges") + checkRow("badges", libKind === "shows" ? "Missing episodes and downloads" : "Downloads", libView.badges),
+      click: (t) => {
+        const c = t.closest("[data-choice]"); if (c) libView.display = c.dataset.v;
+        if (t.closest("[data-check]")) libView.badges = !libView.badges;
+      },
+    },
+  ].map((tab) => ({ ...tab, click: (t) => { tab.click(t); saveLibView(); renderLibrary(); } })));
+}
+
+function libRow(i) {
+  const dl = queueMap[i.id];
+  let line, pct, tags = "";
+  if (libKind === "shows") {
+    const s = i.statistics || {};
+    const have = s.episodeFileCount ?? 0, total = s.episodeCount ?? 0;
+    pct = total ? have / total : 0;
+    line = `${have}/${total} episodes · ${size(s.sizeOnDisk)}`;
+    if (i.status === "continuing") tags += `<span class="tag">Continuing</span>`;
+  } else {
+    pct = i.hasFile ? 1 : 0;
+    line = i.hasFile ? `${size(i.sizeOnDisk)} · ${esc(i.movieFile?.quality?.quality?.name || "")}` : (released(i) ? "Missing" : "Not released");
+  }
+  if (dl) tags += `<span class="tag accent">${icon("download")} <span data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span></span>`;
+  if (!i.monitored) tags += `<span class="tag">Unmonitored</span>`;
+  return `<div class="row click" data-id="${i.id}">
+    ${posterImg(i)}
+    <div class="grow"><div class="title-m ellipsis">${esc(i.title)}</div>
+      <div class="body-s">${i.year || ""} · ${line}</div>
+      ${tags ? `<div class="meta">${tags}</div>` : ""}
+      <mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress></div>
+  </div>`;
+}
+
+function libTile(i) {
+  const dl = queueMap[i.id], missing = libKind === "shows" ? missingOf(i) : 0;
+  const badges = !libView.badges ? "" : (missing ? `<span class="badge">${missing}</span>` : "")
+    + (dl ? `<span class="badge alt" data-hash="${dl.hash}" data-short>${Math.round(livePct(dl) * 100)}%</span>` : "");
+  return `<div class="tile ${libView.display}" data-id="${i.id}">${posterImg(i, "cover-img")}
+    ${badges ? `<div class="badges">${badges}</div>` : ""}<div class="t-title">${esc(i.title)}</div></div>`;
+}
 
 export function renderLibrary() {
   const f = $("#lib-filter").value.trim().toLowerCase();
-  const matching = libItems.filter((i) => !f || i.title.toLowerCase().includes(f));
-  const counts = LIB_FILTERS.map(([v, label, test]) => [v, label, matching.filter(test).length]);
-  $("#lib-chips").innerHTML = counts.filter(([v, , n]) => v === "all" || n || v === libFilter)
-    .map(([v, label, n]) => `<mdui-chip class="chip" variant="filter" ${libFilter === v ? "selected" : ""} data-f="${v}">${label} (${n})</mdui-chip>`).join("");
-  const test = LIB_FILTERS.find(([v]) => v === libFilter)?.[2] || (() => true);
-  const items = matching.filter(test).sort(LIB_SORTS[$("#lib-sort").value] || LIB_SORTS.az);
-  if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFilter !== "all" ? "No match" : "Nothing here yet. Add something in Discover."); return; }
-  $("#lib-list").innerHTML = `<div class="list">${items.map((i) => {
-    const dl = queueMap[i.id];
-    let line, pct, tags = "";
-    if (libKind === "shows") {
-      const s = i.statistics || {};
-      const have = s.episodeFileCount ?? 0, total = s.episodeCount ?? 0;
-      pct = total ? have / total : 0;
-      line = `${have}/${total} episodes · ${size(s.sizeOnDisk)}`;
-      if (i.status === "continuing") tags += `<span class="tag">Continuing</span>`;
-    } else {
-      pct = i.hasFile ? 1 : 0;
-      line = i.hasFile ? `${size(i.sizeOnDisk)} · ${esc(i.movieFile?.quality?.quality?.name || "")}` : (isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas) ? "Not released" : "Missing");
-    }
-    if (dl) tags += `<span class="tag accent">${icon("download")} <span data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span></span>`;
-    if (!i.monitored) tags += `<span class="tag">Unmonitored</span>`;
-    return `<button class="row click" data-id="${i.id}">
-      ${posterImg(i)}
-      <div class="grow"><div class="title-m ellipsis">${esc(i.title)}</div>
-        <div class="body-s">${i.year || ""} · ${line}</div>
-        ${tags ? `<div class="meta">${tags}</div>` : ""}
-        <mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress></div>
-    </button>`;
-  }).join("")}</div>`;
+  const filters = libView.filters[libKind] || {};
+  const tests = LIB_FILTERS[libKind].filter(([k]) => filters[k]).map(([k, , test]) => (i) => !!test(i) === (filters[k] === 1));
+  const sort = (libKind === "shows" || !LIB_SORTS[libView.sort]?.shows) && LIB_SORTS[libView.sort] || LIB_SORTS.az;
+  const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && tests.every((t) => t(i)))
+    .sort((a, b) => (libView.asc ? 1 : -1) * sort.cmp(a, b));
+  $("#btn-filter").classList.toggle("on", libFiltered());
+  if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover."); return; }
+  $("#lib-list").innerHTML = libView.display === "list"
+    ? `<div class="list">${items.map(libRow).join("")}</div>`
+    : `<div class="lib-grid">${items.map(libTile).join("")}</div>`;
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
 segmented($('[data-seg="lib"]'), (v) => { libKind = v; $("#lib-filter").value = ""; loadLibrary(); });
@@ -119,14 +177,8 @@ export function libraryUseKinds(k) {
   if (!k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
 }
 $("#lib-filter").addEventListener("input", renderLibrary);
-$("#lib-sort").value = localStorage.getItem("remotarr-lib-sort") || "az";
-$("#lib-sort").addEventListener("change", (e) => { localStorage.setItem("remotarr-lib-sort", e.target.value); renderLibrary(); });
-$("#lib-chips").addEventListener("click", (e) => {
-  const c = e.target.closest(".chip"); if (!c) return;
-  libFilter = c.dataset.f; renderLibrary();
-});
 $("#lib-list").addEventListener("click", (e) => {
-  const r = e.target.closest(".row[data-id]"); if (!r) return;
+  const r = e.target.closest("[data-id]"); if (!r) return;
   libKind === "shows" ? openSeries(+r.dataset.id) : openMovie(+r.dataset.id);
 });
 
