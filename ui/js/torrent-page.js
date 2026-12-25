@@ -41,13 +41,13 @@ export function openTorrent(hash) {
         ${t.category ? `<span class="tag">${esc(t.category)}</span>` : ""}
       </div>
       <div class="btn-row" style="margin-top:16px">
-        <mdui-button variant="tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</mdui-button>
+        <mdui-button variant="tonal" data-a="toggle">${slotIcon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</mdui-button>
         <mdui-button variant="outlined" data-a="recheck">Recheck</mdui-button>
         <mdui-button variant="outlined" data-a="reannounce">Reannounce</mdui-button>
         <mdui-button variant="outlined" data-a="delete">${slotIcon("del")}Delete</mdui-button>
       </div>
       <div class="section-title">Files (${files.length})</div>
-      <div class="list">${list.slice(0, 300).map((f) => `<div class="row" style="padding:8px 0">
+      <div class="list files">${list.slice(0, 300).map((f) => `<div class="row">
         <div class="grow"><div class="body-m" style="word-break:break-word">${esc(f.label)}</div>
           <div class="body-s">${size(f.size)} · ${Math.round(f.progress * 100)}%</div></div>
         <mdui-select class="mini-select" variant="outlined" data-file="${f.id}" value="${f.priority}">${prio(f.priority).map(([n, l]) => `<mdui-menu-item value="${n}">${l}</mdui-menu-item>`).join("")}</mdui-select>
