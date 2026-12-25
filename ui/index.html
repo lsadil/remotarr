@@ -33,7 +33,10 @@
       <div class="searchbar">
         <svg class="i" data-icon="search"></svg>
         <input id="lib-filter" type="search" placeholder="Filter your library" autocomplete="off" />
+        <select id="lib-sort" class="bare-select" aria-label="Sort">
+          <option value="az">A–Z</option><option value="added">Recently added</option><option value="size">Size</option><option value="year">Year</option></select>
       </div>
+      <div class="chips" id="lib-chips"></div>
       <div id="lib-list"></div>
     </section>
 

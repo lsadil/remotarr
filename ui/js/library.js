@@ -61,13 +61,34 @@ export const slimItem = (i) => ({
   statistics: i.statistics && { episodeFileCount: i.statistics.episodeFileCount, episodeCount: i.statistics.episodeCount, sizeOnDisk: i.statistics.sizeOnDisk },
   images: (i.images || []).filter((x) => x.coverType === "poster").map((x) => ({ coverType: x.coverType, remoteUrl: x.remoteUrl })),
   hasFile: i.hasFile, sizeOnDisk: i.sizeOnDisk, movieFile: i.movieFile && { quality: i.movieFile.quality },
-  digitalRelease: i.digitalRelease, physicalRelease: i.physicalRelease, inCinemas: i.inCinemas,
+  digitalRelease: i.digitalRelease, physicalRelease: i.physicalRelease, inCinemas: i.inCinemas, added: i.added,
 });
+
+const sizeOf = (i) => i.statistics?.sizeOnDisk ?? i.sizeOnDisk ?? 0;
+const LIB_SORTS = {
+  az: (a, b) => (a.sortTitle || a.title).localeCompare(b.sortTitle || b.title),
+  added: (a, b) => new Date(b.added || 0) - new Date(a.added || 0),
+  size: (a, b) => sizeOf(b) - sizeOf(a),
+  year: (a, b) => (b.year || 0) - (a.year || 0),
+};
+const LIB_FILTERS = [
+  ["all", "All", () => true],
+  ["missing", "Missing", (i) => i.statistics ? (i.statistics.episodeFileCount ?? 0) < (i.statistics.episodeCount ?? 0)
+    : i.monitored && !i.hasFile && !isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas)],
+  ["downloading", "Downloading", (i) => !!queueMap[i.id]],
+  ["unmonitored", "Unmonitored", (i) => !i.monitored],
+];
+let libFilter = "all";
 
 export function renderLibrary() {
   const f = $("#lib-filter").value.trim().toLowerCase();
-  const items = libItems.filter((i) => !f || i.title.toLowerCase().includes(f));
-  if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f ? "No match" : "Nothing here yet. Add something in Discover."); return; }
+  const matching = libItems.filter((i) => !f || i.title.toLowerCase().includes(f));
+  const counts = LIB_FILTERS.map(([v, label, test]) => [v, label, matching.filter(test).length]);
+  $("#lib-chips").innerHTML = counts.filter(([v, , n]) => v === "all" || n || v === libFilter)
+    .map(([v, label, n]) => `<button class="chip ${libFilter === v ? "on" : ""}" data-f="${v}">${icon("check")}${label} (${n})</button>`).join("");
+  const test = LIB_FILTERS.find(([v]) => v === libFilter)?.[2] || (() => true);
+  const items = matching.filter(test).sort(LIB_SORTS[$("#lib-sort").value] || LIB_SORTS.az);
+  if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFilter !== "all" ? "No match" : "Nothing here yet. Add something in Discover."); return; }
   $("#lib-list").innerHTML = `<div class="list">${items.map((i) => {
     const dl = queueMap[i.id];
     let line, pct, tags = "";
@@ -98,6 +119,12 @@ export function libraryUseKinds(k) {
   if (!k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
 }
 $("#lib-filter").addEventListener("input", renderLibrary);
+$("#lib-sort").value = localStorage.getItem("remotarr-lib-sort") || "az";
+$("#lib-sort").addEventListener("change", (e) => { localStorage.setItem("remotarr-lib-sort", e.target.value); renderLibrary(); });
+$("#lib-chips").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  libFilter = c.dataset.f; renderLibrary();
+});
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest(".row[data-id]"); if (!r) return;
   libKind === "shows" ? openSeries(+r.dataset.id) : openMovie(+r.dataset.id);
