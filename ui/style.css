@@ -210,3 +210,6 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 .in-next { animation: in-next .24s cubic-bezier(.2, 0, 0, 1); }
 .in-prev { animation: in-prev .24s cubic-bezier(.2, 0, 0, 1); }
 .in-fade { animation: in-fade .2s cubic-bezier(.2, 0, 0, 1); }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } }
+#appbar > mdui-button-icon, #add-fab { animation: pop .22s cubic-bezier(.2, 0, 0, 1); }
+#appbar > mdui-button-icon { transition: color .2s, background-color .2s; }
