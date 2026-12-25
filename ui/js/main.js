@@ -1,5 +1,5 @@
 import { hydrateIcons } from "./core.js";
-import { has, androidApp, syncWatcher } from "./state.js";
+import { has, settings, androidApp, syncWatcher } from "./state.js";
 import { applyServices, showView, hasView } from "./nav.js";
 import "./library.js";
 import "./discover.js";
@@ -7,7 +7,8 @@ import "./activity.js";
 import "./downloads.js";
 import "./search.js";
 import { updateDest, openShared } from "./upload.js";
-import { openSettings } from "./settings-page.js";
+import "./settings-page.js";
+import { openIntro } from "./intro.js";
 
 hydrateIcons();
 updateDest();
@@ -16,6 +17,6 @@ window.remotarrOpen = (v) => { if (hasView(v)) showView(v); };
 window.remotarrShared = () => openShared(androidApp?.takeShared?.());
 const launchView = androidApp?.takeLaunchView?.() || "";
 showView(hasView(launchView) ? launchView : "library");
-if (!Object.values(has).some((h) => h())) openSettings();
+if (!settings.onboarded && !Object.values(has).some((h) => h())) openIntro();
 else window.remotarrShared();
 syncWatcher();
