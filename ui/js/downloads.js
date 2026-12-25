@@ -1,4 +1,5 @@
 import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
+import { openFilterSheet, triRow, nextTri, sortRow } from "./filter-sheet.js";
 import { call, rescanJellyfin } from "./state.js";
 import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
@@ -7,15 +8,45 @@ export const isPaused = (t) => /paused|stopped/i.test(t.state);
 export const isDone = (t) => t.progress >= 1;
 export const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
 export const speed = (b) => `${size(b || 0)}/s`;
-export let dlFilter = "all", dlKey = "";
+export let dlKey = "";
 export const redrawDownloads = () => { dlKey = ""; };
+const isError = (t) => /error|missingFiles/i.test(t.state);
 const SORTS = {
-  added: (a, b) => (b.added_on || 0) - (a.added_on || 0),
-  progress: (a, b) => a.progress - b.progress,
-  speed: (a, b) => (b.dlspeed + b.upspeed) - (a.dlspeed + a.upspeed),
-  size: (a, b) => (b.size || 0) - (a.size || 0),
-  name: (a, b) => a.name.localeCompare(b.name),
+  added: { label: "Date added", asc: false, cmp: (a, b) => (a.added_on || 0) - (b.added_on || 0) },
+  progress: { label: "Progress", asc: true, cmp: (a, b) => a.progress - b.progress },
+  speed: { label: "Speed", asc: false, cmp: (a, b) => (a.dlspeed + a.upspeed) - (b.dlspeed + b.upspeed) },
+  size: { label: "Size", asc: false, cmp: (a, b) => (a.size || 0) - (b.size || 0) },
+  name: { label: "Name", asc: true, cmp: (a, b) => a.name.localeCompare(b.name) },
 };
+const DL_FILTERS = [
+  ["downloading", "Downloading", (t) => !isDone(t) && !isPaused(t) && !isError(t)],
+  ["completed", "Completed", isDone],
+  ["paused", "Paused", isPaused],
+  ["errored", "Errored", isError],
+];
+const DL_VIEW_KEY = "remotarr-dl-view";
+const dlView = { sort: "added", asc: false, filters: {} };
+try { Object.assign(dlView, JSON.parse(localStorage.getItem(DL_VIEW_KEY) || "{}")); } catch {}
+export const dlFiltered = () => Object.values(dlView.filters).some(Boolean);
+
+export function openDownloadsSheet() {
+  openFilterSheet([
+    {
+      id: "filter", label: "Filter",
+      render: () => DL_FILTERS.map(([k, label]) => triRow(k, label, dlView.filters[k])).join(""),
+      click: (t) => { const r = t.closest("[data-tri]"); if (r) dlView.filters[r.dataset.tri] = nextTri(dlView.filters[r.dataset.tri]); },
+    },
+    {
+      id: "sort", label: "Sort",
+      render: () => Object.entries(SORTS).map(([k, s]) => sortRow(k, s.label, dlView.sort, dlView.asc)).join(""),
+      click: (t) => {
+        const r = t.closest("[data-sort]"); if (!r) return;
+        if (dlView.sort === r.dataset.sort) dlView.asc = !dlView.asc;
+        else { dlView.sort = r.dataset.sort; dlView.asc = SORTS[dlView.sort].asc; }
+      },
+    },
+  ].map((tab) => ({ ...tab, click: (t) => { tab.click(t); localStorage.setItem(DL_VIEW_KEY, JSON.stringify(dlView)); dlKey = ""; renderDownloads(); } })));
+}
 
 export function dlLine(t) {
   if (/error|missingFiles/i.test(t.state)) return "Error";
@@ -31,24 +62,24 @@ export function renderDownloads() {
   const alt = !!qb.server.use_alt_speed_limits;
   $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
   $("#dl-alt").classList.toggle("on", alt);
-  const q = $("#dl-filter").value.trim().toLowerCase(), sort = $("#dl-sort").value;
-  const all = Object.values(qb.t).filter((t) => !q || t.name.toLowerCase().includes(q)).sort(SORTS[sort] || SORTS.added);
-  const list = all.filter((t) => dlFilter === "all" || (dlFilter === "active" ? !isDone(t) : isDone(t)));
-  const key = dlFilter + "|" + list.map((t) => t.hash).join(",");
+  const q = $("#dl-filter").value.trim().toLowerCase();
+  const tests = DL_FILTERS.filter(([k]) => dlView.filters[k]).map(([k, , test]) => (t) => !!test(t) === (dlView.filters[k] === 1));
+  const sort = SORTS[dlView.sort] || SORTS.added;
+  const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q)) && tests.every((f) => f(t)))
+    .sort((a, b) => (dlView.asc ? 1 : -1) * sort.cmp(a, b));
+  $("#btn-filter").classList.toggle("on", dlFiltered());
+  const key = list.map((t) => t.hash).join(",");
   if (key !== dlKey) {
     dlKey = key;
-    const n = (f) => all.filter(f).length;
-    $("#dl-chips").innerHTML = [["all", "All", all.length], ["active", "Active", n((t) => !isDone(t))], ["done", "Done", n(isDone)]]
-      .map(([v, l, c]) => `<mdui-chip class="chip" variant="filter" ${dlFilter === v ? "selected" : ""} data-f="${v}">${l} (${c})</mdui-chip>`).join("");
     el.innerHTML = list.length ? `<div class="list">${list.map((t) => `
-      <button class="row click dl" data-h="${t.hash}">
+      <div class="row click dl" data-h="${t.hash}">
         <span class="dl-sel">${icon("check")}</span>
         <div class="grow">
           <div class="title-s ellipsis">${esc(t.name)}</div>
           <div class="body-s" data-l></div>
           <mdui-linear-progress data-p max="1"></mdui-linear-progress>
         </div>
-      </button>`).join("")}</div>` : empty("download", "Nothing here");
+      </div>`).join("")}</div>` : empty("download", dlFiltered() || q ? "No match" : "Nothing here");
     const shown = new Set(list.map((t) => t.hash));
     for (const h of sel) if (!shown.has(h)) sel.delete(h);
     if (selecting && !sel.size && stack[stack.length - 1] === selEntry) exitSelect();
@@ -71,14 +102,8 @@ $("#dl-alt").onclick = () => qbControl(() => call("qbit", { method: "post", path
 $("#dl-pause-all").onclick = () => qbControl(() => qbAction("stop", "pause", "all"), "Paused all");
 $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", "all"), "Resumed all");
 
-$("#dl-sort").value = localStorage.getItem("remotarr-dl-sort") || "added";
-$("#dl-sort").addEventListener("change", (e) => { localStorage.setItem("remotarr-dl-sort", e.target.value); renderDownloads(); });
 $("#dl-filter").addEventListener("input", () => renderDownloads());
 
-$("#dl-chips").addEventListener("click", (e) => {
-  const c = e.target.closest(".chip"); if (!c) return;
-  dlFilter = c.dataset.f; dlKey = ""; renderDownloads();
-});
 
 // Selection mode sits on the overlay stack, so the back gesture leaves it.
 export const sel = new Set();

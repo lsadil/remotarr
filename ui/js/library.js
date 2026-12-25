@@ -2,7 +2,7 @@ import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spin
 import { openFilterSheet, triRow, checkRow, nextTri, sortRow, choiceChips, sheetLabel } from "./filter-sheet.js";
 import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
-import { kinds } from "./nav.js";
+import { kinds, currentView } from "./nav.js";
 import { openReleases } from "./releases.js";
 import { livePct } from "./live.js";
 
@@ -165,7 +165,7 @@ export function renderLibrary() {
   const sort = (libKind === "shows" || !LIB_SORTS[libView.sort]?.shows) && LIB_SORTS[libView.sort] || LIB_SORTS.az;
   const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && tests.every((t) => t(i)))
     .sort((a, b) => (libView.asc ? 1 : -1) * sort.cmp(a, b));
-  $("#btn-filter").classList.toggle("on", libFiltered());
+  if (currentView === "library") $("#btn-filter").classList.toggle("on", libFiltered());
   if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover."); return; }
   $("#lib-list").innerHTML = libView.display === "list"
     ? `<div class="list">${items.map(libRow).join("")}</div>`

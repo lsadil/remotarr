@@ -5,7 +5,7 @@ import { loadTrackerChips, discoverUseKinds } from "./discover.js";
 import { uploadUseServices } from "./upload.js";
 import { tick } from "./live.js";
 import { loadActivity } from "./activity.js";
-import { redrawDownloads, exitSelect } from "./downloads.js";
+import { redrawDownloads, exitSelect, openDownloadsSheet, dlFiltered } from "./downloads.js";
 import { openSettings } from "./settings-page.js";
 
 export const titles = { library: "Library", discover: "Discover", activity: "Activity", downloads: "Downloads", upload: "Upload" };
@@ -36,8 +36,8 @@ export function showView(v) {
   if (v !== "downloads") exitSelect();
   currentView = v;
   $("#btn-select").hidden = v !== "downloads";
-  $("#btn-filter").hidden = v !== "library";
-  $("#btn-filter").classList.toggle("on", v === "library" && libFiltered());
+  $("#btn-filter").hidden = v !== "library" && v !== "downloads";
+  $("#btn-filter").classList.toggle("on", v === "library" ? libFiltered() : v === "downloads" && dlFiltered());
   $("#navbar").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   $("#appbar-title").textContent = titles[v];
@@ -50,6 +50,6 @@ export function showView(v) {
 $("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
 const refreshView = () => { for (const k in cache) delete cache[k]; showView(currentView); };
 $("#btn-refresh").onclick = refreshView;
-$("#btn-filter").onclick = () => openLibrarySheet();
+$("#btn-filter").onclick = () => (currentView === "downloads" ? openDownloadsSheet() : openLibrarySheet());
 pullToRefresh($("main"), () => window.scrollY, refreshView);
 $("#btn-settings").onclick = () => openSettings();
