@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, animateIn, tabSwitcher, paint } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, animateIn, tabSwitcher, paint, pane } from "./core.js";
 import { settings, arr, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
@@ -9,16 +9,19 @@ import { category } from "./categories.js";
 let libKind = null;
 let libItems = [];
 let queueMap = {};
+const fetchedAt = {};
+const libPane = () => pane($("#lib-list"), libKind);
 
 async function loadLibrary() {
-  const list = $("#lib-list");
   if (!kinds().length) {
-    list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
+    paint(pane($("#lib-list"), "none"), empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`));
     return;
   }
-  const kind = libKind, cat = category(kind), shown = libCache[kind];
+  const kind = libKind, cat = category(kind), shown = libCache[kind], list = libPane();
   if (shown) { libItems = shown.items; queueMap = shown.queue; renderLibrary(); }
-  else list.innerHTML = spinner();
+  else paint(list, spinner());
+  if (shown && Date.now() - (fetchedAt[kind] || 0) < 30000) return;
+  fetchedAt[kind] = Date.now();
   try {
     const [items, q] = await Promise.all([
       arr(cat.service, "get", cat.list),
@@ -33,6 +36,7 @@ async function loadLibrary() {
     libItems = fresh.items; queueMap = fresh.queue;
     renderLibrary();
   } catch (e) {
+    fetchedAt[kind] = 0;
     if (shown) return fail(e);
     showError(list, "settings", e, loadLibrary);
   }
@@ -111,19 +115,20 @@ function renderLibrary() {
   const passes = triFilter(kindFiltersDefs(), kindFilters());
   const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(), libView, "az"));
   if (currentView === "library") $("#btn-filter").classList.toggle("on", libFiltered());
-  if (!items.length) { $("#lib-list").innerHTML = empty(category(libKind).icon, f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover."); return; }
-  paint($("#lib-list"), libView.display === "list"
+  const list = libPane();
+  if (!items.length) { paint(list, empty(category(libKind).icon, f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover.")); return; }
+  paint(list, libView.display === "list"
     ? `<div class="list">${items.map(libRow).join("")}</div>`
     : `<div class="lib-grid">${items.map(libTile).join("")}</div>`);
-  $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
+  $$(".tag svg", list).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
-const libTabs = tabSwitcher($("#lib-tabs"), $("#view-library"), (v, dir) => { libKind = v; animateIn($("#lib-list"), dir); loadLibrary(); });
+const libTabs = tabSwitcher($("#lib-tabs"), $("#view-library"), (v, dir) => { libKind = v; animateIn(libPane(), dir); loadLibrary(); });
 function libraryUseKinds(k) {
   if (!k.includes(libKind)) libKind = k[0] ?? null;
   renderTabs($("#lib-tabs"), k.map((id) => [id, category(id).label]), libKind);
   libTabs.set(libKind);
 }
-registerView("library", { title: "Library", show: loadLibrary, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+registerView("library", { title: "Library", show: loadLibrary, refresh: () => { fetchedAt[libKind] = 0; loadLibrary(); }, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
 onSearch("library", { placeholder: () => "Search your library", input: renderLibrary });
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;

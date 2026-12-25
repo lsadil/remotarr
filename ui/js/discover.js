@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, animateIn, tabSwitcher } from "./core.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, animateIn, tabSwitcher, pane } from "./core.js";
 import { settings, arr, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -7,7 +7,7 @@ import { trackerName } from "./releases.js";
 import { category, addToArr } from "./categories.js";
 let discKind = null;
 let discTracker = null;
-let discResults = [];
+const results = {};
 
 async function loadTrackerChips() {
   const el = $("#disc-trackers");
@@ -26,15 +26,16 @@ $("#disc-trackers").addEventListener("click", (e) => {
   snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
 function setDiscKind(v) {
-  discKind = v; discResults = [];
+  discKind = v;
   discoverPrompt();
 }
 function discoverPrompt() {
-  if (discResults.length) return;
-  $("#disc-list").innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(discKind).noun} to add</div>
+  const list = pane($("#disc-list"), discKind);
+  if (results[discKind] || list.childElementCount) return;
+  list.innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(discKind).noun} to add</div>
     <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
 }
-const discTabs = tabSwitcher($("#disc-tabs"), $("#view-discover"), (v, dir) => { setDiscKind(v); animateIn($("#disc-list"), dir); loadTrackerChips(); });
+const discTabs = tabSwitcher($("#disc-tabs"), $("#view-discover"), (v, dir) => { setDiscKind(v); animateIn(pane($("#disc-list"), v), dir); loadTrackerChips(); });
 function discoverUseKinds(k) {
   if (!k.includes(discKind)) setDiscKind(k[0] ?? null);
   renderTabs($("#disc-tabs"), k.map((id) => [id, category(id).label]), discKind);
@@ -45,13 +46,13 @@ onSearch("discover", { placeholder: () => `Search a new ${category(discKind).nou
 
 async function searchDiscover(term) {
   if (!term) return;
-  const list = $("#disc-list");
+  const list = pane($("#disc-list"), discKind);
   list.innerHTML = spinner();
   try {
     const cat = category(discKind);
-    discResults = await arr(cat.service, "get", cat.lookup, { query: { term } });
-    if (!discResults.length) { list.innerHTML = empty("search", "No results"); return; }
-    list.innerHTML = `<div class="list">${discResults.slice(0, 30).map((r, i) => {
+    const found = results[cat.id] = await arr(cat.service, "get", cat.lookup, { query: { term } });
+    if (!found.length) { list.innerHTML = empty("search", "No results"); return; }
+    list.innerHTML = `<div class="list">${found.slice(0, 30).map((r, i) => {
       const inLib = r.id > 0;
       const sub = cat.lookupLine(r);
       return `<button class="row click" data-i="${i}">${posterImg(r)}
@@ -66,7 +67,7 @@ async function searchDiscover(term) {
 $("#disc-list").addEventListener("click", (e) => {
   if (e.target.closest("[data-a=open-search]")) return openSearch();
   const r = e.target.closest(".row[data-i]"); if (!r) return;
-  const item = discResults[+r.dataset.i];
+  const item = results[discKind][+r.dataset.i];
   if (item.id > 0) return category(discKind).open(item.id);
   openAddSheet(discKind, item);
 });

@@ -42,9 +42,10 @@ export function showView(v) {
 
 $("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
 const refreshView = () => {
-  if (views[currentView].refresh === false) return;
+  const { refresh } = views[currentView];
+  if (refresh === false) return;
   for (const k in cache) delete cache[k];
-  showView(currentView);
+  refresh ? refresh() : showView(currentView);
 };
 $("#btn-filter").onclick = () => views[currentView].filter?.open();
 pullToRefresh($("main"), () => window.scrollY, refreshView);

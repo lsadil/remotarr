@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, animateIn, tabSwitcher, paint, loading } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, animateIn, tabSwitcher, paint, loading, pane } from "./core.js";
 import { arr, kinds } from "./state.js";
 import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
@@ -13,9 +13,9 @@ function loadActivity() {
   const tabs = $("#act-tabs");
   $$("mdui-tab", tabs).forEach((t) => (t.hidden = !SECTIONS[t.value]));
   loadHealth($("#act-health"));
-  SECTIONS[section]($("#act-list"));
+  SECTIONS[section](pane($("#act-list"), section));
 }
-tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; animateIn($("#act-list"), dir); SECTIONS[section]($("#act-list")); });
+tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; const p = pane($("#act-list"), v); animateIn(p, dir); SECTIONS[v](p); });
 registerView("activity", { title: "Activity", show: loadActivity });
 
 const dayLabel = (d) => {

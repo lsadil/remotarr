@@ -171,6 +171,16 @@ export function animateIn(el, dir = 0) {
   const from = dir ? { opacity: 0, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
   return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 220 : 180, easing: "cubic-bezier(.2, 0, 0, 1)" });
 }
+export function pane(container, key) {
+  let p = [...container.children].find((c) => c.dataset.pane === key);
+  if (!p) {
+    p = document.createElement("div");
+    p.dataset.pane = key;
+    container.append(p);
+  }
+  for (const c of container.children) c.hidden = c !== p;
+  return p;
+}
 export function paint(el, html) {
   if (el._html === html) return;
   el.innerHTML = html;
