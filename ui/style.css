@@ -134,7 +134,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .scrim { position: fixed; inset: 0; z-index: 2100; background: var(--scrim); opacity: 0; transition: opacity var(--mdui-motion-duration-short4); }
 .scrim.in { opacity: 1; }
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2101; max-height: 90vh; overflow-y: auto;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2101; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain;
   background: var(--surface-container-low); border-radius: var(--mdui-shape-corner-extra-large) var(--mdui-shape-corner-extra-large) 0 0;
   padding: 0 24px calc(24px + env(safe-area-inset-bottom));
   transform: translateY(100%); transition: transform var(--mdui-motion-duration-medium1) var(--mdui-motion-easing-emphasized);

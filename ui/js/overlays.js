@@ -35,8 +35,28 @@ export function openSheet(html, bind) {
   scrim.onclick = back;
   pushOverlay(entry);
   requestAnimationFrame(() => { el.classList.add("in"); scrim.classList.add("in"); });
+  dragToClose(el);
   bind?.(el);
   return entry;
+}
+
+function dragToClose(el) {
+  let y0 = null, dy = 0, t0 = 0;
+  el.addEventListener("touchstart", (e) => {
+    if (el.scrollTop > 0 && !e.target.closest(".handle")) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = e.timeStamp;
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy) { el.style.transition = "none"; el.style.transform = `translateY(${dy}px)`; }
+  }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    if (y0 === null) return;
+    y0 = null;
+    el.style.transition = el.style.transform = "";
+    if (dy > el.offsetHeight / 3 || (dy > 40 && dy / Math.max(1, e.timeStamp - t0) > 0.5)) back();
+  });
 }
 
 export function confirmDialog(title, body, okLabel = "OK", switches = [], danger = false) {
