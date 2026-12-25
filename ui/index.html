@@ -50,6 +50,15 @@
       <div id="disc-list"></div>
     </section>
 
+    <section class="view" id="view-activity">
+      <div class="segmented" data-seg="act">
+        <button data-v="upcoming" class="on"><svg class="i"></svg>Upcoming</button>
+        <button data-v="wanted"><svg class="i"></svg>Wanted</button>
+        <button data-v="queue"><svg class="i"></svg>Queue</button>
+      </div>
+      <div id="act-list"></div>
+    </section>
+
     <section class="view" id="view-downloads">
       <div class="dl-head"><div class="title-m" id="dl-speed">↓ 0 B/s   ↑ 0 B/s</div>
         <button class="icon-btn" id="dl-alt" aria-label="Alternative speed limits"><svg class="i" data-icon="speed"></svg></button>
@@ -111,6 +120,7 @@
   <nav class="navbar" id="navbar">
     <button data-view="library" class="active"><span class="pill"><svg class="i" data-icon="library"></svg></span>Library</button>
     <button data-view="discover"><span class="pill"><svg class="i" data-icon="explore"></svg></span>Discover</button>
+    <button data-view="activity"><span class="pill"><svg class="i" data-icon="event"></svg></span>Activity</button>
     <button data-view="downloads"><span class="pill"><svg class="i" data-icon="download"></svg></span>Downloads</button>
     <button data-view="upload"><span class="pill"><svg class="i" data-icon="upload"></svg></span>Upload</button>
   </nav>

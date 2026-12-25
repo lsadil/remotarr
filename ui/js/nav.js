@@ -4,15 +4,16 @@ import { loadLibrary, libraryUseKinds } from "./library.js";
 import { loadTrackerChips, discoverUseKinds } from "./discover.js";
 import { uploadUseServices } from "./upload.js";
 import { tick } from "./live.js";
+import { loadActivity } from "./activity.js";
 import { redrawDownloads, exitSelect } from "./downloads.js";
 import { openSettings } from "./settings-page.js";
 
-export const titles = { library: "Library", discover: "Discover", downloads: "Downloads", upload: "Upload" };
+export const titles = { library: "Library", discover: "Discover", activity: "Activity", downloads: "Downloads", upload: "Upload" };
 export let currentView = "library";
 export const kinds = () => [has.sonarr() && "shows", has.radarr() && "movies"].filter(Boolean);
 export function visibleViews() {
   const v = [];
-  if (kinds().length) v.push("library", "discover");
+  if (kinds().length) v.push("library", "discover", "activity");
   if (has.qbit()) v.push("downloads");
   if (has.qbit() || has.jellyfin()) v.push("upload");
   return v;
@@ -41,6 +42,7 @@ export function showView(v) {
   window.scrollTo(0, 0);
   if (v === "library") loadLibrary();
   if (v === "discover") loadTrackerChips();
+  if (v === "activity") loadActivity();
   if (v === "downloads") { redrawDownloads(); tick(); }
 }
 $("#navbar").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showView(b.dataset.view); });
