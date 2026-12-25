@@ -98,9 +98,11 @@
           <button data-v="direct"><svg class="i"></svg>Direct</button>
         </div>
         <p class="hint" id="dest-hint"></p>
+        <p class="hint" id="detect-hint" hidden></p>
         <div id="direct-opts" hidden>
           <label class="field"><span>Library</span>
             <select id="direct-lib"><option value="Shows">Shows</option><option value="Movies">Movies</option></select></label>
+          <label class="field" id="direct-show-wrap" hidden><span>Show</span><select id="direct-show"></select></label>
           <label class="field" id="direct-name-wrap"><span>Show folder name</span>
             <input id="direct-name" placeholder="e.g. L'amour est dans le pré" /></label>
         </div>
