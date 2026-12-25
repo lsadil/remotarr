@@ -963,8 +963,11 @@ function openSettings() {
     <div class="svc-body" ${settings[k] ? "" : "hidden"}>${fields}</div>`;
   const page = openPage("Settings", (c) => {
     c.innerHTML = `
-      <div class="card filled"><div class="title-s">Quick fill</div>
-        <div class="body-s" style="margin:4px 0 8px">Your PC's address (home Wi-Fi IP or Tailscale 100.x.x.x). Fills the four URLs with the usual ports.</div>
+      <div class="card filled"><div class="title-s">Find your servers</div>
+        <div class="body-s" style="margin:4px 0 12px">Search your Wi-Fi for Sonarr, Radarr, qBittorrent and Jellyfin. API keys still have to be entered below.</div>
+        <button class="btn filled" id="discover">${icon("search")}Search my network</button>
+        <div id="found" style="margin-top:8px"></div>
+        <div class="body-s" style="margin:12px 0 8px">Or type your PC's address (home Wi-Fi IP or Tailscale 100.x.x.x) to fill the usual ports.</div>
         <div style="display:flex;gap:8px;align-items:center"><label class="field" style="flex:1;margin:0;--bg-field:var(--surface-container-highest)"><span>PC address</span>
           <input id="host" placeholder="192.168.1.23" inputmode="decimal"></label>
           <button class="btn tonal" id="fill">Fill</button></div></div>
@@ -987,10 +990,38 @@ function openSettings() {
         : "Notifications work in the Android app."}</p>
       <div class="btn-row" style="margin-top:16px"><button class="btn filled" id="save">Save</button><button class="btn outlined" id="test">Test connections</button></div>
       <div id="test-out" class="list" style="margin-top:12px"></div>`;
+    const set = (k, v) => { $(`[data-k="${k}"]`, c).value = v; };
     $("#fill", c).onclick = () => {
       const h = $("#host", c).value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); if (!h) return;
-      const set = (k, v) => { $(`[data-k="${k}"]`, c).value = v; };
       set("sonarrUrl", `http://${h}:8989`); set("radarrUrl", `http://${h}:7878`); set("qbitUrl", `http://${h}:8080`); set("jellyfinUrl", `http://${h}:8096`);
+    };
+    // Found servers fill their service's URL and switch it on (saved with the Save button).
+    const useFound = (s) => {
+      set(s.service + "Url", s.url);
+      const on = $(`[data-k="${s.service}Enabled"]`, c);
+      on.checked = true; on.closest(".svc-head").nextElementSibling.hidden = false;
+    };
+    $("#discover", c).onclick = async () => {
+      const b = $("#discover", c), out = $("#found", c);
+      b.disabled = true;
+      out.innerHTML = `<div class="progress indeterminate"><span></span></div><div class="body-s" style="margin-top:8px">Searching your network… about 10 seconds.</div>`;
+      try {
+        const found = await invoke("discover");
+        out.innerHTML = found.length ? `<div class="list">${found.map((s, i) => `<div class="row" style="padding:4px 0">
+            <div class="grow"><div class="title-s">${esc(s.name)}</div><div class="body-s">${esc(s.url)}</div></div>
+            <button class="btn tonal" data-use="${i}">Use</button></div>`).join("")}</div>
+          <button class="btn text" id="use-all" style="margin-top:4px">${icon("check")}Use all</button>`
+          : `<div class="body-s">Nothing found on this network. Check you're on the same Wi-Fi as your server, or fill in the address below.</div>`;
+        out.onclick = (e) => {
+          const one = e.target.closest("[data-use]");
+          const picked = one ? [found[+one.dataset.use]]
+            : e.target.closest("#use-all") ? found.filter((s, i) => found.findIndex((x) => x.service === s.service) === i) : [];
+          if (!picked.length) return;
+          picked.forEach(useFound);
+          snack(`Filled ${picked.map((s) => s.name.split(" ")[0]).join(", ")}. Add the API keys, then Save.`);
+        };
+      } catch (err) { out.innerHTML = `<div class="body-s error-text">${esc(String(err).replace(/^Error: /, ""))}</div>`; }
+      b.disabled = false;
     };
     const read = () => {
       $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
