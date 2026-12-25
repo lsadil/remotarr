@@ -21,7 +21,9 @@ export function dlLine(t) {
 export function renderDownloads() {
   const el = $("#dl-view");
   if (qb.err && !Object.keys(qb.t).length) { el.innerHTML = empty("download", esc(qb.err)); dlKey = ""; return; }
-  $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}`;
+  const alt = !!qb.server.use_alt_speed_limits;
+  $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
+  $("#dl-alt").classList.toggle("on", alt);
   const all = Object.values(qb.t).sort((a, b) => (b.added_on || 0) - (a.added_on || 0));
   const list = all.filter((t) => dlFilter === "all" || (dlFilter === "active" ? !isDone(t) : isDone(t)));
   const key = dlFilter + "|" + list.map((t) => t.hash).join(",");
@@ -51,6 +53,14 @@ export function renderDownloads() {
   }
   if (selecting) paintSelBar();
 }
+
+async function qbControl(run, done) {
+  try { await run(); snack(done); qb.rid = 0; tick(); } catch (err) { fail(err); }
+}
+$("#dl-alt").onclick = () => qbControl(() => call("qbit", { method: "post", path: "/api/v2/transfer/toggleSpeedLimitsMode" }),
+  qb.server.use_alt_speed_limits ? "Full speed" : "Alternative speed limits on");
+$("#dl-pause-all").onclick = () => qbControl(() => qbAction("stop", "pause", "all"), "Paused all");
+$("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", "all"), "Resumed all");
 
 $("#dl-chips").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
