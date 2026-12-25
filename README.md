@@ -38,14 +38,3 @@ On first launch the app opens Settings:
 Your phone must be able to reach the server on the ports of each service (by default 8989, 7878, 8080, 8096). To use it away from home, use a VPN such as Tailscale.
 
 Settings are stored on the phone only.
-
-## Releases
-
-Pushing a `vX.Y.Z` tag on the `release` branch builds the signed APK, publishes the GitHub release and merges the tag into `main`. It needs these repository secrets (Settings > Secrets and variables > Actions):
-
-| Secret | Value |
-|---|---|
-| `KEYSTORE_BASE64` | base64 of the signing keystore |
-| `KEYSTORE_PASSWORD` | keystore and key password |
-| `KEY_ALIAS` | key alias |
-| `RELEASE_TOKEN` | optional: a token with contents and workflows write access, needed to merge a release that changes `.github/workflows` (`GITHUB_TOKEN` may not push workflow changes) |
