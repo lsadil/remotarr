@@ -1,40 +1,50 @@
 # Remotarr
 
-Android app to control Sonarr, Radarr, qBittorrent and Jellyfin from your phone. Built with Tauri 2 and Rust.
+Control your home media server from your Android phone: Sonarr, Radarr, qBittorrent and Jellyfin in one app.
 
-- **Library**: browse your shows and movies, toggle monitoring, search and pick releases, delete files.
-- **Discover**: search and add new shows or movies, automatically or by picking a release from a specific tracker.
-- **Upload**: send a `.torrent` file or magnet link to qBittorrent, through Sonarr/Radarr or directly into a Jellyfin folder.
+## Features
+
+- **Library**: your shows and movies as a poster grid or list, with filters, sorting and search. Show and movie pages take their colors from the poster; toggle monitoring, search for missing episodes, pick a release from a specific tracker, delete files.
+- **Discover**: find a show or movie and add it, either letting Sonarr or Radarr pick the best release or choosing one yourself.
+- **Activity**: what airs or releases in the next three weeks, what is missing, the download queue with stuck imports, server health and free disk space.
+- **Downloads**: live qBittorrent speeds and progress, pause or resume one or many, alternative speed limits, per-torrent files, priorities and trackers.
+- **Add torrents**: from a `.torrent` file or magnet link, including links opened or shared from other apps. Remotarr previews the content, detects whether it is a show or a movie and sends it through Sonarr or Radarr, or straight to a folder.
+- **Notifications**: when a download finishes and when new episodes or movies reach Jellyfin, even with the app closed.
+- **Fits your phone**: Material You colors from your wallpaper, light and dark mode, an optional pure black theme, Android's text size and TalkBack.
+
+Every service is optional: turn off the ones you do not use.
 
 ## Requirements
 
-- [Rust](https://rustup.rs) and the Android target: `rustup target add aarch64-linux-android`
-- Tauri CLI: `cargo install tauri-cli --version "^2" --locked`
-- JDK 17
-- Android SDK and NDK
-- Environment variables `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` pointing to the above
+- Android 7.0 or later
+- Any of: Sonarr v3 or v4, Radarr v3 or later, qBittorrent with the Web UI enabled, Jellyfin
+- The phone must reach your server, on your home Wi-Fi or through a VPN such as Tailscale
 
-On Windows, Rust also needs the Visual Studio C++ build tools.
+## Install
 
-## Build
+Download the APK from the [latest release](https://github.com/lsadil/remotarr/releases/latest) and open it on your phone. New versions install over the old one and keep your settings.
+
+## First launch
+
+Remotarr searches your network for the services, asks for each one's API key (Sonarr and Radarr: Settings → General; Jellyfin: Dashboard → API Keys) or qBittorrent login, and tests the connections. You can also skip it and fill in everything under Settings → Servers.
+
+## Privacy
+
+Your addresses, keys and passwords are stored only on your phone. Remotarr talks to your own servers and loads posters from TMDB and TheTVDB through the links Sonarr and Radarr provide. There are no accounts, ads or analytics.
+
+Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, TMDB or TheTVDB.
+
+## Building from source
+
+You need [Rust](https://rustup.rs) with the Android target (`rustup target add aarch64-linux-android`), the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`), JDK 17 and the Android SDK and NDK, with `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` set. On Windows, Rust also needs the Visual Studio C++ build tools.
 
 ```sh
 cd src-tauri
 cargo tauri android build --debug --apk --target aarch64
 ```
 
-The APK is written to `src-tauri/gen/android/app/build/outputs/apk/`. Copy it to your phone and install it.
+The APK is written to `src-tauri/gen/android/app/build/outputs/apk/`. A debug build is signed differently from the releases, so uninstall the release app before installing it. To try the interface on a computer, run `cargo tauri dev`.
 
-To try the app on your computer first: `cargo tauri dev`.
+## License
 
-## Setup
-
-On first launch the app opens Settings:
-
-1. Enter your server address and tap **Fill** to set the four service URLs.
-2. Add the API keys (Sonarr/Radarr: Settings > General; Jellyfin: Dashboard > API Keys) and your qBittorrent login.
-3. Tap **Test connections**, then **Save**.
-
-Your phone must be able to reach the server on the ports of each service (by default 8989, 7878, 8080, 8096). To use it away from home, use a VPN such as Tailscale.
-
-Settings are stored on the phone only.
+Remotarr is free software under the [GNU General Public License v3.0 or later](LICENSE).
