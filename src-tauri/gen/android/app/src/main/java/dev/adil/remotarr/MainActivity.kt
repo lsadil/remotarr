@@ -117,6 +117,9 @@ class MainActivity : TauriActivity() {
     fun fontScale(): Float = resources.configuration.fontScale
 
     @JavascriptInterface
+    fun openUrl(url: String) = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    @JavascriptInterface
     fun accentColor(): String =
       if (Build.VERSION.SDK_INT >= 31) "#%06X".format(getColor(android.R.color.system_accent1_500) and 0xFFFFFF) else ""
   }

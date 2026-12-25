@@ -100,6 +100,8 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .empty { text-align: center; color: var(--on-surface-variant); padding: 48px 24px; }
 .empty > svg.i { width: 48px; height: 48px; margin: 0 auto 12px; opacity: .6; }
 .error-text { color: var(--error); }
+.about-head { padding: 8px 0 16px; }
+.about-head p { margin: 12px 0 0; }
 .err-actions { justify-content: center; margin-top: 16px; }
 
 .page {
