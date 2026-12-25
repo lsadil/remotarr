@@ -64,18 +64,13 @@ jobs:
         with:
           workspaces: src-tauri
 
-      # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand.
-      # Cache the binary: compiling it takes minutes.
-      - name: Cache Tauri CLI
-        id: tauri-cli
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/cargo-tauri
-          key: cargo-tauri-2.13.1-${{ runner.os }}
-
+      # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand. Tauri
+      # publishes it prebuilt: seconds instead of minutes of cargo install.
       - name: Tauri CLI
-        if: steps.tauri-cli.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version 2.13.1 --locked
+        run: |
+          curl -fsSL https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-unknown-linux-gnu.tgz \
+            | tar -xz -C ~/.cargo/bin cargo-tauri
+          cargo tauri --version
 
       - name: Signing key
         env:
