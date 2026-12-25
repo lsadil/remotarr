@@ -34,7 +34,8 @@ img { display: block; }
 .label-l { font-size: var(--mdui-typescale-label-large-size); font-weight: var(--mdui-typescale-label-large-weight); letter-spacing: var(--mdui-typescale-label-large-tracking); }
 
 mdui-top-app-bar { box-sizing: border-box; height: var(--bar); padding-top: env(safe-area-inset-top); align-items: center; }
-mdui-navigation-bar { box-sizing: border-box; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); --mdui-typescale-label-medium-size: calc(.75rem / var(--font-scale, 1)); }
+mdui-navigation-bar { box-sizing: border-box; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); }
+mdui-navigation-bar, mdui-navigation-rail { --mdui-typescale-label-medium-size: calc(.75rem / var(--font-scale, 1)); }
 .selbar { --z-index: 2001; background: rgb(var(--mdui-color-surface-container)); }
 main { padding: calc(var(--bar) + 8px) 16px calc(var(--nav) + 16px); }
 .view { display: none; }
@@ -212,10 +213,10 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 #view-downloads { padding-bottom: 72px; }
 
 .cat-tabs { margin: -8px -16px 8px; }
-mdui-navigation-bar-item[active] svg[slot=active-icon] { animation: nav-pop var(--mdui-motion-duration-medium1) var(--mdui-motion-easing-emphasized); }
-mdui-navigation-bar-item[value=discover][active] svg[slot=active-icon], mdui-navigation-bar-item[value=settings][active] svg[slot=active-icon] { animation-name: nav-spin; }
-mdui-navigation-bar-item[value=downloads][active] svg[slot=active-icon] { animation-name: nav-drop; }
-mdui-navigation-bar-item[value=activity][active] svg[slot=active-icon] { animation-name: nav-swing; }
+:is(mdui-navigation-bar-item, mdui-navigation-rail-item)[active] svg[slot=active-icon] { animation: nav-pop var(--mdui-motion-duration-medium1) var(--mdui-motion-easing-emphasized); }
+:is(mdui-navigation-bar-item, mdui-navigation-rail-item)[value=discover][active] svg[slot=active-icon], :is(mdui-navigation-bar-item, mdui-navigation-rail-item)[value=settings][active] svg[slot=active-icon] { animation-name: nav-spin; }
+:is(mdui-navigation-bar-item, mdui-navigation-rail-item)[value=downloads][active] svg[slot=active-icon] { animation-name: nav-drop; }
+:is(mdui-navigation-bar-item, mdui-navigation-rail-item)[value=activity][active] svg[slot=active-icon] { animation-name: nav-swing; }
 @keyframes nav-pop { from { transform: scale(.85); } }
 @keyframes nav-spin { from { transform: rotate(-45deg); } }
 @keyframes nav-drop { from { transform: translateY(-4px); } }
@@ -227,6 +228,17 @@ mdui-navigation-bar-item[value=activity][active] svg[slot=active-icon] { animati
 @media (prefers-reduced-motion: reduce) {
   .page, .sheet { transform: none; opacity: 0; transition: opacity var(--mdui-motion-duration-short3); pointer-events: none; }
   .page.in, .sheet.in { opacity: 1; pointer-events: auto; }
-  mdui-navigation-bar-item svg[slot=active-icon], #appbar > mdui-button-icon, #add-fab { animation: none !important; }
+  :is(mdui-navigation-bar-item, mdui-navigation-rail-item) svg[slot=active-icon], #appbar > mdui-button-icon, #add-fab { animation: none !important; }
   .fold-head .chev, .season-head .chev { transition: none; }
+}
+
+#navrail { display: none; }
+@media (min-width: 600px) {
+  :root { --nav: env(safe-area-inset-bottom); --rail: 5rem; }
+  #navbar { display: none; }
+  #navrail { display: flex; position: fixed; top: 0; bottom: 0; left: 0; padding-top: env(safe-area-inset-top); }
+  #appbar, #selbar, #searchbar { left: var(--rail) !important; }
+  main { margin-left: var(--rail); }
+  main > section, .page .content { max-width: 840px; margin-inline: auto; }
+  .sheet { max-width: 640px; margin-inline: auto; }
 }

@@ -9,9 +9,16 @@ export const hasView = (name) => !!views[name];
 const serviceHooks = [];
 export const onServices = (fn) => serviceHooks.push(fn);
 
+for (const b of $$("#navbar mdui-navigation-bar-item")) {
+  const r = document.createElement("mdui-navigation-rail-item");
+  r.value = b.value;
+  r.innerHTML = b.innerHTML;
+  $("#navrail").append(r);
+}
+
 export function applyServices() {
   const visible = visibleViews();
-  $$("#navbar mdui-navigation-bar-item").forEach((b) => (b.hidden = !visible.includes(b.value)));
+  $$("#navbar mdui-navigation-bar-item, #navrail mdui-navigation-rail-item").forEach((b) => (b.hidden = !visible.includes(b.value)));
   const k = kinds();
   for (const def of Object.values(views)) def.services?.(k);
   serviceHooks.forEach((fn) => fn(k));
@@ -29,7 +36,7 @@ export function showView(v) {
   $("#btn-filter").hidden = !def.filter;
   $("#add-fab").hidden = !def.fab;
   $("#btn-filter").classList.toggle("on", !!def.filter?.active());
-  $("#navbar").value = v;
+  $("#navbar").value = $("#navrail").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   const view = $("#view-" + v), seen = view.dataset.seen;
   view.dataset.seen = "1";
@@ -40,7 +47,7 @@ export function showView(v) {
   else def.show?.();
 }
 
-$("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
+for (const nav of [$("#navbar"), $("#navrail")]) nav.addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
 const refreshView = () => {
   const { refresh } = views[currentView];
   if (refresh === false) return;
