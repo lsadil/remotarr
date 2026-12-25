@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail, slotIcon } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail, slotIcon, epCode, fold } from "./core.js";
 import { confirmDialog } from "./overlays.js";
 import { arr, has } from "./state.js";
 import { openSeries, openMovie, loadQueue } from "./library.js";
@@ -29,7 +29,6 @@ const dayLabel = (d) => {
   return new Date(d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 };
 const time = (d) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const epCode = (e) => `S${String(e.seasonNumber).padStart(2, "0")}E${String(e.episodeNumber).padStart(2, "0")}`;
 
 function statusTag(hasFile, dl, date) {
   if (hasFile) return `<span class="tag ok">Downloaded</span>`;
@@ -47,7 +46,7 @@ async function loadUpcoming(el) {
     jobs.push(Promise.all([
       arr("sonarr", "get", "/api/v3/calendar", { query: { start: from, end: to, includeSeries: true, unmonitored: false } }),
       loadQueue("sonarr"),
-    ]).then(([eps, q]) => eps.map((e) => ({ date: e.airDateUtc, html: row(e.series || {}, e.series?.title, `${epCode(e)} · ${esc(e.title || "TBA")}`,
+    ]).then(([eps, q]) => eps.map((e) => ({ date: e.airDateUtc, html: row(e.series || {}, e.series?.title, `${epCode(e.seasonNumber, e.episodeNumber)} · ${esc(e.title || "TBA")}`,
       statusTag(e.hasFile, q["ep" + e.id], e.airDateUtc), `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`) }))));
   }
   if (has.radarr()) {
@@ -99,7 +98,7 @@ async function loadWanted(el) {
   el.innerHTML = `
     <mdui-button variant="tonal" data-act="search-all" style="margin:4px 0 8px">${slotIcon("search")}Search all missing</mdui-button>
     ${epList.length ? `<div class="section-title">Episodes (${epTotal})</div><div class="list">${epList.map((e) => row(e.series || {}, e.series?.title,
-      `${epCode(e)} · ${esc(e.title || "TBA")} · ${fmtDate(e.airDateUtc)}`, "", `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`, search(`data-ep="${e.id}"`))).join("")}</div>
+      `${epCode(e.seasonNumber, e.episodeNumber)} · ${esc(e.title || "TBA")} · ${fmtDate(e.airDateUtc)}`, "", `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`, search(`data-ep="${e.id}"`))).join("")}</div>
       ${epTotal > epList.length ? `<p class="hint">Showing the ${epList.length} most recent</p>` : ""}` : ""}
     ${movieList.length ? `<div class="section-title">Movies (${movieList.length})</div><div class="list">${movieList.map((m) => row(m, m.title,
       `${m.year || ""}`, "", `data-movie="${m.id}"`, search(`data-mv="${m.id}"`))).join("")}</div>` : ""}`;
@@ -147,7 +146,7 @@ async function loadQueueSection(el) {
   const queueRow = (x) => {
     const problem = isProblem(x);
     const media = x.svc === "sonarr" ? x.series || {} : x.movie || {};
-    const what = x.svc === "sonarr" ? (x.episode ? `${epCode(x.episode)} · ${esc(x.episode.title || "")}` : "") : String(media.year || "");
+    const what = x.svc === "sonarr" ? (x.episode ? `${epCode(x.episode.seasonNumber, x.episode.episodeNumber)} · ${esc(x.episode.title || "")}` : "") : String(media.year || "");
     const msgs = (x.statusMessages || []).flatMap((m) => m.messages?.length ? m.messages : [m.title]).concat(x.errorMessage || []).filter(Boolean);
     const pct = x.size ? Math.round((1 - x.sizeleft / x.size) * 100) : 0;
     const hash = (x.downloadId || "").toLowerCase();
@@ -186,19 +185,13 @@ async function loadHealth(el) {
   const free = roots.length ? Math.min(...roots.map((f) => f.freeSpace ?? Infinity)) : null;
   const title = errors ? `${errors} error${errors > 1 ? "s" : ""}${warnings ? `, ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}`
     : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "All good";
-  el.innerHTML = `<div class="fold ${errors ? "open" : ""}"><div class="fold-head">
-      <span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>
-      <div class="grow"><div class="title-s">${title}</div><div class="body-s">${free != null && free !== Infinity ? `${size(free)} free` : "Server health"}</div></div>
-      <span class="chev">${icon("expand")}</span></div>
-    <div class="fold-body">
-      ${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
+  el.innerHTML = fold(title, free != null && free !== Infinity ? `${size(free)} free` : "Server health", `${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
         <div class="grow body-m">${esc(x.message)}</div></div>`).join("")}
       ${roots.map((f) => {
         const used = f.totalSpace ? 1 - f.freeSpace / f.totalSpace : 0;
         return `<div style="margin-top:10px"><div class="body-s" style="display:flex;gap:8px"><span class="grow ellipsis" style="flex:1">${esc(f.path)}</span>
           <span>${size(f.freeSpace)} free${f.totalSpace ? ` of ${size(f.totalSpace)}` : ""}</span></div>
           ${f.totalSpace ? `<mdui-linear-progress value="${used}" max="1" class="${used > 0.9 ? "full" : ""}"></mdui-linear-progress>` : ""}</div>`;
-      }).join("")}
-    </div></div>`;
+      }).join("")}`,
+    { open: !!errors, lead: `<span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>` });
 }
-$("#act-health").addEventListener("click", (e) => { if (e.target.closest(".fold-head")) e.target.closest(".fold").classList.toggle("open"); });

@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments } from "./core.js";
+import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments, load, save } from "./core.js";
 import { openSearch, onSearch } from "./search.js";
 import { registerView } from "./nav.js";
 import { settings, arr, svcOf, cache, cached } from "./state.js";
@@ -82,7 +82,7 @@ export async function openAddSheet(kind, item) {
       cached("rf-" + service, () => arr(service, "get", "/api/v3/rootfolder")),
     ]);
   } catch (err) { return fail(err); }
-  const prefQ = localStorage.getItem("qp-" + service);
+  const prefQ = String(load("qp-" + service, ""));
   const trackerLabel = discTracker ? trackerName(discTracker) : null;
   const sheet = openSheet(`
     <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${item.year || ""}</div></div></div>
@@ -103,7 +103,7 @@ export async function openAddSheet(kind, item) {
     (el) => {
       $("#add-go", el).onclick = async () => {
         const btn = $("#add-go", el); btn.disabled = true;
-        const qp = +$("#add-q", el).value; localStorage.setItem("qp-" + service, String(qp));
+        const qp = +$("#add-q", el).value; save("qp-" + service, qp);
         const auto = $("#add-mode", el).value === "auto";
         const body = { ...item, qualityProfileId: qp, rootFolderPath: $("#add-root", el).value, monitored: true };
         try {

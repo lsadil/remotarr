@@ -1,6 +1,6 @@
-import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments, load, save, forget, epCode } from "./core.js";
 import { searchText, onSearch } from "./search.js";
-import { openFilterSheet, triRow, checkRow, nextTri, sortRow, choiceChips, sheetLabel } from "./filter-sheet.js";
+import { openFilterSheet, checkRow, choiceChips, sheetLabel, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
 import { settings, arr, svcOf, rescanJellyfin, kinds, currentView } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -54,10 +54,9 @@ export async function loadLibrary() {
 }
 
 export const LIB_KEY = "remotarr-library";
-export let libCache = {};
-try { libCache = JSON.parse(localStorage.getItem(LIB_KEY) || "{}"); } catch {}
-export const saveLibCache = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(libCache)); } catch {} };
-export const clearLibCache = () => { libCache = {}; localStorage.removeItem(LIB_KEY); };
+export let libCache = load(LIB_KEY, {});
+export const saveLibCache = () => save(LIB_KEY, libCache);
+export const clearLibCache = () => { libCache = {}; forget(LIB_KEY); };
 export const slimItem = (i) => ({
   id: i.id, title: i.title, sortTitle: i.sortTitle, year: i.year, status: i.status, monitored: i.monitored,
   statistics: i.statistics && { episodeFileCount: i.statistics.episodeFileCount, episodeCount: i.statistics.episodeCount, sizeOnDisk: i.statistics.sizeOnDisk },
@@ -91,30 +90,15 @@ const LIB_FILTERS = {
   ],
 };
 const DISPLAYS = [["compact", "Compact grid"], ["comfortable", "Comfortable grid"], ["list", "List"]];
-const VIEW_KEY = "remotarr-lib-view";
-const libView = { sort: "az", asc: true, display: "list", badges: true, filters: { shows: {}, movies: {} } };
-try { Object.assign(libView, JSON.parse(localStorage.getItem(VIEW_KEY) || "{}")); } catch {}
-const saveLibView = () => localStorage.setItem(VIEW_KEY, JSON.stringify(libView));
-export const libFiltered = () => Object.values(libView.filters[libKind] || {}).some(Boolean);
+const libView = viewState("remotarr-lib-view", { sort: "az", asc: true, display: "list", badges: true, filters: { shows: {}, movies: {} } });
+const kindFilters = () => (libView.filters[libKind] ||= {});
+const kindSorts = () => Object.fromEntries(Object.entries(LIB_SORTS).filter(([, s]) => !s.shows || libKind === "shows"));
+export const libFiltered = () => isFiltered(libView.filters[libKind]);
 
 export function openLibrarySheet() {
-  const filters = libView.filters[libKind] ||= {};
   openFilterSheet([
-    {
-      id: "filter", label: "Filter",
-      render: () => LIB_FILTERS[libKind].map(([k, label]) => triRow(k, label, filters[k])).join(""),
-      click: (t) => { const r = t.closest("[data-tri]"); if (r) filters[r.dataset.tri] = nextTri(filters[r.dataset.tri]); },
-    },
-    {
-      id: "sort", label: "Sort",
-      render: () => Object.entries(LIB_SORTS).filter(([, s]) => !s.shows || libKind === "shows")
-        .map(([k, s]) => sortRow(k, s.label, libView.sort, libView.asc)).join(""),
-      click: (t) => {
-        const r = t.closest("[data-sort]"); if (!r) return;
-        if (libView.sort === r.dataset.sort) libView.asc = !libView.asc;
-        else { libView.sort = r.dataset.sort; libView.asc = LIB_SORTS[libView.sort].asc; }
-      },
-    },
+    filterTab(() => LIB_FILTERS[libKind], kindFilters),
+    sortTab(kindSorts, libView),
     {
       id: "display", label: "Display",
       render: () => sheetLabel("Display mode") + choiceChips("display", DISPLAYS, libView.display)
@@ -124,7 +108,7 @@ export function openLibrarySheet() {
         if (t.closest("[data-check]")) libView.badges = !libView.badges;
       },
     },
-  ].map((tab) => ({ ...tab, click: (t) => { tab.click(t); saveLibView(); renderLibrary(); } })));
+  ], () => { libView.save(); renderLibrary(); });
 }
 
 function libRow(i) {
@@ -161,11 +145,8 @@ function libTile(i) {
 
 export function renderLibrary() {
   const f = searchText("library");
-  const filters = libView.filters[libKind] || {};
-  const tests = LIB_FILTERS[libKind].filter(([k]) => filters[k]).map(([k, , test]) => (i) => !!test(i) === (filters[k] === 1));
-  const sort = (libKind === "shows" || !LIB_SORTS[libView.sort]?.shows) && LIB_SORTS[libView.sort] || LIB_SORTS.az;
-  const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && tests.every((t) => t(i)))
-    .sort((a, b) => (libView.asc ? 1 : -1) * sort.cmp(a, b));
+  const passes = triFilter(LIB_FILTERS[libKind], kindFilters());
+  const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(), libView, "az"));
   if (currentView === "library") $("#btn-filter").classList.toggle("on", libFiltered());
   if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover."); return; }
   $("#lib-list").innerHTML = libView.display === "list"
@@ -221,7 +202,7 @@ export function openSeries(id, openSeason = null) {
           if (a === "search-season") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "SeasonSearch", seriesId: id, seasonNumber: sn } }); snack(`Searching season ${sn}`); }
           if (a === "pick-season") openReleases("sonarr", { seriesId: id, seasonNumber: sn }, `${s.title} · Season ${sn}`, null, page, eps.filter((x) => x.seasonNumber === sn).length);
           if (a === "search-ep") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "EpisodeSearch", episodeIds: [eid] } }); snack("Searching episode"); }
-          if (a === "pick-ep") { const ep = eps.find((x) => x.id === eid); openReleases("sonarr", { episodeId: eid }, `${s.title} · S${String(ep.seasonNumber).padStart(2, "0")}E${String(ep.episodeNumber).padStart(2, "0")}`, null, page); }
+          if (a === "pick-ep") { const ep = eps.find((x) => x.id === eid); openReleases("sonarr", { episodeId: eid }, `${s.title} · ${epCode(ep.seasonNumber, ep.episodeNumber)}`, null, page); }
           if (a === "mon-ep") {
             const ep = eps.find((x) => x.id === eid);
             await arr("sonarr", "put", "/api/v3/episode/monitor", { body: { episodeIds: [eid], monitored: !ep.monitored } });

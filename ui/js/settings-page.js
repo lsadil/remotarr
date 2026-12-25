@@ -1,4 +1,4 @@
-import { invoke, $, $$, icon, hydrateIcons, esc, snack, segmented, slotIcon } from "./core.js";
+import { invoke, $, $$, hydrateIcons, esc, snack, segmented, slotIcon, fold } from "./core.js";
 import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, currentView } from "./state.js";
 import { openPage } from "./overlays.js";
 import { applyServices, showView } from "./nav.js";
@@ -16,16 +16,12 @@ export function openSettings() {
     `<mdui-text-field variant="outlined" data-k="${k}" label="${label}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${type === "password" ? "toggle-password" : ""}></mdui-text-field>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
     <mdui-switch data-k="${k}" ${settings[k] ? "checked" : ""}></mdui-switch></label>`;
-  const fold = (id, title, sub, body, open, extra = "") => `<div class="fold ${open ? "open" : ""}" data-fold="${id}">
-    <div class="fold-head"><div class="grow"><div class="title-s">${title}</div><div class="body-s ellipsis" data-sum>${sub}</div></div>
-      ${extra}<span class="chev">${icon("expand")}</span></div>
-    <div class="fold-body">${body}</div></div>`;
   const summary = (id, url = settings[id + "Url"], on = settings[id + "Enabled"]) => !on ? "Turned off" : url ? esc(url) : "Not set up";
   const anySetUp = SERVICES.some((s) => settings[s.id + "Url"]);
 
   const page = openPage("Settings", (c) => {
     c.innerHTML = `
-      ${fold("setup", "Find servers", "Search your network or enter your PC's address", `
+      ${fold("Find servers", "Search your network or enter your PC's address", `
         <mdui-segmented-button-group id="setup-mode" selects="single" value="auto" full-width required>
           <mdui-segmented-button value="auto">Automatic</mdui-segmented-button>
           <mdui-segmented-button value="manual">Manual</mdui-segmented-button></mdui-segmented-button-group>
@@ -36,20 +32,19 @@ export function openSettings() {
         <div data-mode="manual" hidden>
           <p class="body-s" style="margin:0 0 12px">Your PC's address (home Wi-Fi IP or Tailscale 100.x.x.x) fills all four URLs with the usual ports.</p>
           <div class="field-row"><mdui-text-field id="host" variant="outlined" label="PC address" placeholder="192.168.1.23" inputmode="decimal"></mdui-text-field>
-            <mdui-button variant="tonal" id="fill">Fill</mdui-button></div></div>`, !anySetUp)}
+            <mdui-button variant="tonal" id="fill">Fill</mdui-button></div></div>`, { id: "setup", open: !anySetUp })}
 
       <div class="section-title">Services</div>
-      ${SERVICES.map((s) => fold(s.id, s.name, summary(s.id),
+      ${SERVICES.map((s) => fold(s.name, summary(s.id),
         `<p class="body-s" style="margin:0 0 4px">${s.use}</p>
          ${f(s.id + "Url", "URL", "url", `http://192.168.1.23:${s.port}`)}
          ${s.id === "qbit" ? f("qbitUser", "Username") + f("qbitPass", "Password", "password") : f(s.id + "Key", "API key", "password")}
          ${s.keyHint ? `<p class="hint" style="margin-left:4px">${s.keyHint}</p>` : ""}`,
-        false,
-        `<mdui-switch data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch>`)).join("")}
+        { id: s.id, extra: `<mdui-switch data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch>` })).join("")}
 
-      ${fold("prefs", "Preferences", "Preferred tracker, media folder", `
+      ${fold("Preferences", "Preferred tracker, media folder", `
         ${f("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
-        ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}`, false)}
+        ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}`)}
 
       <div class="section-title">Appearance</div>
       ${sw("amoled", "Pure black", "Black backgrounds in dark mode, for AMOLED screens")}
@@ -70,10 +65,6 @@ export function openSettings() {
     const refreshSummary = (id) => {
       $("[data-sum]", foldEl(id)).innerHTML = summary(id, $(`[data-k="${id}Url"]`, c).value.trim(), $(`[data-k="${id}Enabled"]`, c).checked);
     };
-    c.addEventListener("click", (e) => {
-      const head = e.target.closest(".fold-head");
-      if (head && !e.target.closest("mdui-switch")) head.parentElement.classList.toggle("open");
-    });
     c.addEventListener("input", (e) => {
       const id = /^(\w+)Url$/.exec(e.target.dataset.k || "")?.[1];
       if (id && foldEl(id)) refreshSummary(id);

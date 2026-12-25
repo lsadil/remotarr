@@ -96,3 +96,18 @@ export function limitSegments(group, allowed) {
   $$("mdui-segmented-button", group).forEach((b) => (b.hidden = !allowed.includes(b.value)));
   group.hidden = allowed.length < 2;
 }
+
+export const load = (key, fallback) => { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } };
+export const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+export const forget = (key) => { try { localStorage.removeItem(key); } catch {} };
+export const epCode = (season, episode) => `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
+
+/** Collapsible section; `extra` sits in the header (e.g. a switch, which doesn't toggle it). */
+export const fold = (title, sub, body, { id = "", open = false, extra = "", lead = "" } = {}) => `<div class="fold ${open ? "open" : ""}" ${id ? `data-fold="${id}"` : ""}>
+  <div class="fold-head">${lead}<div class="grow"><div class="title-s">${title}</div><div class="body-s ellipsis" data-sum>${sub}</div></div>
+    ${extra}<span class="chev">${icon("expand")}</span></div>
+  <div class="fold-body">${body}</div></div>`;
+document.addEventListener("click", (e) => {
+  const head = e.target.closest(".fold-head");
+  if (head && !e.target.closest("mdui-switch")) head.parentElement.classList.toggle("open");
+});

@@ -1,4 +1,4 @@
-import { invoke } from "./core.js";
+import { invoke, load, save } from "./core.js";
 
 export const KEY = "remotarr-settings";
 export const DEFAULTS = {
@@ -10,10 +10,10 @@ export const DEFAULTS = {
   sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 export let settings = { ...DEFAULTS };
-try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+settings = { ...DEFAULTS, ...load(KEY, {}) };
 export const applyTheme = () => document.documentElement.classList.toggle("amoled", !!settings.amoled);
 applyTheme();
-export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
+export const saveSettings = () => save(KEY, settings);
 export const has = {
   sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),
   radarr: () => !!(settings.radarrEnabled && settings.radarrUrl),

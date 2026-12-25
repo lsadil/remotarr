@@ -1,6 +1,6 @@
 import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
 import { searchText, onSearch } from "./search.js";
-import { openFilterSheet, triRow, nextTri, sortRow } from "./filter-sheet.js";
+import { openFilterSheet, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
 import { call, rescanJellyfin, currentView } from "./state.js";
 import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick, onSync } from "./live.js";
@@ -26,28 +26,12 @@ const DL_FILTERS = [
   ["paused", "Paused", isPaused],
   ["errored", "Errored", isError],
 ];
-const DL_VIEW_KEY = "remotarr-dl-view";
-const dlView = { sort: "added", asc: false, filters: {} };
-try { Object.assign(dlView, JSON.parse(localStorage.getItem(DL_VIEW_KEY) || "{}")); } catch {}
-export const dlFiltered = () => Object.values(dlView.filters).some(Boolean);
+const dlView = viewState("remotarr-dl-view", { sort: "added", asc: false, filters: {} });
+export const dlFiltered = () => isFiltered(dlView.filters);
 
 export function openDownloadsSheet() {
-  openFilterSheet([
-    {
-      id: "filter", label: "Filter",
-      render: () => DL_FILTERS.map(([k, label]) => triRow(k, label, dlView.filters[k])).join(""),
-      click: (t) => { const r = t.closest("[data-tri]"); if (r) dlView.filters[r.dataset.tri] = nextTri(dlView.filters[r.dataset.tri]); },
-    },
-    {
-      id: "sort", label: "Sort",
-      render: () => Object.entries(SORTS).map(([k, s]) => sortRow(k, s.label, dlView.sort, dlView.asc)).join(""),
-      click: (t) => {
-        const r = t.closest("[data-sort]"); if (!r) return;
-        if (dlView.sort === r.dataset.sort) dlView.asc = !dlView.asc;
-        else { dlView.sort = r.dataset.sort; dlView.asc = SORTS[dlView.sort].asc; }
-      },
-    },
-  ].map((tab) => ({ ...tab, click: (t) => { tab.click(t); localStorage.setItem(DL_VIEW_KEY, JSON.stringify(dlView)); dlKey = ""; renderDownloads(); } })));
+  openFilterSheet([filterTab(() => DL_FILTERS, () => dlView.filters), sortTab(() => SORTS, dlView)],
+    () => { dlView.save(); dlKey = ""; renderDownloads(); });
 }
 
 export function dlLine(t) {
@@ -65,10 +49,8 @@ export function renderDownloads() {
   $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
   $("#dl-alt").classList.toggle("on", alt);
   const q = searchText("downloads");
-  const tests = DL_FILTERS.filter(([k]) => dlView.filters[k]).map(([k, , test]) => (t) => !!test(t) === (dlView.filters[k] === 1));
-  const sort = SORTS[dlView.sort] || SORTS.added;
-  const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q)) && tests.every((f) => f(t)))
-    .sort((a, b) => (dlView.asc ? 1 : -1) * sort.cmp(a, b));
+  const passes = triFilter(DL_FILTERS, dlView.filters);
+  const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q)) && passes(t)).sort(sorter(SORTS, dlView, "added"));
   $("#btn-filter").classList.toggle("on", dlFiltered());
   const key = list.map((t) => t.hash).join(",");
   if (key !== dlKey) {

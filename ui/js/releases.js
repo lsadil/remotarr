@@ -1,4 +1,4 @@
-import { $, esc, size, ageText, snack, fail, empty, slotIcon } from "./core.js";
+import { $, esc, size, ageText, snack, fail, empty, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 
@@ -30,7 +30,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     type: (r, v) => (v === "pack") === !!r.fullSeason,
     res: (r, v) => resKey(r) === v,
   };
-  let hideRejected = false, sort = localStorage.getItem("remotarr-rel-sort") || "seeders";
+  let hideRejected = false, sort = load("remotarr-rel-sort", "seeders");
   let releases = null;
   // Every filter except `skip`, so a row's counts reflect the other rows' choices.
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
@@ -95,7 +95,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     };
     c.onchange = (e) => {
       if (e.target.id === "hide-rej") { hideRejected = e.target.checked; page.refresh(); }
-      if (e.target.id === "rel-sort") { sort = e.target.value; localStorage.setItem("remotarr-rel-sort", sort); page.refresh(); }
+      if (e.target.id === "rel-sort") { sort = e.target.value; save("remotarr-rel-sort", sort); page.refresh(); }
     };
   });
 }
