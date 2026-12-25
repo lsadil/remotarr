@@ -103,7 +103,7 @@ function libTile(i) {
   const badges = !libView.badges ? "" : (missing ? `<span class="badge">${missing}</span>` : "")
     + (dl ? `<span class="badge alt" data-hash="${dl.hash}" data-short>${Math.round(livePct(dl) * 100)}%</span>` : "");
   return `<div class="tile ${libView.display}" data-id="${i.id}">${posterImg(i, "cover-img")}
-    ${badges ? `<div class="badges">${badges}</div>` : ""}<div class="t-title">${esc(i.title)}</div></div>`;
+    ${badges ? `<div class="badges">${badges}</div>` : ""}<div class="t-title"><span>${esc(i.title)}</span></div></div>`;
 }
 
 function renderLibrary() {

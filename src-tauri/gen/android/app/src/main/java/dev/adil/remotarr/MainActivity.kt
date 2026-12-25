@@ -16,6 +16,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
@@ -49,6 +50,7 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     this.webView = webView
+    webView.settings.textZoom = (resources.configuration.fontScale * 100).roundToInt()
     webView.addJavascriptInterface(Bridge(), "RemotarrAndroid")
   }
 
@@ -110,6 +112,9 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun takeLaunchView(): String = (launchView ?: "").also { launchView = null }
+
+    @JavascriptInterface
+    fun fontScale(): Float = resources.configuration.fontScale
   }
 
   private companion object {
