@@ -147,8 +147,13 @@ export function openSeries(id, openSeason = null) {
           }
           if (a === "del-file") {
             const ep = eps.find((x) => x.id === eid);
-            const r = await confirmDialog("Delete file?", `Episode ${ep.episodeNumber} "${esc(ep.title)}" will be deleted from disk.`, "Delete", null, true);
-            if (r.ok) { await arr("sonarr", "delete", `/api/v3/episodefile/${ep.episodeFileId}`); snack("File deleted"); page.refresh(); }
+            const r = await confirmDialog("Delete file?", `Episode ${ep.episodeNumber} "${esc(ep.title)}" will be deleted from disk.`, "Delete",
+              [{ label: "Stop monitoring it (or Sonarr downloads it again)", on: ep.monitored }], true);
+            if (r.ok) {
+              await arr("sonarr", "delete", `/api/v3/episodefile/${ep.episodeFileId}`);
+              if (r.checked) await arr("sonarr", "put", "/api/v3/episode/monitor", { body: { episodeIds: [eid], monitored: false } });
+              snack(r.checked ? "File deleted, episode unmonitored" : "File deleted"); page.refresh();
+            }
           }
           if (a === "delete-series") {
             const r = await confirmDialog(`Delete ${s.title}?`, "It will be removed from Sonarr.", "Delete", "Also delete files from disk", true);
@@ -238,8 +243,13 @@ export function openMovie(id) {
           if (a === "search") { await arr("radarr", "post", "/api/v3/command", { body: { name: "MoviesSearch", movieIds: [id] } }); snack("Searching"); }
           if (a === "pick") openReleases("radarr", { movieId: id }, m.title, null, page);
           if (a === "del-file") {
-            const r = await confirmDialog("Delete file?", esc(f.relativePath), "Delete", null, true);
-            if (r.ok) { await arr("radarr", "delete", `/api/v3/moviefile/${f.id}`); snack("File deleted"); page.refresh(); }
+            const r = await confirmDialog("Delete file?", esc(f.relativePath), "Delete",
+              [{ label: "Stop monitoring it (or Radarr downloads it again)", on: m.monitored }], true);
+            if (r.ok) {
+              await arr("radarr", "delete", `/api/v3/moviefile/${f.id}`);
+              if (r.checked) await arr("radarr", "put", "/api/v3/movie/editor", { body: { movieIds: [id], monitored: false } });
+              snack(r.checked ? "File deleted, movie unmonitored" : "File deleted"); page.refresh();
+            }
           }
           if (a === "delete") {
             const r = await confirmDialog(`Delete ${m.title}?`, "It will be removed from Radarr.", "Delete", "Also delete files from disk", true);

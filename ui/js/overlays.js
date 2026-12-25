@@ -39,22 +39,23 @@ export function openSheet(html, bind) {
   return entry;
 }
 
-export function confirmDialog(title, body, okLabel = "OK", switchLabel = null, danger = false) {
+export function confirmDialog(title, body, okLabel = "OK", switches = [], danger = false) {
+  const sws = (Array.isArray(switches) ? switches : switches ? [switches] : []).map((s) => (typeof s === "string" ? { label: s } : s));
   return new Promise((resolve) => {
     const scrim = document.createElement("div"); scrim.className = "scrim";
     const el = document.createElement("div"); el.className = "dialog";
     el.innerHTML = `<div class="headline-s">${esc(title)}</div><div class="body">${body}</div>
-      ${switchLabel ? `<label class="switch-row" style="margin-top:12px"><span class="grow">${esc(switchLabel)}</span>
-        <span class="switch"><input type="checkbox" id="dlg-sw"><span></span></span></label>` : ""}
+      ${sws.map((s, i) => `<label class="switch-row" style="margin-top:${i ? 0 : 12}px"><span class="grow">${esc(s.label)}</span>
+        <span class="switch"><input type="checkbox" data-sw ${s.on ? "checked" : ""}><span></span></span></label>`).join("")}
       <div class="actions"><button class="btn text" data-a="no">Cancel</button>
       <button class="btn ${danger ? "danger" : "filled"}" data-a="ok">${esc(okLabel)}</button></div>`;
     document.body.append(scrim, el);
-    let result = { ok: false, checked: false };
+    let result = { ok: false, checked: false, switches: sws.map(() => false) };
     const entry = { el, close() { el.classList.remove("in"); scrim.classList.remove("in"); setTimeout(() => { el.remove(); scrim.remove(); }, 220); resolve(result); } };
     pushOverlay(entry);
     requestAnimationFrame(() => { el.classList.add("in"); scrim.classList.add("in"); });
     scrim.onclick = back;
     $("[data-a=no]", el).onclick = back;
-    $("[data-a=ok]", el).onclick = () => { result = { ok: true, checked: !!$("#dlg-sw", el)?.checked }; back(); };
+    $("[data-a=ok]", el).onclick = () => { const on = [...el.querySelectorAll("[data-sw]")].map((i) => i.checked); result = { ok: true, checked: !!on[0], switches: on }; back(); };
   });
 }
