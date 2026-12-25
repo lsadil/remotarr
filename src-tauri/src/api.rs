@@ -1,5 +1,5 @@
 //! All network calls live here, in Rust: Sonarr/Radarr (generic API proxy),
-//! qBittorrent (add + list), Jellyfin (scan) and finding those servers on the
+//! qBittorrent (generic API + add), Jellyfin (scan) and finding those servers on the
 //! local network. Doing HTTP from Rust avoids
 //! CORS and Android's cleartext-HTTP rules for the web view.
 
@@ -26,19 +26,6 @@ pub struct Config {
     pub qbit_pass: String,
     pub jellyfin_url: String,
     pub jellyfin_key: String,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Torrent {
-    pub hash: String,
-    pub name: String,
-    #[serde(default)]
-    pub category: String,
-    pub progress: f64,
-    pub dlspeed: i64,
-    pub eta: i64,
-    pub size: i64,
-    pub state: String,
 }
 
 fn base(url: &str) -> &str {
@@ -271,17 +258,6 @@ pub async fn qbit_add(
         bail!("qBittorrent refused it (already added?)");
     }
     Ok(())
-}
-
-pub async fn qbit_list(cfg: &Config) -> Result<Vec<Torrent>> {
-    let v = qbit(
-        cfg,
-        "get",
-        "/api/v2/torrents/info",
-        vec![("sort".into(), "added_on".into()), ("reverse".into(), "true".into())],
-    )
-    .await?;
-    Ok(serde_json::from_value(v)?)
 }
 
 // ---------------------------------------------------------------- Jellyfin
