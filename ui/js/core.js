@@ -101,7 +101,7 @@ export function showError(el, ic, err, retry, { settings = true } = {}) {
   const fix = settings && SETUP_ERROR.test(msg);
   el.innerHTML = `<div class="empty">${icon(ic)}<div>${esc(msg)}</div><div class="btn-row err-actions">
     <mdui-button variant="tonal" data-retry>Try again</mdui-button>${fix ? `<mdui-button variant="text" data-fix>Open settings</mdui-button>` : ""}</div></div>`;
-  el._html = el._key = null;
+  el._html = null;
   el.querySelector("[data-retry]").onclick = retry;
   el.querySelector("[data-fix]")?.addEventListener("click", () => window.openSettings());
 }
@@ -168,10 +168,8 @@ export function paint(el, html) {
   el.innerHTML = html;
   el._html = html;
 }
-export function loading(el, key) {
-  if (el._key === key) return;
-  el._key = key;
-  paint(el, spinner());
+export function loading(el) {
+  if (!el.childElementCount || el.querySelector(".err-actions")) paint(el, spinner());
 }
 export function pager(tabs, list, onChange) {
   list.classList.add("pager");

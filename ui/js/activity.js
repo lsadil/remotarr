@@ -46,7 +46,7 @@ const cats = () => kinds().map(category);
 const settled = (res) => ({ err: res.find((r) => r.status === "rejected"), ok: res.map((r) => (r.status === "fulfilled" ? r.value : null)) });
 
 async function loadUpcoming(el) {
-  loading(el, "upcoming");
+  loading(el);
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const from = new Date(+start - DAY).toISOString(), to = new Date(+start + 22 * DAY).toISOString();
   const { err, ok } = settled(await Promise.allSettled(cats().map((c) => Promise.all([
@@ -79,7 +79,7 @@ $("#act-list").addEventListener("click", async (e) => {
 });
 
 async function loadWanted(el) {
-  loading(el, "wanted");
+  loading(el);
   const list = cats();
   const { err, ok } = settled(await Promise.allSettled(list.map((c) => c.wanted())));
   const groups = ok.map((g, i) => g && { ...g, cat: list[i] }).filter((g) => g?.items.length);
@@ -120,7 +120,7 @@ const isProblem = (x) => x.trackedDownloadStatus === "warning" || x.trackedDownl
 const STATES = { downloading: "Downloading", importPending: "Waiting to import", importing: "Importing", imported: "Imported", importBlocked: "Import blocked", failedPending: "Failed", failed: "Failed", paused: "Paused", queued: "Queued" };
 
 async function loadQueueSection(el) {
-  loading(el, "queue");
+  loading(el);
   const list = cats();
   const { err, ok } = settled(await Promise.allSettled(list.map((c) => arr(c.service, "get", "/api/v3/queue", { query: { pageSize: 100, ...c.queue.query } }))));
   const items = ok.flatMap((r, i) => (r?.records || []).map((x) => ({ ...x, cat: list[i] })));

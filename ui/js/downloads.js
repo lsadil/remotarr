@@ -78,7 +78,7 @@ $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", 
 
 
 
-export const sel = new Set();
+const sel = new Set();
 let selecting = false, selEntry = null;
 
 function enterSelect(hash) {
