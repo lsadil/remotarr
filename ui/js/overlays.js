@@ -13,7 +13,7 @@ export const back = () => new Promise((r) => { backWaiters.push(r); history.back
 export function openPage(title, render, actions = "") {
   const el = document.createElement("section");
   el.className = "page";
-  el.innerHTML = `<mdui-top-app-bar scroll-behavior="elevate"><mdui-button-icon data-a="back">${icon("back")}</mdui-button-icon>
+  el.innerHTML = `<mdui-top-app-bar scroll-behavior="elevate"><mdui-button-icon data-a="back" aria-label="Back">${icon("back")}</mdui-button-icon>
     <mdui-top-app-bar-title>${esc(title)}</mdui-top-app-bar-title>${actions}</mdui-top-app-bar><div class="content">${spinner()}</div>`;
   document.body.appendChild(el);
   $("mdui-top-app-bar", el).scrollTarget = el;

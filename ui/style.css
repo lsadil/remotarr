@@ -19,6 +19,7 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html, body { margin: 0; padding: 0 !important; }
 body { background: var(--surface); color: var(--on-surface); overscroll-behavior: none; }
 svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; display: block; }

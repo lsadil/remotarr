@@ -105,7 +105,7 @@ function seasonHtml(se, eps, q, open) {
         <div class="title-m">${name}</div>
         <div class="body-s">${st.episodeFileCount ?? 0}/${st.totalEpisodeCount ?? eps.length} episodes · ${size(st.sizeOnDisk)}</div></div>
       <mdui-switch data-a="mon-season" data-season="${se.seasonNumber}" ${se.monitored ? "checked" : ""}></mdui-switch>
-      <mdui-button-icon class="chev" data-a="toggle-season" data-season="${se.seasonNumber}">${icon("expand")}</mdui-button-icon>
+      <mdui-button-icon class="chev" data-a="toggle-season" data-season="${se.seasonNumber}" aria-label="Episodes">${icon("expand")}</mdui-button-icon>
     </div>
     <div class="season-body">
       <div class="btn-row" style="padding:0 8px 8px">
@@ -120,7 +120,7 @@ function seasonHtml(se, eps, q, open) {
         else tag = ep.monitored ? `<span class="tag warn">Missing</span>` : `<span class="tag">Not monitored</span>`;
         return `<div class="ep"><div class="num">${ep.episodeNumber}</div>
           <div class="grow"><div class="ellipsis">${esc(ep.title || "TBA")}</div><div class="meta">${tag}<span class="body-s">${ep.airDateUtc ? fmtDate(ep.airDateUtc) : ""}</span></div></div>
-          <mdui-button-icon class="${ep.monitored ? "on" : ""}" data-a="mon-ep" data-ep="${ep.id}">${icon(ep.monitored ? "bookmark" : "bookmarkOff")}</mdui-button-icon>
+          <mdui-button-icon class="${ep.monitored ? "on" : ""}" data-a="mon-ep" data-ep="${ep.id}" aria-label="${ep.monitored ? "Monitored" : "Not monitored"}">${icon(ep.monitored ? "bookmark" : "bookmarkOff")}</mdui-button-icon>
           ${ep.hasFile ? `<mdui-button-icon data-a="del-file" data-ep="${ep.id}" aria-label="Delete file">${icon("del")}</mdui-button-icon>`
                        : `<mdui-button-icon data-a="search-ep" data-ep="${ep.id}" aria-label="Search">${icon("search")}</mdui-button-icon>`}
           <mdui-button-icon data-a="pick-ep" data-ep="${ep.id}" aria-label="Pick release">${icon("list")}</mdui-button-icon>

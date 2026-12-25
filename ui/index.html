@@ -12,24 +12,24 @@
 <body>
   <mdui-top-app-bar id="appbar" scroll-behavior="elevate">
     <mdui-top-app-bar-title id="appbar-title">Library</mdui-top-app-bar-title>
-    <mdui-button-icon id="btn-search" hidden><svg class="i" data-icon="search"></svg></mdui-button-icon>
-    <mdui-button-icon id="btn-filter" hidden><svg class="i" data-icon="tune"></svg></mdui-button-icon>
-    <mdui-button-icon id="btn-select" hidden><svg class="i" data-icon="checklist"></svg></mdui-button-icon>
+    <mdui-button-icon id="btn-search" aria-label="Search" hidden><svg class="i" data-icon="search"></svg></mdui-button-icon>
+    <mdui-button-icon id="btn-filter" aria-label="Filter and sort" hidden><svg class="i" data-icon="tune"></svg></mdui-button-icon>
+    <mdui-button-icon id="btn-select" aria-label="Select" hidden><svg class="i" data-icon="checklist"></svg></mdui-button-icon>
   </mdui-top-app-bar>
 
   <mdui-top-app-bar id="searchbar" class="selbar" hidden>
-    <mdui-button-icon id="search-back"><svg class="i" data-icon="back"></svg></mdui-button-icon>
+    <mdui-button-icon id="search-back" aria-label="Close search"><svg class="i" data-icon="back"></svg></mdui-button-icon>
     <input id="search-field" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false">
-    <mdui-button-icon id="search-clear" hidden><svg class="i" data-icon="close"></svg></mdui-button-icon>
+    <mdui-button-icon id="search-clear" aria-label="Clear search" hidden><svg class="i" data-icon="close"></svg></mdui-button-icon>
   </mdui-top-app-bar>
 
   <mdui-top-app-bar id="selbar" class="selbar" hidden>
-    <mdui-button-icon id="sel-close"><svg class="i" data-icon="close"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-close" aria-label="Cancel selection"><svg class="i" data-icon="close"></svg></mdui-button-icon>
     <mdui-top-app-bar-title id="sel-count">0 selected</mdui-top-app-bar-title>
-    <mdui-button-icon id="sel-all"><svg class="i" data-icon="selectAll"></svg></mdui-button-icon>
-    <mdui-button-icon id="sel-pause"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
-    <mdui-button-icon id="sel-resume"><svg class="i" data-icon="play"></svg></mdui-button-icon>
-    <mdui-button-icon id="sel-delete"><svg class="i" data-icon="del"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-all" aria-label="Select all"><svg class="i" data-icon="selectAll"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-pause" aria-label="Pause"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-resume" aria-label="Resume"><svg class="i" data-icon="play"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-delete" aria-label="Delete"><svg class="i" data-icon="del"></svg></mdui-button-icon>
   </mdui-top-app-bar>
 
   <main>
@@ -54,9 +54,9 @@
 
     <section class="view" id="view-downloads">
       <div class="dl-head"><div class="title-m" id="dl-speed">↓ 0 B/s   ↑ 0 B/s</div>
-        <mdui-button-icon id="dl-alt"><svg class="i" data-icon="speed"></svg></mdui-button-icon>
-        <mdui-button-icon id="dl-pause-all"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
-        <mdui-button-icon id="dl-resume-all"><svg class="i" data-icon="play"></svg></mdui-button-icon></div>
+        <mdui-button-icon id="dl-alt" aria-label="Alternative speed limits"><svg class="i" data-icon="speed"></svg></mdui-button-icon>
+        <mdui-button-icon id="dl-pause-all" aria-label="Pause all"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
+        <mdui-button-icon id="dl-resume-all" aria-label="Resume all"><svg class="i" data-icon="play"></svg></mdui-button-icon></div>
       <div id="dl-view"></div>
     </section>
 
@@ -66,7 +66,7 @@
 
   <section class="page" id="add-page">
     <mdui-top-app-bar scroll-behavior="elevate">
-      <mdui-button-icon id="add-back"><svg class="i" data-icon="back"></svg></mdui-button-icon>
+      <mdui-button-icon id="add-back" aria-label="Back"><svg class="i" data-icon="back"></svg></mdui-button-icon>
       <mdui-top-app-bar-title>Add a torrent</mdui-top-app-bar-title>
     </mdui-top-app-bar>
     <div class="content">

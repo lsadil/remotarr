@@ -42,6 +42,16 @@ export function hydrateIcons(root = document) {
   $$("svg[data-icon]", root).forEach((s) => { s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = `<path d="${P[s.dataset.icon]}"/>`; });
 }
 
+function nameButtons(root) {
+  for (const b of root.querySelectorAll("mdui-button-icon[aria-label]")) {
+    const sr = b.querySelector(":scope > .sr") || b.appendChild(Object.assign(document.createElement("span"), { className: "sr" }));
+    if (sr.textContent !== b.getAttribute("aria-label")) sr.textContent = b.getAttribute("aria-label");
+  }
+}
+// mdui doesn't forward aria-label to its inner button; slotted text names it
+new MutationObserver(() => nameButtons(document.body)).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
+nameButtons(document.body);
+
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 export function size(b) {
   if (!b) return "0 B";
