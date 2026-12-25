@@ -1,0 +1,34 @@
+name: Set up the Android build
+description: JDK, Android SDK/NDK, Rust for aarch64, build caches and cargo-tauri
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '17'
+        cache: gradle
+
+    - uses: android-actions/setup-android@v4
+      with:
+        packages: 'platforms;android-37.0 build-tools;36.0.0 ndk;29.0.14206865'
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android
+
+    # One key for every workflow, saved only from main: caches saved on the default
+    # branch can be restored by runs on any branch or tag.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri
+        shared-key: android-aarch64
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+
+    # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand.
+    - name: Tauri CLI
+      shell: bash
+      run: |
+        curl -fsSL https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-unknown-linux-gnu.tgz \
+          | tar -xz -C ~/.cargo/bin cargo-tauri
+        cargo tauri --version

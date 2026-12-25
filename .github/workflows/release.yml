@@ -45,32 +45,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-
-      - name: Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platforms;android-37.0 build-tools;36.0.0 ndk;29.0.14206865'
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand. Tauri
-      # publishes it prebuilt: seconds instead of minutes of cargo install.
-      - name: Tauri CLI
-        run: |
-          curl -fsSL https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-unknown-linux-gnu.tgz \
-            | tar -xz -C ~/.cargo/bin cargo-tauri
-          cargo tauri --version
+      - uses: ./.github/actions/setup-build
 
       - name: Signing key
         env:
@@ -114,6 +89,9 @@ jobs:
     needs: apk
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -131,6 +109,11 @@ jobs:
             echo "::error::Couldn't push main. If this release changes .github/workflows, set the RELEASE_TOKEN secret or run: git push origin $TAG^{commit}:main"
             exit 1
           fi
+
+      - name: Warm the build cache on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cache.yml --ref main -R "$GITHUB_REPOSITORY"
 
   delete-merged-branches:
     needs: apk

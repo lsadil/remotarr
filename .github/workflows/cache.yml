@@ -1,0 +1,29 @@
+# Builds main (unsigned, nothing published) so its caches are there for release runs.
+# The release workflow starts it after merging: its GITHUB_TOKEN push to main can't.
+name: Warm build cache
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: warm-cache
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build
+        working-directory: src-tauri
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+        run: cargo tauri android build --apk --target aarch64
