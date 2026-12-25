@@ -62,23 +62,26 @@ export function size(b) {
 const art = (item, type) => (item.images || []).find((i) => i.coverType === type)?.remoteUrl || "";
 export const poster = (item) => art(item, "poster") || item.remotePoster || "";
 export const backdrop = (item) => {
-  const src = art(item, "fanart").replace(/["'()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+  const src = art(item, "fanart").replace(TMDB, "/t/p/w1280/").replace(/["'()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
   return src ? `<div class="backdrop" style="background-image:url('${src}')"></div>` : "";
 };
 export async function tintFrom(el, src) {
   if (!src || el._tint === src) return;
   el._tint = src;
   // TMDB omits Vary: Origin, so a poster already shown is cached without CORS headers
-  const img = Object.assign(new Image(), { crossOrigin: "anonymous", src: src.replace(/\/t\/p\/[^/]+\//, "/t/p/w92/") });
+  const img = Object.assign(new Image(), { crossOrigin: "anonymous", src: thumb(src, "w92") });
   try {
     await img.decode();
     const hex = await mdui.getColorFromImage(img);
     if (el.isConnected) mdui.setColorScheme(hex, { target: el });
   } catch {}
 }
+const TMDB = /\/t\/p\/[^/]+\//;
+const thumb = (src, tmdbSize) => TMDB.test(src) ? src.replace(TMDB, `/t/p/${tmdbSize}/`)
+  : src.includes("artworks.thetvdb.com/") ? src.replace(/\.(jpg|png|webp)$/, "_t.$1") : src;
 export const posterImg = (item, cls = "poster") => {
-  const src = poster(item);
-  return src ? `<img class="${cls}" loading="lazy" src="${esc(src)}" onerror="this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
+  const src = poster(item), small = thumb(src, "w342");
+  return src ? `<img class="${cls}" loading="lazy" decoding="async" src="${esc(small)}" data-full="${esc(src)}" onerror="this.src!==this.dataset.full?this.src=this.dataset.full:this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
 };
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "TBA";
 export const ageText = (hours) => hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
