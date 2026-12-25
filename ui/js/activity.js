@@ -8,7 +8,7 @@ const DAY = 86400000;
 const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
 let section = "upcoming";
 
-export function loadActivity() {
+function loadActivity() {
   const tabs = $("#act-tabs");
   $$("mdui-tab", tabs).forEach((t) => (t.hidden = !SECTIONS[t.value]));
   loadHealth($("#act-health"));

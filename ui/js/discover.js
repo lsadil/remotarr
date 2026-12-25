@@ -5,11 +5,11 @@ import { registerView } from "./nav.js";
 import { onSearch, openSearch } from "./search.js";
 import { trackerName } from "./releases.js";
 import { category, addToArr } from "./categories.js";
-export let discKind = null;
-export let discTracker = null; // null = automatic
-export let discResults = [];
+let discKind = null;
+let discTracker = null;
+let discResults = [];
 
-export async function loadTrackerChips() {
+async function loadTrackerChips() {
   const el = $("#disc-trackers");
   try {
     const idx = await cached("indexers-" + discKind, () => arr(category(discKind).service, "get", "/api/v3/indexer"));
@@ -25,11 +25,11 @@ $("#disc-trackers").addEventListener("click", (e) => {
   $$(".chip", $("#disc-trackers")).forEach((x) => (x.selected = x === c));
   snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
-export function setDiscKind(v) {
+function setDiscKind(v) {
   discKind = v; discResults = [];
   discoverPrompt();
 }
-export function discoverPrompt() {
+function discoverPrompt() {
   if (discResults.length) return;
   $("#disc-list").innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(discKind).noun} to add</div>
     <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
@@ -43,7 +43,7 @@ function discoverUseKinds(k) {
 registerView("discover", { title: "Discover", show: () => { loadTrackerChips(); discoverPrompt(); }, services: discoverUseKinds, search: true });
 onSearch("discover", { placeholder: () => `Search a new ${category(discKind).noun}`, submit: (term) => searchDiscover(term) });
 
-export async function searchDiscover(term) {
+async function searchDiscover(term) {
   if (!term) return;
   const list = $("#disc-list");
   list.innerHTML = spinner();
@@ -71,7 +71,7 @@ $("#disc-list").addEventListener("click", (e) => {
   openAddSheet(discKind, item);
 });
 
-export async function openAddSheet(kind, item) {
+async function openAddSheet(kind, item) {
   const cat = category(kind), service = cat.service;
   let profiles, roots;
   try {

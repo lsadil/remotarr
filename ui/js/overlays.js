@@ -2,7 +2,7 @@ import { $, icon, hydrateIcons, esc, spinner, pullToRefresh } from "./core.js";
 
 export const stack = [];
 export function pushOverlay(entry) { stack.push(entry); history.pushState({ depth: stack.length }, ""); document.body.classList.toggle("page-open", stack.some((s) => s.page)); }
-export const backWaiters = [];
+const backWaiters = [];
 window.addEventListener("popstate", () => {
   const top = stack.pop(); if (top) top.close();
   document.body.classList.toggle("page-open", stack.some((s) => s.page));

@@ -2,7 +2,7 @@ import { size } from "./core.js";
 import { call } from "./state.js";
 export const isPaused = (t) => /paused|stopped/i.test(t.state);
 export const isDone = (t) => t.progress >= 1;
-export const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
+const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
 export const speed = (b) => `${size(b || 0)}/s`;
 
 export const isError = (t) => /error|missingFiles/i.test(t.state);

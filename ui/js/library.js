@@ -6,11 +6,11 @@ import { openFilterSheet, checkRow, choiceChips, sheetLabel, viewState, triFilte
 import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 import { category } from "./categories.js";
-export let libKind = null;
-export let libItems = [];
-export let queueMap = {}; // seriesId/movieId/"ep"+episodeId -> {p: 0..1, hash}
+let libKind = null;
+let libItems = [];
+let queueMap = {};
 
-export async function loadLibrary() {
+async function loadLibrary() {
   const list = $("#lib-list");
   if (!kinds().length) {
     list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
@@ -38,11 +38,11 @@ export async function loadLibrary() {
   }
 }
 
-export const LIB_KEY = "remotarr-library";
-export let libCache = load(LIB_KEY, {});
-export const saveLibCache = () => save(LIB_KEY, libCache);
+const LIB_KEY = "remotarr-library";
+let libCache = load(LIB_KEY, {});
+const saveLibCache = () => save(LIB_KEY, libCache);
 export const clearLibCache = () => { libCache = {}; forget(LIB_KEY); };
-export const slimItem = (i) => ({
+const slimItem = (i) => ({
   id: i.id, title: i.title, sortTitle: i.sortTitle, year: i.year, status: i.status, monitored: i.monitored,
   statistics: i.statistics && { episodeFileCount: i.statistics.episodeFileCount, episodeCount: i.statistics.episodeCount, sizeOnDisk: i.statistics.sizeOnDisk },
   images: (i.images || []).filter((x) => x.coverType === "poster").map((x) => ({ coverType: x.coverType, remoteUrl: x.remoteUrl })),
@@ -66,9 +66,9 @@ const DISPLAYS = [["compact", "Compact grid"], ["comfortable", "Comfortable grid
 const libView = viewState("remotarr-lib-view", { sort: "az", asc: true, display: "list", badges: true, filters: { shows: {}, movies: {} } });
 const kindFilters = () => (libView.filters[libKind] ||= {});
 const kindSorts = () => ({ ...BASE_SORTS, ...category(libKind).sorts });
-export const libFiltered = () => isFiltered(libView.filters[libKind]);
+const libFiltered = () => isFiltered(libView.filters[libKind]);
 
-export function openLibrarySheet() {
+function openLibrarySheet() {
   openFilterSheet([
     filterTab(kindFiltersDefs, kindFilters),
     sortTab(kindSorts, libView),
@@ -106,7 +106,7 @@ function libTile(i) {
     ${badges ? `<div class="badges">${badges}</div>` : ""}<div class="t-title">${esc(i.title)}</div></div>`;
 }
 
-export function renderLibrary() {
+function renderLibrary() {
   const f = searchText("library");
   const passes = triFilter(kindFiltersDefs(), kindFilters());
   const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(), libView, "az"));

@@ -1,7 +1,7 @@
 import { invoke, load, save } from "./core.js";
 
-export const KEY = "remotarr-settings";
-export const DEFAULTS = {
+const KEY = "remotarr-settings";
+const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
@@ -21,7 +21,7 @@ export const has = {
   jellyfin: () => !!(settings.jellyfinEnabled && settings.jellyfinUrl),
 };
 // A service that is turned off is sent blank, so Rust refuses any stray call to it.
-export const cfg = () => ({
+const cfg = () => ({
   sonarrUrl: settings.sonarrEnabled ? settings.sonarrUrl : "", sonarrKey: settings.sonarrKey,
   radarrUrl: settings.radarrEnabled ? settings.radarrUrl : "", radarrKey: settings.radarrKey,
   qbitUrl: settings.qbitEnabled ? settings.qbitUrl : "", qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
@@ -51,7 +51,6 @@ export function arr(service, method, path, { query, body } = {}) {
   });
 }
 export const categories = [];
-export const svcOf = (kind) => categories.find((c) => c.id === kind)?.service;
 export const cache = {};
 export async function cached(key, fn) { if (!cache[key]) cache[key] = fn().catch((e) => { delete cache[key]; throw e; }); return cache[key]; }
 

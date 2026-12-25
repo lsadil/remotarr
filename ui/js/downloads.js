@@ -7,8 +7,8 @@ import { openFilterSheet, viewState, triFilter, isFiltered, sorter, filterTab, s
 import { qb, onSync, tick } from "./live.js";
 import { isPaused, isDone, speed, isError, dlLine, qbAction } from "./qbit.js";
 import { paintDetail, openTorrent } from "./torrent-page.js";
-export let dlKey = "";
-export const redrawDownloads = () => { dlKey = ""; };
+let dlKey = "";
+const redrawDownloads = () => { dlKey = ""; };
 const SORTS = {
   added: { label: "Date added", asc: false, cmp: (a, b) => (a.added_on || 0) - (b.added_on || 0) },
   progress: { label: "Progress", asc: true, cmp: (a, b) => a.progress - b.progress },
@@ -23,14 +23,14 @@ const DL_FILTERS = [
   ["errored", "Errored", isError],
 ];
 const dlView = viewState("remotarr-dl-view", { sort: "added", asc: false, filters: {} });
-export const dlFiltered = () => isFiltered(dlView.filters);
+const dlFiltered = () => isFiltered(dlView.filters);
 
-export function openDownloadsSheet() {
+function openDownloadsSheet() {
   openFilterSheet([filterTab(() => DL_FILTERS, () => dlView.filters), sortTab(() => SORTS, dlView)],
     () => { dlView.save(); dlKey = ""; renderDownloads(); });
 }
 
-export function renderDownloads() {
+function renderDownloads() {
   const el = $("#dl-view");
   if (qb.err && !Object.keys(qb.t).length) { el.innerHTML = empty("download", esc(qb.err)); dlKey = ""; return; }
   const alt = !!qb.server.use_alt_speed_limits;
@@ -78,9 +78,9 @@ $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", 
 
 // Selection mode sits on the overlay stack, so the back gesture leaves it.
 export const sel = new Set();
-export let selecting = false, selEntry = null;
+let selecting = false, selEntry = null;
 
-export function enterSelect(hash) {
+function enterSelect(hash) {
   if (selecting) return;
   selecting = true;
   if (hash) sel.add(hash);
@@ -88,24 +88,24 @@ export function enterSelect(hash) {
   pushOverlay(selEntry = entry);
   paintSel();
 }
-export function exitSelect() {
+function exitSelect() {
   if (!selecting) return;
   selecting = false;
   paintSel();
   back();
 }
-export function toggleSel(hash) {
+function toggleSel(hash) {
   sel.has(hash) ? sel.delete(hash) : sel.add(hash);
   if (!sel.size) return exitSelect();
   paintSel();
 }
-export function paintSel() {
+function paintSel() {
   $("#view-downloads").classList.toggle("selecting", selecting);
   $("#selbar").hidden = !selecting;
   $$("#dl-view .dl[data-h]").forEach((r) => r.classList.toggle("sel", sel.has(r.dataset.h)));
   paintSelBar();
 }
-export function paintSelBar() {
+function paintSelBar() {
   const ts = [...sel].map((h) => qb.t[h]).filter(Boolean);
   $("#sel-count").textContent = `${sel.size} selected`;
   $("#sel-pause").hidden = !ts.some((t) => !isPaused(t));
@@ -123,7 +123,7 @@ $("#sel-all").onclick = () => {
   if (rows.every((h) => sel.has(h))) return exitSelect();
   rows.forEach((h) => sel.add(h)); paintSel();
 };
-export async function selAction(run, done) {
+async function selAction(run, done) {
   const hashes = [...sel].join("|");
   try { await run(hashes); snack(done); exitSelect(); qb.rid = 0; tick(); }
   catch (err) { fail(err); }
@@ -140,8 +140,8 @@ $("#sel-delete").onclick = async () => {
   if (r.checked) rescanJellyfin();
 };
 
-export let pressTimer = null, pressXY = null, swallowClick = false;
-export const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+let pressTimer = null, pressXY = null, swallowClick = false;
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
 $("#dl-view").addEventListener("pointerdown", (e) => {
   swallowClick = false;
   const row = e.target.closest(".dl[data-h]"); if (!row) return;

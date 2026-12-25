@@ -27,7 +27,7 @@ export function openSearch() {
   };
   pushOverlay(entry);
 }
-export function closeSearch() {
+function closeSearch() {
   if (entry && stack[stack.length - 1] === entry) back();
 }
 onLeaveView(closeSearch);

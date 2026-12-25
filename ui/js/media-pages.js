@@ -95,7 +95,7 @@ export function openSeries(id, openSeason = null) {
   return page;
 }
 
-export function seasonHtml(se, eps, q, open) {
+function seasonHtml(se, eps, q, open) {
   const st = se.statistics || {};
   const name = se.seasonNumber === 0 ? "Specials" : `Season ${se.seasonNumber}`;
   eps.sort((a, b) => b.episodeNumber - a.episodeNumber);

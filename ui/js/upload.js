@@ -4,10 +4,10 @@ import { settings, has, call, arr, cached } from "./state.js";
 import { showView, onServices } from "./nav.js";
 import { pushOverlay, back, stack } from "./overlays.js";
 
-export let uploadDest = "tv";
-export let fileBytes = null;
+let uploadDest = "tv";
+let fileBytes = null;
 let current = null;
-export const destHints = {
+const destHints = {
   tv: "Sonarr imports it into your Shows library (the show must already be in Sonarr).",
   movies: "Radarr imports it into your Movies library (the movie must already be in Radarr).",
   direct: "Downloads straight into a Jellyfin folder, no Sonarr/Radarr. Scan Jellyfin when it's done.",
@@ -30,7 +30,7 @@ $("#direct-lib").addEventListener("change", updateDest);
 onServices(uploadUseServices);
 
 let addEntry = null;
-export function openAddTorrent() {
+function openAddTorrent() {
   if (addEntry) return;
   $("#add-page").classList.add("in");
   addEntry = { page: true, close() { $("#add-page").classList.remove("in"); addEntry = null; } };
@@ -94,13 +94,13 @@ async function autoDetect(name) {
 }
 
 // guess a show folder name from a torrent name: "L.amour.est.dans.le.pre.2005.S21E19..." -> "L amour est dans le pre"
-export const guessShow = (n) => n.replace(/\.torrent$/i, "").split(/[ ._](S\d{1,2}(E\d{1,3})?|(19|20)\d{2}|E\d{2}|\d{1,2}x\d{2}|season|saison|temporada|staffel|\d{3,4}p)\b/i)[0].replace(/[._]/g, " ").trim();
+const guessShow = (n) => n.replace(/\.torrent$/i, "").split(/[ ._](S\d{1,2}(E\d{1,3})?|(19|20)\d{2}|E\d{2}|\d{1,2}x\d{2}|season|saison|temporada|staffel|\d{3,4}p)\b/i)[0].replace(/[._]/g, " ").trim();
 
 function clearFile() {
   fileBytes = null; $("#file").value = "";
   $("#drop-label").textContent = "Choose a .torrent file"; $("#drop").classList.remove("has");
 }
-export async function setTorrentFile(name, bytes) {
+async function setTorrentFile(name, bytes) {
   $("#magnet").value = "";
   try { current = await parseTorrent(bytes); }
   catch { clearFile(); current = null; renderPreview(); return snack("This file is not a valid .torrent", true); }
@@ -108,7 +108,7 @@ export async function setTorrentFile(name, bytes) {
   $("#drop-label").textContent = name; $("#drop").classList.add("has");
   torrentChanged(name);
 }
-export function setMagnet(link) {
+function setMagnet(link) {
   if ($("#magnet").value !== link) $("#magnet").value = link;
   clearFile();
   current = parseMagnet(link.trim());

@@ -3,7 +3,7 @@ import { has, call, currentView } from "./state.js";
 
 // /sync/maindata is incremental: only fields changed since `rid` come back.
 export const qb = { rid: 0, t: {}, server: {}, err: null };
-export async function qbSync() {
+async function qbSync() {
   try {
     const d = await call("qbit", { method: "get", path: "/api/v2/sync/maindata", params: [["rid", String(qb.rid)]] });
     if (d.full_update) qb.t = {};
@@ -14,7 +14,7 @@ export async function qbSync() {
   } catch (e) { qb.err = String(e); qb.rid = 0; }
 }
 export const livePct = (dl) => qb.t[dl.hash]?.progress ?? dl.p;
-export function updateLive() {
+function updateLive() {
   $$("[data-hash]").forEach((el) => {
     const t = qb.t[el.dataset.hash]; if (!t) return;
     const pct = Math.round(t.progress * 100);
@@ -23,7 +23,7 @@ export function updateLive() {
 }
 const syncListeners = [];
 export const onSync = (fn) => syncListeners.push(fn);
-export let ticking = false;
+let ticking = false;
 export async function tick() {
   if (ticking || document.hidden || !has.qbit()) return;
   if (currentView !== "downloads" && !$("[data-hash]")) return;

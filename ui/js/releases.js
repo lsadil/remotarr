@@ -3,12 +3,12 @@ import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 
 export const trackerName = (n) => n.replace(/ \(Prowlarr\)$/, "");
-export const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
-export function resKey(r) {
+const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
+function resKey(r) {
   const n = r.quality?.quality?.resolution || 0;
   return n >= 2160 ? "2160" : n >= 1080 ? "1080" : n >= 720 ? "720" : n > 0 ? "sd" : "0";
 }
-export function episodesTag(r) {
+function episodesTag(r) {
   const eps = r.episodeNumbers?.length ? r.episodeNumbers : r.mappedEpisodeNumbers || [];
   if (r.fullSeason || !eps.length) return "";
   const e = (n) => "E" + String(n).padStart(2, "0");

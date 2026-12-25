@@ -3,9 +3,9 @@ import { call, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
 import { isPaused, dlLine, qbAction } from "./qbit.js";
-export const PRIOS = [[0, "Skip"], [1, "Normal"], [6, "High"], [7, "Maximum"]];
-export const TRACKER_STATUS = ["Disabled", "Not contacted", "Working", "Updating", "Not working"];
-export let detail = null;
+const PRIOS = [[0, "Skip"], [1, "Normal"], [6, "High"], [7, "Maximum"]];
+const TRACKER_STATUS = ["Disabled", "Not contacted", "Working", "Updating", "Not working"];
+let detail = null;
 
 export function paintDetail() {
   if (!detail) return;

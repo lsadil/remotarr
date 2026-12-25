@@ -14,11 +14,11 @@ export function openFilterSheet(tabs, changed) {
   });
 }
 
-export const nextTri = (state) => ((state || 0) + 1) % 3;
+const nextTri = (state) => ((state || 0) + 1) % 3;
 const box = (state) => `<mdui-checkbox ${state === 1 ? "checked" : ""} ${state === 2 ? "indeterminate" : ""}>${slotIcon("close", "indeterminate-icon")}</mdui-checkbox>`;
-export const triRow = (key, label, state) => `<div class="fs-row" data-tri="${key}">${box(state || 0)}<span>${esc(label)}</span></div>`;
+const triRow = (key, label, state) => `<div class="fs-row" data-tri="${key}">${box(state || 0)}<span>${esc(label)}</span></div>`;
 export const checkRow = (key, label, on) => `<div class="fs-row" data-check="${key}">${box(on ? 1 : 0)}<span>${esc(label)}</span></div>`;
-export const sortRow = (key, label, current, asc) => `<mdui-list-item class="fs-sort" data-sort="${key}" ${key === current ? "active" : ""} headline="${esc(label)}">
+const sortRow = (key, label, current, asc) => `<mdui-list-item class="fs-sort" data-sort="${key}" ${key === current ? "active" : ""} headline="${esc(label)}">
   ${key === current ? slotIcon(asc ? "arrowUp" : "arrowDown") : `<span slot="icon" class="fs-ic"></span>`}</mdui-list-item>`;
 export const choiceChips = (key, options, current) => `<div class="chips fs-chips">${options.map(([v, label]) =>
   `<mdui-chip variant="filter" ${v === current ? "selected" : ""} data-choice="${key}" data-v="${v}">${esc(label)}</mdui-chip>`).join("")}</div>`;
