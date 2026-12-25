@@ -8,7 +8,7 @@ use reqwest::{header, multipart, Client, Method, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio::sync::Semaphore;
@@ -45,12 +45,20 @@ fn base(url: &str) -> &str {
     url.trim_end_matches('/')
 }
 
-fn client() -> Result<Client> {
-    // Interactive release searches hit every tracker and can take a while.
-    Ok(Client::builder()
-        .timeout(Duration::from_secs(150))
-        .cookie_store(true)
-        .build()?)
+/// One client for Sonarr, Radarr and Jellyfin, so connections are pooled and
+/// reused instead of set up again for every request (they authenticate with an
+/// API key header, so no cookies to keep apart).
+fn client() -> Client {
+    static CLIENT: OnceLock<Client> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            Client::builder()
+                // Interactive release searches hit every tracker and can take a while.
+                .timeout(Duration::from_secs(150))
+                .build()
+                .expect("HTTP client")
+        })
+        .clone()
 }
 
 // ------------------------------------------------------------ Sonarr/Radarr
@@ -95,7 +103,7 @@ pub async fn arr(
         bail!("invalid path");
     }
     let method = Method::from_bytes(method.to_uppercase().as_bytes())?;
-    let mut rb = client()?
+    let mut rb = client()
         .request(method, format!("{}{}", base(url), path))
         .header("X-Api-Key", key);
     if let Some(q) = query {
@@ -282,7 +290,7 @@ async fn jellyfin(cfg: &Config, method: Method, path: &str) -> Result<reqwest::R
     if cfg.jellyfin_url.is_empty() || cfg.jellyfin_key.is_empty() {
         bail!("Jellyfin is not set up in Settings");
     }
-    let res = client()?
+    let res = client()
         .request(method, format!("{}{}", base(&cfg.jellyfin_url), path))
         .header(
             header::AUTHORIZATION,
