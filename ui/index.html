@@ -15,8 +15,6 @@
     <mdui-button-icon id="btn-search" hidden><svg class="i" data-icon="search"></svg></mdui-button-icon>
     <mdui-button-icon id="btn-filter" hidden><svg class="i" data-icon="tune"></svg></mdui-button-icon>
     <mdui-button-icon id="btn-select" hidden><svg class="i" data-icon="checklist"></svg></mdui-button-icon>
-    <mdui-button-icon id="btn-refresh"><svg class="i" data-icon="refresh"></svg></mdui-button-icon>
-    <mdui-button-icon id="btn-settings"><svg class="i" data-icon="settings"></svg></mdui-button-icon>
   </mdui-top-app-bar>
 
   <mdui-top-app-bar id="searchbar" class="selbar" hidden>
@@ -69,51 +67,48 @@
       <div id="dl-view"></div>
     </section>
 
-    <section class="view" id="view-upload">
-      <div id="upload-torrent">
-        <div class="section-title">Add a torrent</div>
-        <mdui-card variant="filled" class="card">
-          <label class="drop" id="drop">
-            <svg class="i" data-icon="upload"></svg>
-            <span id="drop-label">Choose a .torrent file</span>
-            <input type="file" id="file" accept=".torrent,application/x-bittorrent" hidden />
-          </label>
-          <mdui-text-field id="magnet" variant="outlined" label="…or paste a magnet link" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></mdui-text-field>
-          <div id="tor-preview"></div>
-          <mdui-segmented-button-group data-seg="dest" selects="single" value="tv" full-width required>
-            <mdui-segmented-button value="tv">Show</mdui-segmented-button>
-            <mdui-segmented-button value="movies">Movie</mdui-segmented-button>
-            <mdui-segmented-button value="direct">Direct</mdui-segmented-button>
-          </mdui-segmented-button-group>
-          <p class="hint" id="dest-hint"></p>
-          <p class="hint" id="detect-hint" hidden></p>
-          <div id="direct-opts" hidden>
-            <mdui-select id="direct-lib" variant="outlined" label="Library" value="Shows">
-              <mdui-menu-item value="Shows">Shows</mdui-menu-item><mdui-menu-item value="Movies">Movies</mdui-menu-item></mdui-select>
-            <mdui-select id="direct-show" variant="outlined" label="Show" hidden></mdui-select>
-            <mdui-text-field id="direct-name" variant="outlined" label="Show folder name" placeholder="e.g. L'amour est dans le pré"></mdui-text-field>
-          </div>
-          <mdui-button id="btn-upload" full-width>Add to qBittorrent</mdui-button>
-        </mdui-card>
-      </div>
-
-      <div id="upload-jellyfin">
-        <div class="section-title">Jellyfin</div>
-        <mdui-card variant="filled" class="card switch-row">
-          <div class="grow"><div class="title-s">Scan library</div>
-            <div class="body-s" id="scan-status">Makes Jellyfin find new files now</div></div>
-          <mdui-button id="btn-scan" variant="tonal">Scan</mdui-button>
-        </mdui-card>
-      </div>
-    </section>
+    <section class="view" id="view-settings"></section>
   </main>
+  <mdui-fab id="add-fab" extended hidden><svg class="i" slot="icon" data-icon="add"></svg>Add torrent</mdui-fab>
+
+  <section class="page" id="add-page">
+    <mdui-top-app-bar scroll-behavior="elevate">
+      <mdui-button-icon id="add-back"><svg class="i" data-icon="back"></svg></mdui-button-icon>
+      <mdui-top-app-bar-title>Add a torrent</mdui-top-app-bar-title>
+    </mdui-top-app-bar>
+    <div class="content">
+      <mdui-card variant="filled" class="card">
+        <label class="drop" id="drop">
+          <svg class="i" data-icon="upload"></svg>
+          <span id="drop-label">Choose a .torrent file</span>
+          <input type="file" id="file" accept=".torrent,application/x-bittorrent" hidden />
+        </label>
+        <mdui-text-field id="magnet" variant="outlined" label="…or paste a magnet link" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></mdui-text-field>
+        <div id="tor-preview"></div>
+        <mdui-segmented-button-group data-seg="dest" selects="single" value="tv" full-width required>
+          <mdui-segmented-button value="tv">Show</mdui-segmented-button>
+          <mdui-segmented-button value="movies">Movie</mdui-segmented-button>
+          <mdui-segmented-button value="direct">Direct</mdui-segmented-button>
+        </mdui-segmented-button-group>
+        <p class="hint" id="dest-hint"></p>
+        <p class="hint" id="detect-hint" hidden></p>
+        <div id="direct-opts" hidden>
+          <mdui-select id="direct-lib" variant="outlined" label="Library" value="Shows">
+            <mdui-menu-item value="Shows">Shows</mdui-menu-item><mdui-menu-item value="Movies">Movies</mdui-menu-item></mdui-select>
+          <mdui-select id="direct-show" variant="outlined" label="Show" hidden></mdui-select>
+          <mdui-text-field id="direct-name" variant="outlined" label="Show folder name" placeholder="e.g. L'amour est dans le pré"></mdui-text-field>
+        </div>
+        <mdui-button id="btn-upload" full-width>Add to qBittorrent</mdui-button>
+      </mdui-card>
+    </div>
+  </section>
 
   <mdui-navigation-bar id="navbar" value="library" label-visibility="labeled">
     <mdui-navigation-bar-item value="library"><svg class="i" slot="icon" data-icon="library"></svg>Library</mdui-navigation-bar-item>
     <mdui-navigation-bar-item value="discover"><svg class="i" slot="icon" data-icon="explore"></svg>Discover</mdui-navigation-bar-item>
     <mdui-navigation-bar-item value="activity"><svg class="i" slot="icon" data-icon="event"></svg>Activity</mdui-navigation-bar-item>
     <mdui-navigation-bar-item value="downloads"><svg class="i" slot="icon" data-icon="download"></svg>Downloads</mdui-navigation-bar-item>
-    <mdui-navigation-bar-item value="upload"><svg class="i" slot="icon" data-icon="upload"></svg>Upload</mdui-navigation-bar-item>
+    <mdui-navigation-bar-item value="settings"><svg class="i" slot="icon" data-icon="settings"></svg>Settings</mdui-navigation-bar-item>
   </mdui-navigation-bar>
 
   <script type="module" src="js/main.js"></script>

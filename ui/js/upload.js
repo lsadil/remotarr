@@ -1,7 +1,8 @@
 import { $, $$, esc, size, snack, fail, segmented, setSeg } from "./core.js";
 import { parseTorrent, parseMagnet } from "./torrent.js";
 import { settings, has, call, arr, cached } from "./state.js";
-import { showView, registerView } from "./nav.js";
+import { showView, onServices } from "./nav.js";
+import { pushOverlay, back, stack } from "./overlays.js";
 
 export let uploadDest = "tv";
 export let fileBytes = null;
@@ -21,14 +22,24 @@ export function updateDest() {
 }
 segmented($('[data-seg="dest"]'), (v) => { uploadDest = v; updateDest(); });
 function uploadUseServices() {
-  $("#upload-torrent").hidden = !has.qbit();
-  $("#upload-jellyfin").hidden = !has.jellyfin();
   const dests = [has.sonarr() && "tv", has.radarr() && "movies", "direct"].filter(Boolean);
   $$('[data-seg="dest"] mdui-segmented-button').forEach((b) => (b.hidden = !dests.includes(b.value)));
   if (!dests.includes(uploadDest)) { uploadDest = "direct"; setSeg($('[data-seg="dest"]'), uploadDest); updateDest(); }
 }
 $("#direct-lib").addEventListener("change", updateDest);
-registerView("upload", { title: "Upload", services: uploadUseServices });
+onServices(uploadUseServices);
+
+let addEntry = null;
+export function openAddTorrent() {
+  if (addEntry) return;
+  $("#add-page").classList.add("in");
+  addEntry = { page: true, close() { $("#add-page").classList.remove("in"); addEntry = null; } };
+  pushOverlay(addEntry);
+}
+const closeAddTorrent = () => (addEntry && stack[stack.length - 1] === addEntry ? back() : Promise.resolve());
+$("#add-fab").onclick = openAddTorrent;
+$("#add-back").onclick = closeAddTorrent;
+$("#add-page mdui-top-app-bar").scrollTarget = $("#add-page");
 $("#direct-show").addEventListener("change", updateDest);
 
 const OTHER = "__other";
@@ -130,7 +141,8 @@ export function openShared(json) {
   if (!json) return;
   const s = JSON.parse(json);
   if (!has.qbit()) return snack("Set up qBittorrent in Settings to add torrents", true);
-  showView("upload");
+  showView("downloads");
+  openAddTorrent();
   if (s.magnet) setMagnet(s.magnet);
   else if (s.data) setTorrentFile(s.name, Uint8Array.from(atob(s.data), (c) => c.charCodeAt(0)));
 }
@@ -160,14 +172,8 @@ $("#btn-upload").addEventListener("click", async () => {
     await call("qbit_add", { torrent: fileBytes, magnet: fileBytes ? null : magnet, category, savepath });
     snack("Added to qBittorrent");
     clearFile(); current = null; detected = null; renderPreview(); detectHint(); $("#magnet").value = ""; $("#direct-name").value = "";
+    await closeAddTorrent();
     showView("downloads");
   } catch (err) { fail(err); }
   btn.disabled = false;
-});
-
-$("#btn-scan").addEventListener("click", async () => {
-  const b = $("#btn-scan"); b.disabled = true;
-  try { await call("jellyfin_scan"); $("#scan-status").textContent = `Scan started at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`; snack("Jellyfin is scanning"); }
-  catch (err) { fail(err); }
-  b.disabled = false;
 });

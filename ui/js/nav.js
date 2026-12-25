@@ -3,16 +3,19 @@ import { cache, currentView, setCurrentView, kinds, visibleViews } from "./state
 
 const views = {};
 const leaveHooks = [];
-/** def: { title, show(), services(kinds)?, search?: true, select?: true, filter?: { open(), active() } } */
+/** def: { title, show(), services(kinds)?, search?: true, select?: true, filter?: { open(), active() }, refresh?: false } */
 export const registerView = (name, def) => { views[name] = def; };
 export const onLeaveView = (fn) => leaveHooks.push(fn);
 export const hasView = (name) => !!views[name];
+const serviceHooks = [];
+export const onServices = (fn) => serviceHooks.push(fn);
 
 export function applyServices() {
   const visible = visibleViews();
   $$("#navbar mdui-navigation-bar-item").forEach((b) => (b.hidden = !visible.includes(b.value)));
   const k = kinds();
   for (const def of Object.values(views)) def.services?.(k);
+  serviceHooks.forEach((fn) => fn(k));
 }
 
 export function showView(v) {
@@ -24,6 +27,7 @@ export function showView(v) {
   $("#btn-select").hidden = !def.select;
   $("#btn-search").hidden = !def.search;
   $("#btn-filter").hidden = !def.filter;
+  $("#add-fab").hidden = !def.fab;
   $("#btn-filter").classList.toggle("on", !!def.filter?.active());
   $("#navbar").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
@@ -33,7 +37,10 @@ export function showView(v) {
 }
 
 $("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
-const refreshView = () => { for (const k in cache) delete cache[k]; showView(currentView); };
-$("#btn-refresh").onclick = refreshView;
+const refreshView = () => {
+  if (views[currentView].refresh === false) return;
+  for (const k in cache) delete cache[k];
+  showView(currentView);
+};
 $("#btn-filter").onclick = () => views[currentView].filter?.open();
 pullToRefresh($("main"), () => window.scrollY, refreshView);

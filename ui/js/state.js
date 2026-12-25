@@ -61,6 +61,6 @@ export function visibleViews() {
   const v = [];
   if (kinds().length) v.push("library", "discover", "activity");
   if (has.qbit()) v.push("downloads");
-  if (has.qbit() || has.jellyfin()) v.push("upload");
+  v.push("settings");
   return v;
 }

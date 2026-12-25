@@ -1,7 +1,6 @@
-import { invoke, $, $$, hydrateIcons, esc, snack, segmented, slotIcon, fold } from "./core.js";
-import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, currentView } from "./state.js";
-import { openPage } from "./overlays.js";
-import { applyServices, showView } from "./nav.js";
+import { invoke, $, $$, hydrateIcons, esc, snack, segmented, slotIcon, fold, fail } from "./core.js";
+import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, has } from "./state.js";
+import { applyServices, showView, registerView } from "./nav.js";
 import { clearLibCache } from "./library.js";
 
 const SERVICES = [
@@ -11,7 +10,7 @@ const SERVICES = [
   { id: "jellyfin", name: "Jellyfin", use: "Library scan and new-episode alerts", port: 8096, keyHint: "API key: Jellyfin → Dashboard → API Keys" },
 ];
 
-export function openSettings() {
+function renderSettings() {
   const f = (k, label, type = "text", ph = "") =>
     `<mdui-text-field variant="outlined" data-k="${k}" label="${label}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${type === "password" ? "toggle-password" : ""}></mdui-text-field>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
@@ -19,7 +18,7 @@ export function openSettings() {
   const summary = (id, url = settings[id + "Url"], on = settings[id + "Enabled"]) => !on ? "Turned off" : url ? esc(url) : "Not set up";
   const anySetUp = SERVICES.some((s) => settings[s.id + "Url"]);
 
-  const page = openPage("Settings", (c) => {
+  ((c) => {
     c.innerHTML = `
       ${fold("Find servers", "Search your network or enter your PC's address", `
         <mdui-segmented-button-group id="setup-mode" selects="single" value="auto" full-width required>
@@ -48,6 +47,10 @@ export function openSettings() {
 
       <div class="section-title">Appearance</div>
       ${sw("amoled", "Pure black", "Black backgrounds in dark mode, for AMOLED screens")}
+      ${has.jellyfin() ? `<div class="section-title">Jellyfin</div>
+      <mdui-card variant="filled" class="card switch-row">
+        <div class="grow"><div class="title-s">Scan library</div><div class="body-s" id="scan-status">Makes Jellyfin find new files now</div></div>
+        <mdui-button id="btn-scan" variant="tonal">Scan</mdui-button></mdui-card>` : ""}
       <div class="section-title">Notifications</div>
       ${androidApp && !androidApp.notificationsAllowed() ? `<mdui-card variant="filled" class="card switch-row">
         <div class="grow body-s">Notifications are turned off for Remotarr in Android settings.</div>
@@ -117,10 +120,16 @@ export function openSettings() {
     const read = () => {
       $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.tagName === "MDUI-SWITCH" ? i.checked : i.value.trim()));
       saveSettings(); syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k];
-      applyServices(); showView(currentView);
+      applyServices();
     };
     $("#save", c).onclick = () => { read(); snack("Saved"); };
     $("#allow-notif", c)?.addEventListener("click", () => androidApp.openNotificationSettings());
+    $("#btn-scan", c)?.addEventListener("click", async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await call("jellyfin_scan"); $("#scan-status", c).textContent = `Scan started at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`; snack("Jellyfin is scanning"); }
+      catch (err) { fail(err); }
+      b.disabled = false;
+    });
     $("#test", c).onclick = async () => {
       read();
       const out = $("#test-out", c);
@@ -138,9 +147,9 @@ export function openSettings() {
         catch (err) { $(".status-dot", row).classList.add("bad"); $(".body-s", row).textContent = String(err); }
       }));
     };
-  });
-  return page;
+  })($("#view-settings"));
 }
+export const openSettings = () => showView("settings");
 window.openSettings = openSettings;
-$("#btn-settings").onclick = () => openSettings();
+registerView("settings", { title: "Settings", show: renderSettings, refresh: false });
 

@@ -199,3 +199,6 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
     --mdui-color-surface-container-highest: 31, 31, 36; --mdui-color-surface-bright: 42, 42, 48;
   }
 }
+
+#add-fab { position: fixed; right: 16px; bottom: calc(var(--nav) + 16px); z-index: 1900; width: auto !important; }
+#view-downloads { padding-bottom: 72px; }
