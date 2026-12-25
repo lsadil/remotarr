@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -37,6 +38,7 @@ class WatchService : Service() {
     private const val CH_DL = "downloads"
     private const val CH_LIB = "library"
     const val EXTRA_VIEW = "view"
+    private const val ACTION_STOP_SEEDING = "dev.adil.remotarr.STOP_SEEDING"
 
     private fun prefs(ctx: Context): SharedPreferences =
       ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -89,6 +91,11 @@ class WatchService : Service() {
       this, FG_ID, watchNotification(),
       if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
     )
+    if (intent?.action == ACTION_STOP_SEEDING) {
+      val hash = intent.getStringExtra("hash").orEmpty()
+      val id = intent.getIntExtra("id", 0)
+      Thread { stopSeeding(hash, id) }.start()
+    }
     val p = prefs(this)
     if (!p.watchDownloads() && !p.watchJellyfin()) {
       stopSelf()
@@ -151,7 +158,34 @@ class WatchService : Service() {
     if (first) Log.i(TAG, "qBittorrent: watching ${torrents.length()} torrents, ${incomplete.size} incomplete")
     else Log.d(TAG, "qBittorrent: ${torrents.length()} torrents, ${incomplete.size} incomplete, ${finished.size} finished")
     for ((hash, name) in finished) {
-      notify(hash.hashCode(), CH_DL, R.drawable.ic_stat_download_done, "Download finished", name, "downloads")
+      val id = hash.hashCode()
+      notify(id, CH_DL, R.drawable.ic_stat_download_done, "Download finished", name, "downloads", stopSeedingAction(hash, id))
+    }
+  }
+
+  private fun stopSeedingAction(hash: String, id: Int): NotificationCompat.Action {
+    val i = Intent(this, WatchService::class.java).setAction(ACTION_STOP_SEEDING).putExtra("hash", hash).putExtra("id", id)
+    val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    val pi = if (Build.VERSION.SDK_INT >= 26) PendingIntent.getForegroundService(this, id, i, flags) else PendingIntent.getService(this, id, i, flags)
+    return NotificationCompat.Action(0, "Stop seeding", pi)
+  }
+
+  private fun stopSeeding(hash: String, id: Int) {
+    try {
+      val p = prefs(this)
+      val base = p.str("qbitUrl").trimEnd('/')
+      val key = "$base|${p.str("qbitUser")}|${p.str("qbitPass")}"
+      val post = { path: String, cookie: String ->
+        http("$base/api/v2/torrents/$path", "POST", mapOf("Referer" to base, "Cookie" to cookie), "hashes=${enc(hash)}")
+      }
+      var cookie = qbSession?.takeIf { it.first == key }?.second ?: qbLogin(p, base, key)
+      var r = post("stop", cookie)
+      if (r.code == 403) { cookie = qbLogin(p, base, key); r = post("stop", cookie) }
+      if (r.code == 404) r = post("pause", cookie) // qBittorrent 4
+      check(r.code in 200..299) { "HTTP ${r.code}" }
+      getSystemService(NotificationManager::class.java).cancel(id)
+    } catch (e: Exception) {
+      Log.w(TAG, "stop seeding: $e")
     }
   }
 
@@ -202,7 +236,7 @@ class WatchService : Service() {
     if (fresh.isEmpty()) return
 
     if (fresh.size > 8) { // a big import or a new library: one summary instead of a flood
-      notify("jf-batch".hashCode(), CH_LIB, R.drawable.ic_stat_tv, "New on Jellyfin", "${fresh.size} new episodes and movies", "library")
+      notify("jf-batch".hashCode(), CH_LIB, R.drawable.ic_stat_tv, "New on Jellyfin", "${fresh.size} new episodes and movies", "library", openInJellyfin(base, ""))
       return
     }
     val (episodes, movies) = fresh.partition { it.optString("Type") == "Episode" }
@@ -215,11 +249,13 @@ class WatchService : Service() {
         "${sorted.size} new episodes: " + sorted.joinToString(", ") { epCode(it).ifEmpty { it.optString("Name") } }
       }
       val show = sorted[0].optString("SeriesName").ifEmpty { "New episode" }
-      notify(("jf" + sorted[0].optString("Id")).hashCode(), CH_LIB, R.drawable.ic_stat_tv, show, text, "library")
+      notify(("jf" + sorted[0].optString("Id")).hashCode(), CH_LIB, R.drawable.ic_stat_tv, show, text, "library",
+        openInJellyfin(base, sorted[0].optString("SeriesId")))
     }
     for (m in movies) {
       val year = m.optInt("ProductionYear", 0).takeIf { it > 0 }?.let { " ($it)" } ?: ""
-      notify(("jf" + m.optString("Id")).hashCode(), CH_LIB, R.drawable.ic_stat_tv, m.optString("Name") + year, "New movie on Jellyfin", "library")
+      notify(("jf" + m.optString("Id")).hashCode(), CH_LIB, R.drawable.ic_stat_tv, m.optString("Name") + year, "New movie on Jellyfin", "library",
+        openInJellyfin(base, m.optString("Id")))
     }
   }
 
@@ -301,7 +337,13 @@ class WatchService : Service() {
     .setContentIntent(openApp(null))
     .build()
 
-  private fun notify(id: Int, channel: String, icon: Int, title: String, text: String, view: String) {
+  private fun openInJellyfin(base: String, itemId: String): NotificationCompat.Action {
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse(if (itemId.isEmpty()) "$base/web/" else "$base/web/#/details?id=$itemId"))
+    val pi = PendingIntent.getActivity(this, itemId.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    return NotificationCompat.Action(0, "Open in Jellyfin", pi)
+  }
+
+  private fun notify(id: Int, channel: String, icon: Int, title: String, text: String, view: String, vararg actions: NotificationCompat.Action) {
     if (Build.VERSION.SDK_INT >= 33 &&
       checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
@@ -312,6 +354,7 @@ class WatchService : Service() {
       .setStyle(NotificationCompat.BigTextStyle().bigText(text))
       .setContentIntent(openApp(view))
       .setAutoCancel(true)
+      .apply { actions.forEach(::addAction) }
       .build()
     getSystemService(NotificationManager::class.java).notify(id, n)
   }
