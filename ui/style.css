@@ -189,7 +189,10 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 .tile.compact .t-title { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 8px 8px; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; }
 .tile.comfortable .t-title { padding: 6px 2px 0; }
 
-#search-field { flex: 1; min-width: 0; margin: 0 12px 0 0; }
+#searchbar { gap: 4px; background: rgb(var(--mdui-color-surface)); }
+#search-field { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; padding: 0 4px; font: inherit; font-size: 1.25rem; color: rgb(var(--mdui-color-on-surface)); caret-color: rgb(var(--mdui-color-primary)); }
+#search-field::placeholder { color: rgb(var(--mdui-color-on-surface-variant)); }
+#search-field::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-color-scheme: dark) {
   html.amoled {

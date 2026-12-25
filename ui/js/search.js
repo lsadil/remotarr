@@ -5,7 +5,6 @@ import { onLeaveView } from "./nav.js";
 
 const queries = {};
 const handlers = {};
-/** h: { placeholder(), input()? (live filtering, cleared on close), submit(term)? (on Enter, kept on close) } */
 export const onSearch = (view, h) => { handlers[view] = h; queries[view] = ""; };
 export const searchText = (view) => (queries[view] || "").trim().toLowerCase();
 let entry = null;
@@ -15,6 +14,7 @@ export function openSearch() {
   const view = currentView, h = handlers[view], field = $("#search-field");
   field.value = queries[view];
   field.placeholder = h.placeholder();
+  $("#search-clear").hidden = !field.value;
   $("#searchbar").hidden = false;
   setTimeout(() => field.focus(), 50);
   entry = {
@@ -34,8 +34,15 @@ onLeaveView(closeSearch);
 
 $("#btn-search").onclick = openSearch;
 $("#search-back").onclick = closeSearch;
+$("#search-clear").onclick = () => {
+  const field = $("#search-field");
+  field.value = "";
+  field.dispatchEvent(new Event("input"));
+  field.focus();
+};
 $("#search-field").addEventListener("input", (e) => {
   queries[currentView] = e.target.value;
+  $("#search-clear").hidden = !e.target.value;
   handlers[currentView]?.input?.();
 });
 $("#search-field").addEventListener("keydown", (e) => {

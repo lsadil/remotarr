@@ -19,7 +19,8 @@
 
   <mdui-top-app-bar id="searchbar" class="selbar" hidden>
     <mdui-button-icon id="search-back"><svg class="i" data-icon="back"></svg></mdui-button-icon>
-    <mdui-text-field id="search-field" variant="filled" clearable autocomplete="off" enterkeyhint="search"></mdui-text-field>
+    <input id="search-field" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false">
+    <mdui-button-icon id="search-clear" hidden><svg class="i" data-icon="close"></svg></mdui-button-icon>
   </mdui-top-app-bar>
 
   <mdui-top-app-bar id="selbar" class="selbar" hidden>
