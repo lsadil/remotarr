@@ -27,6 +27,9 @@ const P = {
   pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
   play: "M8 5v14l11-7z",
   tv: "M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  checklist: "M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z",
+  selectAll: "M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z",
 };
 const icon = (name, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[name]}"/></svg>`;
 function hydrateIcons(root = document) {
@@ -167,7 +170,9 @@ function confirmDialog(title, body, okLabel = "OK", switchLabel = null, danger =
 const titles = { library: "Library", discover: "Discover", downloads: "Downloads", upload: "Upload" };
 let currentView = "library";
 function showView(v) {
+  if (v !== "downloads") exitSelect();
   currentView = v;
+  $("#btn-select").hidden = v !== "downloads";
   $$("#navbar button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   $("#appbar-title").textContent = titles[v];
@@ -180,6 +185,7 @@ $("#navbar").addEventListener("click", (e) => { const b = e.target.closest("butt
 window.addEventListener("scroll", () => $("#appbar").classList.toggle("scrolled", window.scrollY > 4));
 $("#btn-refresh").innerHTML = icon("refresh");
 $("#btn-settings").innerHTML = icon("settings");
+$("#btn-select").innerHTML = icon("checklist");
 $("#btn-refresh").onclick = () => { for (const k in cache) delete cache[k]; showView(currentView); };
 $("#btn-settings").onclick = () => openSettings();
 
@@ -738,23 +744,113 @@ function renderDownloads() {
     $("#dl-chips").innerHTML = [["all", "All", all.length], ["active", "Active", n((t) => !isDone(t))], ["done", "Done", n(isDone)]]
       .map(([v, l, c]) => `<button class="chip ${dlFilter === v ? "on" : ""}" data-f="${v}">${icon("check")}${l} (${c})</button>`).join("");
     el.innerHTML = list.length ? `<div class="list">${list.map((t) => `
-      <button class="row click dl" data-h="${t.hash}" style="flex-direction:column;align-items:stretch;gap:0">
-        <div class="title-s ellipsis">${esc(t.name)}</div>
-        <div class="body-s" data-l></div>
-        <div class="progress"><span data-p></span></div>
+      <button class="row click dl" data-h="${t.hash}">
+        <span class="dl-sel">${icon("check")}</span>
+        <div class="grow">
+          <div class="title-s ellipsis">${esc(t.name)}</div>
+          <div class="body-s" data-l></div>
+          <div class="progress"><span data-p></span></div>
+        </div>
       </button>`).join("")}</div>` : empty("download", "Nothing here");
+    // Torrents that left the list (deleted, or hidden by the filter) leave the selection.
+    const shown = new Set(list.map((t) => t.hash));
+    for (const h of sel) if (!shown.has(h)) sel.delete(h);
+    if (selecting && !sel.size && stack[stack.length - 1] === selEntry) exitSelect();
+    paintSel();
   }
   for (const t of list) {
     const row = $(`.dl[data-h="${t.hash}"]`, el); if (!row) continue;
     $("[data-l]", row).textContent = dlLine(t);
     $("[data-p]", row).style.width = `${Math.round(t.progress * 100)}%`;
   }
+  if (selecting) paintSelBar(); // pause/resume buttons follow the torrents' live state
 }
 
 $("#dl-chips").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   dlFilter = c.dataset.f; dlKey = ""; renderDownloads();
 });
+
+// ------------------------------------------------------------------ multi-select
+// Long-press a row (or the app bar's select button) to start; tap rows to add/remove.
+// Selection mode sits on the overlay stack, so the back gesture leaves it.
+const sel = new Set();
+let selecting = false, selEntry = null;
+
+function enterSelect(hash) {
+  if (selecting) return;
+  selecting = true;
+  if (hash) sel.add(hash);
+  const entry = { close() { if (selEntry !== entry) return; selecting = false; selEntry = null; sel.clear(); paintSel(); } };
+  pushOverlay(selEntry = entry);
+  paintSel();
+}
+/** Leave selection mode (no-op when not in it). */
+function exitSelect() {
+  if (!selecting) return;
+  selecting = false;
+  paintSel();
+  back();
+}
+function toggleSel(hash) {
+  sel.has(hash) ? sel.delete(hash) : sel.add(hash);
+  if (!sel.size) return exitSelect();
+  paintSel();
+}
+function paintSel() {
+  $("#view-downloads").classList.toggle("selecting", selecting);
+  $("#selbar").classList.toggle("in", selecting);
+  $$("#dl-view .dl[data-h]").forEach((r) => r.classList.toggle("sel", sel.has(r.dataset.h)));
+  paintSelBar();
+}
+function paintSelBar() {
+  const ts = [...sel].map((h) => qb.t[h]).filter(Boolean);
+  $("#sel-count").textContent = `${sel.size} selected`;
+  $("#sel-pause").hidden = !ts.some((t) => !isPaused(t));
+  $("#sel-resume").hidden = !ts.some(isPaused);
+}
+
+$("#btn-select").onclick = () => enterSelect(null);
+$("#sel-close").onclick = exitSelect;
+$("#sel-all").onclick = () => {
+  const rows = $$("#dl-view .dl[data-h]").map((r) => r.dataset.h);
+  if (rows.every((h) => sel.has(h))) return exitSelect(); // all already selected: tap again to clear
+  rows.forEach((h) => sel.add(h)); paintSel();
+};
+async function selAction(run, done) {
+  const hashes = [...sel].join("|");
+  try { await run(hashes); snack(done); exitSelect(); qb.rid = 0; tick(); }
+  catch (err) { fail(err); }
+}
+$("#sel-pause").onclick = () => selAction((h) => qbAction("stop", "pause", h), `Paused ${sel.size}`);
+$("#sel-resume").onclick = () => selAction((h) => qbAction("start", "resume", h), `Resumed ${sel.size}`);
+$("#sel-delete").onclick = async () => {
+  const names = [...sel].map((h) => qb.t[h]?.name).filter(Boolean);
+  const list = names.slice(0, 5).map((n) => `• ${esc(n)}`).join("<br>") + (names.length > 5 ? `<br>…and ${names.length - 5} more` : "");
+  const r = await confirmDialog(`Delete ${sel.size} torrent${sel.size > 1 ? "s" : ""}?`,
+    `<div style="word-break:break-word">${list}</div>`, "Delete", "Also delete downloaded files", true);
+  if (r.ok) selAction((h) => qbAction("delete", null, h, [["deleteFiles", String(r.checked)]]), `Deleted ${names.length}`);
+};
+
+// Long press: 450 ms without moving. The click that follows the release is swallowed.
+let pressTimer = null, pressXY = null, swallowClick = false;
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+$("#dl-view").addEventListener("pointerdown", (e) => {
+  swallowClick = false;
+  const row = e.target.closest(".dl[data-h]"); if (!row) return;
+  pressXY = [e.clientX, e.clientY];
+  cancelPress();
+  pressTimer = setTimeout(() => {
+    pressTimer = null; swallowClick = true;
+    navigator.vibrate?.(20);
+    selecting ? toggleSel(row.dataset.h) : enterSelect(row.dataset.h);
+  }, 450);
+});
+$("#dl-view").addEventListener("pointermove", (e) => {
+  if (pressTimer && Math.hypot(e.clientX - pressXY[0], e.clientY - pressXY[1]) > 10) cancelPress();
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((ev) => $("#dl-view").addEventListener(ev, cancelPress));
+$("#dl-view").addEventListener("contextmenu", (e) => e.preventDefault());
 
 // qBittorrent v5 renamed pause/resume to stop/start: try new, fall back to old.
 async function qbAction(newName, oldName, hash, extra = []) {
@@ -764,7 +860,9 @@ async function qbAction(newName, oldName, hash, extra = []) {
 }
 
 $("#dl-view").addEventListener("click", (e) => {
+  if (swallowClick) { swallowClick = false; return; }
   const row = e.target.closest(".dl[data-h]"); if (!row) return;
+  if (selecting) return toggleSel(row.dataset.h);
   const t = qb.t[row.dataset.h]; if (!t) return;
   const paused = isPaused(t);
   openSheet(`
