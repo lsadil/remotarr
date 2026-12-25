@@ -156,8 +156,12 @@ export function openSeries(id, openSeason = null) {
             }
           }
           if (a === "delete-series") {
-            const r = await confirmDialog(`Delete ${s.title}?`, "It will be removed from Sonarr.", "Delete", "Also delete files from disk", true);
-            if (r.ok) { await arr("sonarr", "delete", `/api/v3/series/${id}`, { query: { deleteFiles: r.checked } }); snack("Show deleted"); await back(); loadLibrary(); }
+            const r = await confirmDialog(`Delete ${s.title}?`, "It will be removed from Sonarr.", "Delete",
+              ["Also delete files from disk", { label: "Keep import lists from adding it back", on: true }], true);
+            if (r.ok) {
+              await arr("sonarr", "delete", `/api/v3/series/${id}`, { query: { deleteFiles: r.switches[0], addImportListExclusion: r.switches[1] } });
+              snack("Show deleted"); await back(); loadLibrary();
+            }
           }
         } catch (err) { fail(err); }
       };
@@ -252,8 +256,12 @@ export function openMovie(id) {
             }
           }
           if (a === "delete") {
-            const r = await confirmDialog(`Delete ${m.title}?`, "It will be removed from Radarr.", "Delete", "Also delete files from disk", true);
-            if (r.ok) { await arr("radarr", "delete", `/api/v3/movie/${id}`, { query: { deleteFiles: r.checked } }); snack("Movie deleted"); await back(); loadLibrary(); }
+            const r = await confirmDialog(`Delete ${m.title}?`, "It will be removed from Radarr.", "Delete",
+              ["Also delete files from disk", { label: "Keep import lists from adding it back", on: true }], true);
+            if (r.ok) {
+              await arr("radarr", "delete", `/api/v3/movie/${id}`, { query: { deleteFiles: r.switches[0], addImportExclusion: r.switches[1] } });
+              snack("Movie deleted"); await back(); loadLibrary();
+            }
           }
         } catch (err) { fail(err); }
       };
