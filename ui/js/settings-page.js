@@ -1,5 +1,5 @@
 import { invoke, $, $$, icon, hydrateIcons, esc, snack, segmented, slotIcon } from "./core.js";
-import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache } from "./state.js";
+import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme } from "./state.js";
 import { openPage } from "./overlays.js";
 import { currentView, applyServices, showView } from "./nav.js";
 import { clearLibCache } from "./library.js";
@@ -51,6 +51,8 @@ export function openSettings() {
         ${f("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
         ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}`, false)}
 
+      <div class="section-title">Appearance</div>
+      ${sw("amoled", "Pure black", "Black backgrounds in dark mode, for AMOLED screens")}
       <div class="section-title">Notifications</div>
       ${androidApp && !androidApp.notificationsAllowed() ? `<mdui-card variant="filled" class="card switch-row">
         <div class="grow body-s">Notifications are turned off for Remotarr in Android settings.</div>
@@ -77,6 +79,7 @@ export function openSettings() {
       if (id && foldEl(id)) refreshSummary(id);
     });
     c.onchange = (e) => {
+      if (e.target.dataset.k === "amoled") { settings.amoled = e.target.checked; saveSettings(); applyTheme(); return; }
       const id = e.target.dataset.svc; if (!id) return;
       refreshSummary(id);
       foldEl(id).classList.toggle("open", e.target.checked && !$(`[data-k="${id}Url"]`, c).value.trim());

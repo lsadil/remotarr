@@ -5,12 +5,14 @@ export const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
-  notifyDownloads: true, notifyJellyfin: true,
+  notifyDownloads: true, notifyJellyfin: true, amoled: false,
   // true so setups saved before these switches existed keep every service on.
   sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 export let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+export const applyTheme = () => document.documentElement.classList.toggle("amoled", !!settings.amoled);
+applyTheme();
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
 export const has = {
   sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),
