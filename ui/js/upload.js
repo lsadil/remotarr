@@ -126,6 +126,15 @@ async function renderPreview() {
   } catch {}
 }
 
+export function openShared(json) {
+  if (!json) return;
+  const s = JSON.parse(json);
+  if (!has.qbit()) return snack("Set up qBittorrent in Settings to add torrents", true);
+  showView("upload");
+  if (s.magnet) setMagnet(s.magnet);
+  else if (s.data) setTorrentFile(s.name, Uint8Array.from(atob(s.data), (c) => c.charCodeAt(0)));
+}
+
 $("#file").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if (!f) return;
   setTorrentFile(f.name, new Uint8Array(await f.arrayBuffer()));

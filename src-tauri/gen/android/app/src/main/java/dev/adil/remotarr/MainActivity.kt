@@ -3,19 +3,24 @@ package dev.adil.remotarr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
   @Volatile private var launchView: String? = null
+  @Volatile private var shared: String? = null
 
   private val askPermissions =
     registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -32,6 +37,7 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     launchView = intent?.getStringExtra(WatchService.EXTRA_VIEW)
+    shared = sharedTorrent(intent)
     // Android 17+ blocks connections to the local network (where Sonarr, Radarr,
     // qBittorrent and Jellyfin live) unless the user grants ACCESS_LOCAL_NETWORK.
     // Android 13+ needs POST_NOTIFICATIONS for download/Jellyfin alerts.
@@ -50,8 +56,41 @@ class MainActivity : TauriActivity() {
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    sharedTorrent(intent)?.let {
+      shared = it
+      webView?.evaluateJavascript("window.remotarrShared && remotarrShared()", null)
+      return
+    }
     val view = intent.getStringExtra(WatchService.EXTRA_VIEW) ?: return
     webView?.evaluateJavascript("window.remotarrOpen && remotarrOpen(${JSONObject.quote(view)})", null)
+  }
+
+  /** {"magnet": …} or {"name": …, "data": base64} from a magnet link or .torrent opened or shared with the app. */
+  private fun sharedTorrent(intent: Intent?): String? {
+    when (intent?.action) {
+      Intent.ACTION_VIEW -> {
+        val uri = intent.data ?: return null
+        return if (uri.scheme.equals("magnet", ignoreCase = true)) JSONObject().put("magnet", uri.toString()).toString() else torrentFile(uri)
+      }
+      Intent.ACTION_SEND -> {
+        val magnet = intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Regex("""magnet:\?\S+""").find(it)?.value }
+        if (magnet != null) return JSONObject().put("magnet", magnet).toString()
+        return IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let(::torrentFile)
+      }
+    }
+    return null
+  }
+
+  private fun torrentFile(uri: Uri): String? = try {
+    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+    if (bytes == null || bytes.size > 10 shl 20) null
+    else {
+      val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: uri.lastPathSegment ?: "shared.torrent"
+      JSONObject().put("name", name).put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)).toString()
+    }
+  } catch (e: Exception) {
+    null
   }
 
   /** `window.RemotarrAndroid`. Methods run on a binder thread, not the UI thread. */
@@ -68,6 +107,9 @@ class MainActivity : TauriActivity() {
       startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
+
+    @JavascriptInterface
+    fun takeShared(): String = (shared ?: "").also { shared = null }
 
     @JavascriptInterface
     fun takeLaunchView(): String = (launchView ?: "").also { launchView = null }
