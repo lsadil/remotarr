@@ -164,7 +164,7 @@ export function openSeries(id, openSeason = null) {
           if (a === "toggle-season") { t.closest(".season").classList.toggle("open"); openSeasons.has(sn) ? openSeasons.delete(sn) : openSeasons.add(sn); return; }
           if (a === "search-all") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "SeriesSearch", seriesId: id } }); snack("Searching all missing episodes"); }
           if (a === "search-season") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "SeasonSearch", seriesId: id, seasonNumber: sn } }); snack(`Searching season ${sn}`); }
-          if (a === "pick-season") openReleases("sonarr", { seriesId: id, seasonNumber: sn }, `${s.title} · Season ${sn}`, null, page);
+          if (a === "pick-season") openReleases("sonarr", { seriesId: id, seasonNumber: sn }, `${s.title} · Season ${sn}`, null, page, eps.filter((x) => x.seasonNumber === sn).length);
           if (a === "search-ep") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "EpisodeSearch", episodeIds: [eid] } }); snack("Searching episode"); }
           if (a === "pick-ep") { const ep = eps.find((x) => x.id === eid); openReleases("sonarr", { episodeId: eid }, `${s.title} · S${String(ep.seasonNumber).padStart(2, "0")}E${String(ep.episodeNumber).padStart(2, "0")}`, null, page); }
           if (a === "mon-ep") {

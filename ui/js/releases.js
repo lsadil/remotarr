@@ -15,7 +15,14 @@ export function episodesTag(r) {
   return `<span class="tag">${eps.length > 1 ? `${e(Math.min(...eps))}–${e(Math.max(...eps))}` : e(eps[0])}</span>`;
 }
 
-export function openReleases(service, query, title, tracker = null, parentPage = null) {
+const REL_SORTS = {
+  seeders: (a, b) => (b.seeders ?? 0) - (a.seeders ?? 0),
+  size: (a, b) => b.size - a.size,
+  smallest: (a, b) => a.size - b.size,
+  age: (a, b) => (a.ageHours ?? a.age * 24) - (b.ageHours ?? b.age * 24),
+};
+
+export function openReleases(service, query, title, tracker = null, parentPage = null, epCount = 0) {
   // Tracker matches by substring so a preferred "C411" matches "C411 (Prowlarr)".
   const f = { tracker: tracker ?? settings.preferredTracker ?? "", type: "", res: "" };
   const test = {
@@ -23,7 +30,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     type: (r, v) => (v === "pack") === !!r.fullSeason,
     res: (r, v) => resKey(r) === v,
   };
-  let hideRejected = false;
+  let hideRejected = false, sort = localStorage.getItem("remotarr-rel-sort") || "seeders";
   let releases = null;
   // Every filter except `skip`, so a row's counts reflect the other rows' choices.
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
@@ -43,23 +50,28 @@ export function openReleases(service, query, title, tracker = null, parentPage =
         <p class="body-s" style="text-align:center;margin-top:16px">Searching every tracker… this can take up to a minute.</p>`;
       try { releases = await arr(service, "get", "/api/v3/release", { query }); }
       catch (e) { c.innerHTML = empty("search", esc(String(e))); return; }
-      releases.sort((a, b) => (a.rejected - b.rejected) || ((b.seeders ?? 0) - (a.seeders ?? 0)));
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
     }
     const indexers = [...new Set(releases.map((r) => r.indexer))].sort();
-    const shown = matching(null);
+    const shown = matching(null).sort((a, b) => (a.rejected - b.rejected) || (REL_SORTS[sort] || REL_SORTS.seeders)(a, b));
+    const perEp = (r) => {
+      const n = r.fullSeason ? epCount : (r.episodeNumbers?.length || r.mappedEpisodeNumbers?.length || 0);
+      return n > 1 ? `<span class="tag">≈ ${size(r.size / n)}/ep</span>` : "";
+    };
     c.innerHTML = `
       ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
       ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
       ${chipRow("res", "Any quality", RESOLUTIONS)}
-      <label class="switch-row"><span class="grow body-s">Hide rejected releases</span>
-        <span class="switch"><input type="checkbox" id="hide-rej" ${hideRejected ? "checked" : ""}><span></span></span></label>
+      <div class="switch-row"><select id="rel-sort" class="bare-select" aria-label="Sort" style="padding-left:0">
+          ${[["seeders", "Most seeders"], ["size", "Largest"], ["smallest", "Smallest"], ["age", "Newest"]].map(([v, l]) => `<option value="${v}" ${v === sort ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <span class="grow body-s" style="text-align:right">Hide rejected</span>
+        <label class="switch"><input type="checkbox" id="hide-rej" ${hideRejected ? "checked" : ""}><span></span></label></div>
       ${shown.length ? shown.map((r, i) => `
         <div class="release ${r.rejected ? "rejected" : ""}">
           <div class="title-s">${esc(r.title)}</div>
           <div class="meta">
             <span class="tag accent">${esc(r.quality?.quality?.name || "?")}</span>
-            <span class="tag">${size(r.size)}</span>
+            <span class="tag">${size(r.size)}</span>${perEp(r)}
             <span class="tag ok">▲ ${r.seeders ?? "?"}</span>
             <span class="tag">${ageText(r.ageHours ?? (r.age ?? 0) * 24)}</span>
             ${r.fullSeason ? `<span class="tag">Season pack</span>` : episodesTag(r)}
@@ -81,6 +93,9 @@ export function openReleases(service, query, title, tracker = null, parentPage =
         parentPage?.refresh();
       } catch (err) { b.disabled = false; fail(err); }
     };
-    c.onchange = (e) => { if (e.target.id === "hide-rej") { hideRejected = e.target.checked; page.refresh(); } };
+    c.onchange = (e) => {
+      if (e.target.id === "hide-rej") { hideRejected = e.target.checked; page.refresh(); }
+      if (e.target.id === "rel-sort") { sort = e.target.value; localStorage.setItem("remotarr-rel-sort", sort); page.refresh(); }
+    };
   });
 }
