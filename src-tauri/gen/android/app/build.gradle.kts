@@ -36,7 +36,9 @@ android {
     }
     namespace = "dev.adil.remotarr"
     defaultConfig {
-        manifestPlaceholders["usesCleartextTraffic"] = "false"
+        // WatchService talks plain HTTP to the LAN servers from Kotlin (the Rust side isn't
+        // subject to this flag, Kotlin's HttpURLConnection is).
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "dev.adil.remotarr"
         minSdk = 24
         targetSdk = 37

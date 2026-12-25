@@ -43,6 +43,7 @@ const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
+  notifyDownloads: true, notifyJellyfin: true,
 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
@@ -52,6 +53,19 @@ const cfg = () => ({
   qbitUrl: settings.qbitUrl, qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
   jellyfinUrl: settings.jellyfinUrl, jellyfinKey: settings.jellyfinKey,
 });
+
+// Android only (MainActivity.Bridge): the background watcher that posts "download finished" /
+// "new on Jellyfin" notifications runs natively, so it gets its own copy of the settings it needs.
+const androidApp = window.RemotarrAndroid || null;
+function syncWatcher() {
+  try {
+    androidApp?.configure(JSON.stringify({
+      qbitUrl: settings.qbitUrl, qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
+      jellyfinUrl: settings.jellyfinUrl, jellyfinKey: settings.jellyfinKey,
+      notifyDownloads: !!settings.notifyDownloads, notifyJellyfin: !!settings.notifyJellyfin,
+    }));
+  } catch (e) { console.warn("watcher", e); }
+}
 
 // ------------------------------------------------------------------ API
 const call = (cmd, args = {}) => invoke(cmd, { cfg: cfg(), ...args });
@@ -894,6 +908,8 @@ $("#dl-view").addEventListener("click", (e) => {
 function openSettings() {
   const f = (k, label, type = "text", ph = "") =>
     `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
+  const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
+    <span class="switch"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></span></label>`;
   const page = openPage("Settings", (c) => {
     c.innerHTML = `
       <div class="card filled"><div class="title-s">Quick fill</div>
@@ -909,6 +925,15 @@ function openSettings() {
       ${f("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
       ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}
       <p class="hint">API keys: Sonarr/Radarr → Settings → General. Jellyfin → Dashboard → API Keys.</p>
+      <div class="section-title">Notifications</div>
+      ${androidApp && !androidApp.notificationsAllowed() ? `<div class="card filled switch-row">
+        <div class="grow body-s">Notifications are turned off for Remotarr in Android settings.</div>
+        <button class="btn tonal" id="allow-notif">Allow</button></div>` : ""}
+      ${sw("notifyDownloads", "Download finished", "When qBittorrent completes a torrent")}
+      ${sw("notifyJellyfin", "New on Jellyfin", "When episodes or movies are added to your library")}
+      <p class="hint">${androidApp
+        ? "Remotarr checks every 30 s, even when closed, and shows a silent notification while it does (you can swipe it away). While the phone sleeps, alerts can come late."
+        : "Notifications work in the Android app."}</p>
       <div class="btn-row" style="margin-top:16px"><button class="btn filled" id="save">Save</button><button class="btn outlined" id="test">Test connections</button></div>
       <div id="test-out" class="list" style="margin-top:12px"></div>`;
     $("#fill", c).onclick = () => {
@@ -916,8 +941,12 @@ function openSettings() {
       const set = (k, v) => { $(`[data-k="${k}"]`, c).value = v; };
       set("sonarrUrl", `http://${h}:8989`); set("radarrUrl", `http://${h}:7878`); set("qbitUrl", `http://${h}:8080`); set("jellyfinUrl", `http://${h}:8096`);
     };
-    const read = () => { $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.value.trim())); saveSettings(); for (const k in cache) delete cache[k]; };
+    const read = () => {
+      $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
+      saveSettings(); syncWatcher(); for (const k in cache) delete cache[k];
+    };
     $("#save", c).onclick = () => { read(); snack("Saved"); };
+    $("#allow-notif", c)?.addEventListener("click", () => androidApp.openNotificationSettings());
     $("#test", c).onclick = async () => {
       read();
       const out = $("#test-out", c);
@@ -942,5 +971,9 @@ window.openSettings = openSettings;
 // ================================================================== start
 hydrateIcons();
 updateDest();
-if (!settings.sonarrUrl && !settings.radarrUrl) { showView("library"); openSettings(); }
-else showView("library");
+// A tapped notification opens its tab (cold start: asked here; app already open: remotarrOpen).
+window.remotarrOpen = (v) => { if (titles[v]) showView(v); };
+const launchView = androidApp?.takeLaunchView?.() || "";
+showView(titles[launchView] ? launchView : "library");
+if (!settings.sonarrUrl && !settings.radarrUrl) openSettings();
+syncWatcher();
