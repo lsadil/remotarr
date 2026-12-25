@@ -1,4 +1,4 @@
-:root {
+:root, .page {
   --primary: rgb(var(--mdui-color-primary)); --on-primary: rgb(var(--mdui-color-on-primary));
   --primary-container: rgb(var(--mdui-color-primary-container)); --on-primary-container: rgb(var(--mdui-color-on-primary-container));
   --secondary-container: rgb(var(--mdui-color-secondary-container)); --on-secondary-container: rgb(var(--mdui-color-on-secondary-container));
@@ -108,6 +108,8 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .page .content { padding: 8px 16px 0; }
 .page mdui-top-app-bar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero { display: flex; gap: 16px; padding: 8px 0 16px; }
+.backdrop { margin: -8px -16px 0; aspect-ratio: 16 / 9; background: center / cover no-repeat; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.backdrop + .hero .poster.lg { margin-top: -72px; position: relative; box-shadow: 0 4px 16px rgba(0, 0, 0, .45); }
 .hero .grow { flex: 1; min-width: 0; }
 .overview { color: var(--on-surface-variant); margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -197,7 +199,7 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 #search-field::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-color-scheme: dark) {
-  html.amoled.mdui-theme-auto {
+  html.amoled.mdui-theme-auto, html.amoled .page {
     --mdui-color-background: 0, 0, 0; --mdui-color-surface: 0, 0, 0; --mdui-color-surface-dim: 0, 0, 0;
     --mdui-color-surface-container-lowest: 0, 0, 0; --mdui-color-surface-container-low: 10, 10, 12;
     --mdui-color-surface-container: 16, 16, 19; --mdui-color-surface-container-high: 23, 23, 27;

@@ -18,7 +18,7 @@ export function openPage(title, render, actions = "") {
   document.body.appendChild(el);
   $("mdui-top-app-bar", el).scrollTarget = el;
   $("[data-a=back]", el).onclick = back;
-  const page = { el, page: true, refresh: () => render($(".content", el), page), close() { el.classList.remove("in"); setTimeout(() => el.remove(), 260); } };
+  const page = { el, page: true, refresh: () => render($(".content", el), page), close() { el.classList.remove("in"); setTimeout(() => { el.remove(); mdui.removeColorScheme(el); }, 260); } };
   pushOverlay(page);
   requestAnimationFrame(() => el.classList.add("in"));
   pullToRefresh(el, () => el.scrollTop, () => page.refresh());

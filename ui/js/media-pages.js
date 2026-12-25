@@ -1,4 +1,4 @@
-import { $, icon, slotIcon, esc, size, posterImg, fmtDate, isFuture, snack, fail, showError, epCode } from "./core.js";
+import { $, icon, slotIcon, esc, size, posterImg, poster, backdrop, tintFrom, fmtDate, isFuture, snack, fail, showError, epCode } from "./core.js";
 import { rescanJellyfin, arr } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { livePct } from "./live.js";
@@ -30,7 +30,8 @@ export function openSeries(id, openSeason = null) {
       const st = s.statistics || {};
       const seasons = [...s.seasons].sort((a, b) => b.seasonNumber - a.seasonNumber);
       if (!openSeasons.size && seasons[0]) openSeasons.add(seasons.find((x) => x.seasonNumber > 0)?.seasonNumber ?? seasons[0].seasonNumber);
-      c.innerHTML = `
+      tintFrom(page.el, poster(s));
+      c.innerHTML = `${backdrop(s)}
         <div class="hero">${posterImg(s, "poster lg")}
           <div class="grow"><div class="title-l">${esc(s.title)}</div>
             <div class="body-s">${s.year || ""} · ${esc(s.network || "")} · ${esc(s.status || "")}</div>
@@ -139,7 +140,8 @@ export function openMovie(id) {
         : m.hasFile ? `<span class="tag ok">On disk</span>`
         : isFuture(m.digitalRelease || m.physicalRelease) ? `<span class="tag">Not released</span>` : `<span class="tag warn">Missing</span>`;
       const f = m.movieFile;
-      c.innerHTML = `
+      tintFrom(page.el, poster(m));
+      c.innerHTML = `${backdrop(m)}
         <div class="hero">${posterImg(m, "poster lg")}
           <div class="grow"><div class="title-l">${esc(m.title)}</div>
             <div class="body-s">${m.year || ""} · ${m.runtime ? m.runtime + " min" : ""} · ${esc(m.studio || "")}</div>

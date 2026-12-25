@@ -59,10 +59,23 @@ export function size(b) {
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
   return `${b.toFixed(i >= 3 ? 1 : 0)} ${u[i]}`;
 }
-export const poster = (item) => {
-  const img = (item.images || []).find((i) => i.coverType === "poster");
-  return img ? img.remoteUrl || "" : item.remotePoster || "";
+const art = (item, type) => (item.images || []).find((i) => i.coverType === type)?.remoteUrl || "";
+export const poster = (item) => art(item, "poster") || item.remotePoster || "";
+export const backdrop = (item) => {
+  const src = art(item, "fanart").replace(/["'()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+  return src ? `<div class="backdrop" style="background-image:url('${src}')"></div>` : "";
 };
+export async function tintFrom(el, src) {
+  if (!src || el._tint === src) return;
+  el._tint = src;
+  // TMDB omits Vary: Origin, so a poster already shown is cached without CORS headers
+  const img = Object.assign(new Image(), { crossOrigin: "anonymous", src: src.replace(/\/t\/p\/[^/]+\//, "/t/p/w92/") });
+  try {
+    await img.decode();
+    const hex = await mdui.getColorFromImage(img);
+    if (el.isConnected) mdui.setColorScheme(hex, { target: el });
+  } catch {}
+}
 export const posterImg = (item, cls = "poster") => {
   const src = poster(item);
   return src ? `<img class="${cls}" loading="lazy" src="${esc(src)}" onerror="this.style.visibility='hidden'">` : `<div class="${cls}"></div>`;
