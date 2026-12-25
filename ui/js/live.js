@@ -1,7 +1,5 @@
 import { $, $$ } from "./core.js";
-import { has, call } from "./state.js";
-import { currentView } from "./nav.js";
-import { renderDownloads } from "./downloads.js";
+import { has, call, currentView } from "./state.js";
 
 // /sync/maindata is incremental: only fields changed since `rid` come back.
 export const qb = { rid: 0, t: {}, server: {}, err: null };
@@ -23,6 +21,8 @@ export function updateLive() {
     el.textContent = el.hasAttribute("data-short") ? `${pct}%` : t.progress >= 1 ? "Importing…" : `Downloading ${pct}%`;
   });
 }
+const syncListeners = [];
+export const onSync = (fn) => syncListeners.push(fn);
 export let ticking = false;
 export async function tick() {
   if (ticking || document.hidden || !has.qbit()) return;
@@ -31,7 +31,7 @@ export async function tick() {
   await qbSync();
   ticking = false;
   updateLive();
-  if (currentView === "downloads") renderDownloads();
+  syncListeners.forEach((fn) => fn());
 }
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", tick);

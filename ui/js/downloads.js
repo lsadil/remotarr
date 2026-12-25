@@ -1,9 +1,10 @@
 import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
-import { searchText } from "./search.js";
+import { searchText, onSearch } from "./search.js";
 import { openFilterSheet, triRow, nextTri, sortRow } from "./filter-sheet.js";
-import { call, rescanJellyfin } from "./state.js";
+import { call, rescanJellyfin, currentView } from "./state.js";
 import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
-import { qb, tick } from "./live.js";
+import { qb, tick, onSync } from "./live.js";
+import { registerView, onLeaveView } from "./nav.js";
 
 export const isPaused = (t) => /paused|stopped/i.test(t.state);
 export const isDone = (t) => t.progress >= 1;
@@ -142,6 +143,10 @@ export function paintSelBar() {
 }
 
 $("#btn-select").onclick = () => enterSelect(null);
+registerView("downloads", { title: "Downloads", show: () => { redrawDownloads(); tick(); }, search: true, select: true, filter: { open: openDownloadsSheet, active: dlFiltered } });
+onLeaveView((v) => { if (v !== "downloads") exitSelect(); });
+onSync(() => { if (currentView === "downloads") renderDownloads(); });
+onSearch("downloads", { placeholder: () => "Search downloads", input: () => { redrawDownloads(); renderDownloads(); } });
 $("#sel-close").onclick = exitSelect;
 $("#sel-all").onclick = () => {
   const rows = $$("#dl-view .dl[data-h]").map((r) => r.dataset.h);

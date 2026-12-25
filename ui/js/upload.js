@@ -1,7 +1,7 @@
 import { $, $$, esc, size, snack, fail, segmented, setSeg } from "./core.js";
 import { parseTorrent, parseMagnet } from "./torrent.js";
 import { settings, has, call, arr, cached } from "./state.js";
-import { showView } from "./nav.js";
+import { showView, registerView } from "./nav.js";
 
 export let uploadDest = "tv";
 export let fileBytes = null;
@@ -20,7 +20,7 @@ export function updateDest() {
   detectHint();
 }
 segmented($('[data-seg="dest"]'), (v) => { uploadDest = v; updateDest(); });
-export function uploadUseServices() {
+function uploadUseServices() {
   $("#upload-torrent").hidden = !has.qbit();
   $("#upload-jellyfin").hidden = !has.jellyfin();
   const dests = [has.sonarr() && "tv", has.radarr() && "movies", "direct"].filter(Boolean);
@@ -28,6 +28,7 @@ export function uploadUseServices() {
   if (!dests.includes(uploadDest)) { uploadDest = "direct"; setSeg($('[data-seg="dest"]'), uploadDest); updateDest(); }
 }
 $("#direct-lib").addEventListener("change", updateDest);
+registerView("upload", { title: "Upload", services: uploadUseServices });
 $("#direct-show").addEventListener("change", updateDest);
 
 const OTHER = "__other";

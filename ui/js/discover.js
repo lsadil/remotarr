@@ -1,5 +1,6 @@
-import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
-import { openSearch } from "./search.js";
+import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments } from "./core.js";
+import { openSearch, onSearch } from "./search.js";
+import { registerView } from "./nav.js";
 import { settings, arr, svcOf, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { openSeries, openMovie } from "./library.js";
@@ -35,9 +36,12 @@ export function discoverPrompt() {
     <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
 }
 segmented($('[data-seg="disc"]'), (v) => { setDiscKind(v); loadTrackerChips(); });
-export function discoverUseKinds(k) {
-  if (!k.includes(discKind)) { setSeg($('[data-seg="disc"]'), k[0]); setDiscKind(k[0]); }
+function discoverUseKinds(k) {
+  limitSegments($('[data-seg="disc"]'), k);
+  if (k.length && !k.includes(discKind)) { setSeg($('[data-seg="disc"]'), k[0]); setDiscKind(k[0]); }
 }
+registerView("discover", { title: "Discover", show: () => { loadTrackerChips(); discoverPrompt(); }, services: discoverUseKinds, search: true });
+onSearch("discover", { placeholder: () => (discKind === "shows" ? "Search a new show" : "Search a new movie"), submit: (term) => searchDiscover(term) });
 
 export async function searchDiscover(term) {
   if (!term) return;

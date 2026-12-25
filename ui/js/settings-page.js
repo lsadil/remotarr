@@ -1,7 +1,7 @@
 import { invoke, $, $$, icon, hydrateIcons, esc, snack, segmented, slotIcon } from "./core.js";
-import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme } from "./state.js";
+import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, currentView } from "./state.js";
 import { openPage } from "./overlays.js";
-import { currentView, applyServices, showView } from "./nav.js";
+import { applyServices, showView } from "./nav.js";
 import { clearLibCache } from "./library.js";
 
 const SERVICES = [
@@ -151,4 +151,5 @@ export function openSettings() {
   return page;
 }
 window.openSettings = openSettings;
+$("#btn-settings").onclick = () => openSettings();
 

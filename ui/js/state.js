@@ -53,3 +53,14 @@ export function arr(service, method, path, { query, body } = {}) {
 export const svcOf = (kind) => (kind === "movies" ? "radarr" : "sonarr");
 export const cache = {};
 export async function cached(key, fn) { if (!cache[key]) cache[key] = fn().catch((e) => { delete cache[key]; throw e; }); return cache[key]; }
+
+export let currentView = "library";
+export const setCurrentView = (v) => { currentView = v; };
+export const kinds = () => [has.sonarr() && "shows", has.radarr() && "movies"].filter(Boolean);
+export function visibleViews() {
+  const v = [];
+  if (kinds().length) v.push("library", "discover", "activity");
+  if (has.qbit()) v.push("downloads");
+  if (has.qbit() || has.jellyfin()) v.push("upload");
+  return v;
+}

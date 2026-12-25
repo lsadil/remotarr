@@ -90,3 +90,9 @@ export function pullToRefresh(target, scrollTop, refresh) {
     finally { busy = false; ind.classList.remove("spin"); reset(); }
   });
 }
+
+/** Show only the segments whose value is allowed; hide the group when one or none is left. */
+export function limitSegments(group, allowed) {
+  $$("mdui-segmented-button", group).forEach((b) => (b.hidden = !allowed.includes(b.value)));
+  group.hidden = allowed.length < 2;
+}

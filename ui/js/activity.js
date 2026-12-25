@@ -3,6 +3,7 @@ import { confirmDialog } from "./overlays.js";
 import { arr, has } from "./state.js";
 import { openSeries, openMovie, loadQueue } from "./library.js";
 import { livePct } from "./live.js";
+import { registerView } from "./nav.js";
 
 const DAY = 86400000;
 const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
@@ -17,6 +18,7 @@ export function loadActivity() {
   SECTIONS[section]($("#act-list"));
 }
 segmented($('[data-seg="act"]'), (v) => { section = v; loadActivity(); });
+registerView("activity", { title: "Activity", show: loadActivity });
 
 const dayLabel = (d) => {
   const today = new Date(); today.setHours(0, 0, 0, 0);

@@ -1,9 +1,9 @@
-import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
-import { searchText } from "./search.js";
+import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments } from "./core.js";
+import { searchText, onSearch } from "./search.js";
 import { openFilterSheet, triRow, checkRow, nextTri, sortRow, choiceChips, sheetLabel } from "./filter-sheet.js";
-import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
+import { settings, arr, svcOf, rescanJellyfin, kinds, currentView } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
-import { kinds, currentView } from "./nav.js";
+import { registerView } from "./nav.js";
 import { openReleases } from "./releases.js";
 import { livePct } from "./live.js";
 
@@ -174,9 +174,12 @@ export function renderLibrary() {
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
 segmented($('[data-seg="lib"]'), (v) => { libKind = v; loadLibrary(); });
-export function libraryUseKinds(k) {
-  if (!k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
+function libraryUseKinds(k) {
+  limitSegments($('[data-seg="lib"]'), k);
+  if (k.length && !k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
 }
+registerView("library", { title: "Library", show: loadLibrary, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+onSearch("library", { placeholder: () => "Search your library", input: renderLibrary });
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;
   libKind === "shows" ? openSeries(+r.dataset.id) : openMovie(+r.dataset.id);
