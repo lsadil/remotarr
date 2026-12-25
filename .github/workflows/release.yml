@@ -1,11 +1,16 @@
-# Builds the signed release APK when a v* tag is pushed (or by hand) and attaches it
-# to the GitHub release for that tag, creating the release if it doesn't exist yet.
+# Release flow: feature/* branches are merged into `release`, a vX.Y.Z tag is pushed
+# on `release`, this workflow builds the signed APK and publishes the GitHub release,
+# then merges the tagged commit into `main` (only if the build succeeded).
+# Running it by hand rebuilds an existing tag's APK without merging.
 #
 # Repo secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_BASE64    base64 of remotarr.jks
 #   KEYSTORE_PASSWORD  store/key password
 #   KEY_ALIAS          key alias (remotarr)
-name: Release APK
+#   RELEASE_TOKEN      optional: token with contents + workflows write, needed to
+#                      merge a release that changes .github/workflows (GITHUB_TOKEN
+#                      is not allowed to push workflow changes)
+name: Release
 
 on:
   push:
@@ -19,20 +24,31 @@ on:
 permissions:
   contents: write
 
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
   apk:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
+          fetch-depth: 0
 
-      - uses: actions/setup-java@v4
+      - name: Check the tag is on the release branch
+        if: github.event_name == 'push'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/release; then
+            echo "::error::$TAG is not on the release branch: merge into release, then tag there"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Android SDK
         uses: android-actions/setup-android@v3
@@ -47,8 +63,9 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # Prebuilt CLI from npm: compiling it with cargo install took minutes per run.
       - name: Tauri CLI
-        run: cargo install tauri-cli --version 2.13.1 --locked
+        run: npm install --global @tauri-apps/cli@2.13.1
 
       - name: Signing key
         env:
@@ -68,9 +85,9 @@ jobs:
         working-directory: src-tauri
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        run: cargo tauri android build --apk --target aarch64
+        run: tauri android build --apk --target aarch64
 
-      - name: Upload to release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -85,3 +102,25 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/remotarr.jks" src-tauri/gen/android/keystore.properties
+
+  merge-into-main:
+    needs: apk
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Merge the release into main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # main only receives releases, so this is normally a fast-forward.
+          git merge --ff-only "$TAG" || git merge --no-ff "$TAG" -m "chore(release): merge $TAG into main"
+          if ! git push origin HEAD:main; then
+            echo "::error::Couldn't push main. If this release changes .github/workflows, set the RELEASE_TOKEN secret or run: git push origin $TAG^{commit}:main"
+            exit 1
+          fi
