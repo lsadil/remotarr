@@ -202,3 +202,11 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 
 #add-fab { position: fixed; right: 16px; bottom: calc(var(--nav) + 16px); z-index: 1900; width: auto !important; }
 #view-downloads { padding-bottom: 72px; }
+
+.cat-tabs { margin: -8px -16px 8px; }
+@keyframes in-next { from { opacity: 0; transform: translateX(32px); } }
+@keyframes in-prev { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes in-fade { from { opacity: 0; transform: translateY(6px); } }
+.in-next { animation: in-next .24s cubic-bezier(.2, 0, 0, 1); }
+.in-prev { animation: in-prev .24s cubic-bezier(.2, 0, 0, 1); }
+.in-fade { animation: in-fade .2s cubic-bezier(.2, 0, 0, 1); }

@@ -91,11 +91,6 @@ export function pullToRefresh(target, scrollTop, refresh) {
   });
 }
 
-/** Show only the segments whose value is allowed; hide the group when one or none is left. */
-export function limitSegments(group, allowed) {
-  $$("mdui-segmented-button", group).forEach((b) => (b.hidden = !allowed.includes(b.value)));
-  group.hidden = allowed.length < 2;
-}
 
 export const load = (key, fallback) => { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } };
 export const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -111,3 +106,41 @@ document.addEventListener("click", (e) => {
   const head = e.target.closest(".fold-head");
   if (head && !e.target.closest("mdui-switch")) head.parentElement.classList.toggle("open");
 });
+
+export function renderTabs(el, items, value) {
+  el.innerHTML = items.map(([v, label]) => `<mdui-tab value="${v}">${esc(label)}</mdui-tab>`).join("");
+  el.toggleAttribute("full-width", items.length <= 4);
+  el.value = value;
+  el.hidden = items.length < 2;
+}
+export function onSwipe(area, cb) {
+  let x0 = null, y0 = 0, t0 = 0;
+  area.addEventListener("touchstart", (e) => {
+    x0 = e.touches.length === 1 && !e.target.closest(".chips, mdui-tabs, .sheet, .page") ? e.touches[0].clientX : null;
+    y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  area.addEventListener("touchend", (e) => {
+    if (x0 == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 700) cb(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+export function animateIn(el, dir = 0) {
+  el.classList.remove("in-next", "in-prev", "in-fade");
+  void el.offsetWidth;
+  el.classList.add(dir > 0 ? "in-next" : dir < 0 ? "in-prev" : "in-fade");
+}
+export function tabSwitcher(tabs, area, onChange) {
+  let current = tabs.value;
+  const values = () => $$("mdui-tab", tabs).filter((t) => !t.hidden).map((t) => t.value);
+  const go = (v) => {
+    if (!v || v === current) return;
+    const vals = values(), dir = Math.sign(vals.indexOf(v) - vals.indexOf(current));
+    current = v; tabs.value = v;
+    onChange(v, dir);
+  };
+  tabs.addEventListener("change", () => go(tabs.value));
+  onSwipe(area, (d) => { const vals = values(); go(vals[vals.indexOf(current) + d]); });
+  return { set: (v) => { current = v; tabs.value = v; } };
+}

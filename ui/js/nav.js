@@ -1,4 +1,4 @@
-import { $, $$, pullToRefresh } from "./core.js";
+import { $, $$, pullToRefresh, animateIn } from "./core.js";
 import { cache, currentView, setCurrentView, kinds, visibleViews } from "./state.js";
 
 const views = {};
@@ -22,6 +22,7 @@ export function showView(v) {
   const visible = visibleViews();
   if (!visible.includes(v)) v = visible[0] || "library";
   leaveHooks.forEach((fn) => fn(v));
+  const dir = Math.sign(visible.indexOf(v) - visible.indexOf(currentView));
   setCurrentView(v);
   const def = views[v];
   $("#btn-select").hidden = !def.select;
@@ -31,6 +32,7 @@ export function showView(v) {
   $("#btn-filter").classList.toggle("on", !!def.filter?.active());
   $("#navbar").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
+  animateIn($("#view-" + v), dir);
   $("#appbar-title").textContent = def.title;
   window.scrollTo(0, 0);
   def.show?.();

@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, fmtDate, snack, fail, spinner, empty, segmented, epCode, fold } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, fmtDate, snack, fail, spinner, empty, epCode, fold, animateIn, tabSwitcher } from "./core.js";
 import { has, arr, kinds } from "./state.js";
 import { confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -9,14 +9,12 @@ const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueS
 let section = "upcoming";
 
 export function loadActivity() {
-  const seg = $('[data-seg="act"]');
-  const shown = $$("mdui-segmented-button", seg).filter((b) => SECTIONS[b.value]);
-  $$("mdui-segmented-button", seg).forEach((b) => (b.hidden = !SECTIONS[b.value]));
-  seg.hidden = shown.length < 2;
+  const tabs = $("#act-tabs");
+  $$("mdui-tab", tabs).forEach((t) => (t.hidden = !SECTIONS[t.value]));
   loadHealth($("#act-health"));
   SECTIONS[section]($("#act-list"));
 }
-segmented($('[data-seg="act"]'), (v) => { section = v; loadActivity(); });
+tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; animateIn($("#act-list"), dir); SECTIONS[section]($("#act-list")); });
 registerView("activity", { title: "Activity", show: loadActivity });
 
 const dayLabel = (d) => {

@@ -33,29 +33,21 @@
 
   <main>
     <section class="view active" id="view-library">
-      <mdui-segmented-button-group data-seg="lib" selects="single" value="shows" full-width required>
-        <mdui-segmented-button value="shows">Shows</mdui-segmented-button>
-        <mdui-segmented-button value="movies">Movies</mdui-segmented-button>
-      </mdui-segmented-button-group>
+      <mdui-tabs id="lib-tabs" class="cat-tabs"></mdui-tabs>
       <div id="lib-list"></div>
     </section>
 
     <section class="view" id="view-discover">
-      <mdui-segmented-button-group data-seg="disc" selects="single" value="shows" full-width required>
-        <mdui-segmented-button value="shows">Shows</mdui-segmented-button>
-        <mdui-segmented-button value="movies">Movies</mdui-segmented-button>
-      </mdui-segmented-button-group>
+      <mdui-tabs id="disc-tabs" class="cat-tabs"></mdui-tabs>
       <div class="chips" id="disc-trackers"></div>
       <div id="disc-list"></div>
     </section>
 
     <section class="view" id="view-activity">
+      <mdui-tabs id="act-tabs" class="cat-tabs" value="upcoming" full-width>
+        <mdui-tab value="upcoming">Upcoming</mdui-tab><mdui-tab value="wanted">Wanted</mdui-tab><mdui-tab value="queue">Queue</mdui-tab>
+      </mdui-tabs>
       <div id="act-health"></div>
-      <mdui-segmented-button-group data-seg="act" selects="single" value="upcoming" full-width required>
-        <mdui-segmented-button value="upcoming">Upcoming</mdui-segmented-button>
-        <mdui-segmented-button value="wanted">Wanted</mdui-segmented-button>
-        <mdui-segmented-button value="queue">Queue</mdui-segmented-button>
-      </mdui-segmented-button-group>
       <div id="act-list"></div>
     </section>
 
