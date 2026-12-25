@@ -5,7 +5,7 @@ import { openSeries, openMovie, loadQueue } from "./library.js";
 import { livePct } from "./live.js";
 
 const DAY = 86400000;
-const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted };
+const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
 let section = "upcoming";
 
 export function loadActivity() {
@@ -78,7 +78,7 @@ $("#act-list").addEventListener("click", async (e) => {
   if (act) return activityAction(act);
   const r = e.target.closest(".row[data-series], .row[data-movie]"); if (!r) return;
   if (r.dataset.movie) openMovie(+r.dataset.movie);
-  else openSeries(+r.dataset.series, +r.dataset.season);
+  else openSeries(+r.dataset.series, r.dataset.season ? +r.dataset.season : null);
 });
 
 async function loadWanted(el) {
@@ -109,6 +109,15 @@ async function activityAction(b) {
       else await arr("radarr", "post", "/api/v3/command", { body: { name: "MoviesSearch", movieIds: [+b.dataset.mv] } });
       b.disabled = true; snack("Searching");
     }
+    if (b.dataset.act === "remove") {
+      const problem = b.dataset.problem === "1";
+      const r = await confirmDialog("Remove from queue?", esc(b.dataset.title), "Remove",
+        [{ label: "Also remove it from qBittorrent", on: true }, { label: "Blocklist this release and search for another", on: problem }], true);
+      if (!r.ok) return;
+      await arr(b.dataset.svc, "delete", `/api/v3/queue/${b.dataset.id}`, { query: { removeFromClient: r.switches[0], blocklist: r.switches[1], skipRedownload: !r.switches[1] } });
+      snack(r.switches[1] ? "Removed and blocklisted, searching again" : "Removed");
+      loadActivity();
+    }
     if (b.dataset.act === "search-all") {
       const r = await confirmDialog("Search all missing?", "Sonarr and Radarr will search every tracker for each missing item. This can start many downloads.", "Search");
       if (!r.ok) return;
@@ -117,4 +126,43 @@ async function activityAction(b) {
       snack("Searching all missing");
     }
   } catch (err) { fail(err); }
+}
+
+const isProblem = (x) => x.trackedDownloadStatus === "warning" || x.trackedDownloadStatus === "error"
+  || /importBlocked|failed/i.test(x.trackedDownloadState || "");
+const STATES = { downloading: "Downloading", importPending: "Waiting to import", importing: "Importing", imported: "Imported", importBlocked: "Import blocked", failedPending: "Failed", failed: "Failed", paused: "Paused", queued: "Queued" };
+
+async function loadQueueSection(el) {
+  el.innerHTML = spinner();
+  const res = await Promise.allSettled([
+    has.sonarr() ? arr("sonarr", "get", "/api/v3/queue", { query: { pageSize: 100, includeSeries: true, includeEpisode: true } }) : null,
+    has.radarr() ? arr("radarr", "get", "/api/v3/queue", { query: { pageSize: 100, includeMovie: true } }) : null,
+  ]);
+  const err = res.find((r) => r.status === "rejected");
+  const items = res.flatMap((r, i) => (r.value?.records || []).map((x) => ({ ...x, svc: i ? "radarr" : "sonarr" })));
+  if (!items.length) { el.innerHTML = empty("download", err ? esc(String(err.reason)) : "The queue is empty"); return; }
+  const queueRow = (x) => {
+    const problem = isProblem(x);
+    const media = x.svc === "sonarr" ? x.series || {} : x.movie || {};
+    const what = x.svc === "sonarr" ? (x.episode ? `${epCode(x.episode)} · ${esc(x.episode.title || "")}` : "") : String(media.year || "");
+    const msgs = (x.statusMessages || []).flatMap((m) => m.messages?.length ? m.messages : [m.title]).concat(x.errorMessage || []).filter(Boolean);
+    const pct = x.size ? Math.round((1 - x.sizeleft / x.size) * 100) : 0;
+    const hash = (x.downloadId || "").toLowerCase();
+    const state = STATES[x.trackedDownloadState] || STATES[x.status] || x.status || "";
+    const tag = problem ? `<span class="tag warn">${esc(state || "Problem")}</span>`
+      : x.trackedDownloadState === "downloading" && hash ? `<span class="tag accent" data-hash="${hash}" data-short>${pct}%</span>`
+      : `<span class="tag">${esc(state)}</span>`;
+    return `<div class="row click" ${x.svc === "sonarr" ? `data-series="${x.seriesId}" data-season="${x.episode?.seasonNumber ?? ""}"` : `data-movie="${x.movieId}"`} style="align-items:flex-start">
+      ${posterImg(media)}
+      <div class="grow"><div class="title-m ellipsis">${esc(media.title || x.title)}</div>
+        <div class="body-s">${what}</div>
+        <div class="body-s ellipsis" style="opacity:.8">${esc(x.title || "")}</div>
+        <div class="meta">${tag}</div>
+        ${problem && msgs.length ? `<div class="reasons">${msgs.slice(0, 4).map(esc).join("<br>")}</div>` : ""}</div>
+      <button class="icon-btn" data-act="remove" data-svc="${x.svc}" data-id="${x.id}" data-problem="${problem ? 1 : 0}" data-title="${esc(x.title || "")}" aria-label="Remove">${icon("del")}</button>
+    </div>`;
+  };
+  const problems = items.filter(isProblem), rest = items.filter((x) => !isProblem(x));
+  el.innerHTML = (problems.length ? `<div class="section-title">Needs attention (${problems.length})</div><div class="list">${problems.map(queueRow).join("")}</div>` : "")
+    + (rest.length ? `<div class="section-title">In progress (${rest.length})</div><div class="list">${rest.map(queueRow).join("")}</div>` : "");
 }
