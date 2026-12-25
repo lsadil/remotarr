@@ -52,6 +52,7 @@ mdui-text-field, mdui-select { display: block; margin: 8px 0 4px; }
 .field-row mdui-text-field { flex: 1; min-width: 0; margin: 0; }
 .field-row mdui-select { width: 150px; flex: none; margin: 0; }
 mdui-card.card { display: block; padding: 16px; margin-bottom: 12px; }
+mdui-card.card.switch-row { display: flex; }
 mdui-button-icon.on { color: var(--primary); }
 mdui-button.danger { --mdui-color-primary: var(--mdui-color-error); --mdui-color-on-primary: var(--mdui-color-on-error); }
 mdui-linear-progress { display: block; margin-top: 8px; }
