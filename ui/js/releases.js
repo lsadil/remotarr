@@ -1,4 +1,4 @@
-import { $, esc, size, ageText, snack, fail, empty, slotIcon, load, save } from "./core.js";
+import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 
@@ -48,7 +48,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
         <p class="body-s" style="text-align:center;margin-top:16px">Searching every tracker… this can take up to a minute.</p>`;
       try { releases = await arr(service, "get", "/api/v3/release", { query }); }
-      catch (e) { c.innerHTML = empty("search", esc(String(e))); return; }
+      catch (e) { showError(c, "search", e, () => page.refresh(), { settings: false }); return; }
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
     }
     const indexers = [...new Set(releases.map((r) => r.indexer))].sort();

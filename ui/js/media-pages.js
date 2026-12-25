@@ -1,4 +1,4 @@
-import { $, icon, slotIcon, esc, size, posterImg, fmtDate, isFuture, snack, fail, empty, epCode } from "./core.js";
+import { $, icon, slotIcon, esc, size, posterImg, fmtDate, isFuture, snack, fail, showError, epCode } from "./core.js";
 import { rescanJellyfin, arr } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { livePct } from "./live.js";
@@ -90,7 +90,7 @@ export function openSeries(id, openSeason = null) {
           snack(t.checked ? "Monitored" : "Unmonitored");
         } catch (err) { t.checked = !t.checked; fail(err); }
       };
-    } catch (e) { c.innerHTML = empty("tv", esc(String(e))); }
+    } catch (e) { showError(c, "tv", e, () => page.refresh(), { settings: false }); }
   });
   return page;
 }
@@ -188,7 +188,7 @@ export function openMovie(id) {
         try { m.monitored = e.target.checked; await arr("radarr", "put", `/api/v3/movie/${id}`, { body: m }); snack(m.monitored ? "Monitored" : "Unmonitored"); }
         catch (err) { e.target.checked = !e.target.checked; fail(err); }
       };
-    } catch (e) { c.innerHTML = empty("movie", esc(String(e))); }
+    } catch (e) { showError(c, "movie", e, () => page.refresh(), { settings: false }); }
   });
   return page;
 }

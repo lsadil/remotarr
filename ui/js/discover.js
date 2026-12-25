@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, load, save, renderTabs, animateIn, tabSwitcher } from "./core.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, animateIn, tabSwitcher } from "./core.js";
 import { settings, arr, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -60,7 +60,7 @@ async function searchDiscover(term) {
         <div class="body-s" style="margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.overview || "")}</div></div>
       </button>`;
     }).join("")}</div>`;
-  } catch (err) { list.innerHTML = empty("search", esc(String(err))); }
+  } catch (err) { showError(list, "search", err, () => searchDiscover(term)); }
 }
 
 $("#disc-list").addEventListener("click", (e) => {

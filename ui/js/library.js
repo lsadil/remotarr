@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, load, save, forget, renderTabs, animateIn, tabSwitcher, paint } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, animateIn, tabSwitcher, paint } from "./core.js";
 import { settings, arr, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
@@ -34,7 +34,7 @@ async function loadLibrary() {
     renderLibrary();
   } catch (e) {
     if (shown) return fail(e);
-    list.innerHTML = empty("settings", esc(String(e)) + `<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
+    showError(list, "settings", e, loadLibrary);
   }
 }
 

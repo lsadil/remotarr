@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, fold, animateIn, tabSwitcher, paint, loading } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, animateIn, tabSwitcher, paint, loading } from "./core.js";
 import { arr, kinds } from "./state.js";
 import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
@@ -47,7 +47,7 @@ async function loadUpcoming(el) {
     loadQueue(c.service),
   ]).then(([items, q]) => items.flatMap((x) => c.calendar.entries(x, q, from, to)).map((e) => ({ ...e, cat: c.id }))))));
   const entries = ok.flat().filter(Boolean).sort((a, b) => new Date(a.date) - new Date(b.date));
-  if (!entries.length) { paint(el, empty("event", err ? esc(String(err.reason)) : "Nothing coming up in the next three weeks")); return; }
+  if (!entries.length) { err ? showError(el, "event", err, () => loadUpcoming(el)) : paint(el, empty("event", "Nothing coming up in the next three weeks")); return; }
   const days = [];
   for (const e of entries) {
     const label = dayLabel(e.date);
@@ -76,7 +76,7 @@ async function loadWanted(el) {
   const list = cats();
   const { err, ok } = settled(await Promise.allSettled(list.map((c) => c.wanted())));
   const groups = ok.map((g, i) => g && { ...g, cat: list[i] }).filter((g) => g?.items.length);
-  if (!groups.length) { paint(el, empty("check", err ? esc(String(err.reason)) : "Nothing missing")); return; }
+  if (!groups.length) { err ? showError(el, "check", err, () => loadWanted(el)) : paint(el, empty("check", "Nothing missing")); return; }
   const search = (c, body) => `<mdui-button-icon data-act="search" data-svc="${c.service}" data-body="${esc(JSON.stringify(body))}" aria-label="Search">${icon("search")}</mdui-button-icon>`;
   paint(el, `<mdui-button variant="tonal" data-act="search-all" style="margin:4px 0 8px">${slotIcon("search")}Search all missing</mdui-button>`
     + groups.map((g) => `<div class="section-title">${g.label} (${g.total})</div>
@@ -117,7 +117,7 @@ async function loadQueueSection(el) {
   const list = cats();
   const { err, ok } = settled(await Promise.allSettled(list.map((c) => arr(c.service, "get", "/api/v3/queue", { query: { pageSize: 100, ...c.queue.query } }))));
   const items = ok.flatMap((r, i) => (r?.records || []).map((x) => ({ ...x, cat: list[i] })));
-  if (!items.length) { paint(el, empty("download", err ? esc(String(err.reason)) : "The queue is empty")); return; }
+  if (!items.length) { err ? showError(el, "download", err, () => loadQueueSection(el)) : paint(el, empty("download", "The queue is empty")); return; }
   const queueRow = (x) => {
     const problem = isProblem(x);
     const { media, what, id, season } = x.cat.queue.row(x);

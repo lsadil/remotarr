@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, snack, fail, empty } from "./core.js";
+import { $, $$, icon, esc, size, snack, fail, empty, showError } from "./core.js";
 import { call, rescanJellyfin, currentView } from "./state.js";
 import { stack, pushOverlay, back, confirmDialog } from "./overlays.js";
 import { registerView, onLeaveView } from "./nav.js";
@@ -32,7 +32,7 @@ function openDownloadsSheet() {
 
 function renderDownloads() {
   const el = $("#dl-view");
-  if (qb.err && !Object.keys(qb.t).length) { el.innerHTML = empty("download", esc(qb.err)); dlKey = ""; return; }
+  if (qb.err && !Object.keys(qb.t).length) { showError(el, "download", qb.err, () => { qb.rid = 0; tick(); }); dlKey = ""; return; }
   const alt = !!qb.server.use_alt_speed_limits;
   $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
   $("#dl-alt").classList.toggle("on", alt);

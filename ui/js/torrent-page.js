@@ -1,4 +1,4 @@
-import { $, icon, slotIcon, esc, size, snack, fail, spinner, empty } from "./core.js";
+import { $, icon, slotIcon, esc, size, snack, fail, spinner, showError } from "./core.js";
 import { call, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
@@ -21,7 +21,7 @@ export function openTorrent(hash) {
     const get = (path) => call("qbit", { method: "get", path, params: [["hash", hash]] });
     let p, files, trackers;
     try { [p, files, trackers] = await Promise.all([get("/api/v2/torrents/properties"), get("/api/v2/torrents/files"), get("/api/v2/torrents/trackers")]); }
-    catch (err) { c.innerHTML = empty("download", esc(String(err))); return; }
+    catch (err) { showError(c, "download", err, () => page.refresh(), { settings: false }); return; }
     const t = qb.t[hash] || {}, paused = isPaused(t);
     const prio = (v) => PRIOS.some(([n]) => n === v) ? PRIOS : [...PRIOS, [v, `Priority ${v}`]];
     const real = trackers.filter((x) => !String(x.url).startsWith("** ["));

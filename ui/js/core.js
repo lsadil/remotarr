@@ -78,6 +78,17 @@ export const fail = (e) => snack(String(e).replace(/^Error: /, ""), true);
 export const spinner = () => `<div class="spinner"><mdui-circular-progress></mdui-circular-progress></div>`;
 export const empty = (ic, text) => `<div class="empty">${icon(ic)}<div>${text}</div></div>`;
 
+const SETUP_ERROR = /not set up|api key|username or password|refused|timed out|error sending request|dns/i;
+export function showError(el, ic, err, retry, { settings = true } = {}) {
+  const msg = String(err?.reason ?? err);
+  const fix = settings && SETUP_ERROR.test(msg);
+  el.innerHTML = `<div class="empty">${icon(ic)}<div>${esc(msg)}</div><div class="btn-row err-actions">
+    <mdui-button variant="tonal" data-retry>Try again</mdui-button>${fix ? `<mdui-button variant="text" data-fix>Open settings</mdui-button>` : ""}</div></div>`;
+  el._html = el._key = null;
+  el.querySelector("[data-retry]").onclick = retry;
+  el.querySelector("[data-fix]")?.addEventListener("click", () => window.openSettings());
+}
+
 export function segmented(el, onChange) {
   el.addEventListener("change", () => { if (el.value) onChange(el.value); });
 }
