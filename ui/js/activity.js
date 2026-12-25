@@ -1,10 +1,11 @@
-import { $, $$, icon, esc, posterImg, empty, spinner, segmented } from "./core.js";
+import { $, $$, icon, esc, posterImg, empty, spinner, segmented, fmtDate, snack, fail } from "./core.js";
+import { confirmDialog } from "./overlays.js";
 import { arr, has } from "./state.js";
 import { openSeries, openMovie, loadQueue } from "./library.js";
 import { livePct } from "./live.js";
 
 const DAY = 86400000;
-const SECTIONS = { upcoming: loadUpcoming };
+const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted };
 let section = "upcoming";
 
 export function loadActivity() {
@@ -67,13 +68,53 @@ async function loadUpcoming(el) {
   el.innerHTML = days.map((d) => `<div class="section-title">${d.label}</div><div class="list">${d.rows.join("")}</div>`).join("");
 }
 
-function row(item, title, sub, tag, data) {
-  return `<button class="row click" ${data}>${posterImg(item)}
-    <div class="grow"><div class="title-m ellipsis">${esc(title || "")}</div><div class="body-s">${sub}</div><div class="meta">${tag}</div></div></button>`;
+function row(item, title, sub, tag, data, action = "") {
+  return `<div class="row click" ${data}>${posterImg(item)}
+    <div class="grow"><div class="title-m ellipsis">${esc(title || "")}</div><div class="body-s">${sub}</div>${tag ? `<div class="meta">${tag}</div>` : ""}</div>${action}</div>`;
 }
 
-$("#act-list").addEventListener("click", (e) => {
+$("#act-list").addEventListener("click", async (e) => {
+  const act = e.target.closest("[data-act]");
+  if (act) return activityAction(act);
   const r = e.target.closest(".row[data-series], .row[data-movie]"); if (!r) return;
   if (r.dataset.movie) openMovie(+r.dataset.movie);
   else openSeries(+r.dataset.series, +r.dataset.season);
 });
+
+async function loadWanted(el) {
+  el.innerHTML = spinner();
+  const [eps, movies] = await Promise.allSettled([
+    has.sonarr() ? arr("sonarr", "get", "/api/v3/wanted/missing", { query: { page: 1, pageSize: 100, includeSeries: true, monitored: true } }) : null,
+    has.radarr() ? arr("radarr", "get", "/api/v3/movie") : null,
+  ]);
+  const err = [eps, movies].find((r) => r.status === "rejected");
+  const epList = (eps.value?.records || []).sort((a, b) => new Date(b.airDateUtc) - new Date(a.airDateUtc));
+  const epTotal = eps.value?.totalRecords ?? epList.length;
+  const movieList = (movies.value || []).filter((m) => m.monitored && !m.hasFile && m.isAvailable).sort((a, b) => a.title.localeCompare(b.title));
+  if (!epList.length && !movieList.length) { el.innerHTML = empty("check", err ? esc(String(err.reason)) : "Nothing missing"); return; }
+  const search = (data) => `<button class="icon-btn" data-act="search" ${data} aria-label="Search">${icon("search")}</button>`;
+  el.innerHTML = `
+    <button class="btn tonal" data-act="search-all" style="margin:4px 0 8px">${icon("search")}Search all missing</button>
+    ${epList.length ? `<div class="section-title">Episodes (${epTotal})</div><div class="list">${epList.map((e) => row(e.series || {}, e.series?.title,
+      `${epCode(e)} · ${esc(e.title || "TBA")} · ${fmtDate(e.airDateUtc)}`, "", `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`, search(`data-ep="${e.id}"`))).join("")}</div>
+      ${epTotal > epList.length ? `<p class="hint">Showing the ${epList.length} most recent</p>` : ""}` : ""}
+    ${movieList.length ? `<div class="section-title">Movies (${movieList.length})</div><div class="list">${movieList.map((m) => row(m, m.title,
+      `${m.year || ""}`, "", `data-movie="${m.id}"`, search(`data-mv="${m.id}"`))).join("")}</div>` : ""}`;
+}
+
+async function activityAction(b) {
+  try {
+    if (b.dataset.act === "search") {
+      if (b.dataset.ep) await arr("sonarr", "post", "/api/v3/command", { body: { name: "EpisodeSearch", episodeIds: [+b.dataset.ep] } });
+      else await arr("radarr", "post", "/api/v3/command", { body: { name: "MoviesSearch", movieIds: [+b.dataset.mv] } });
+      b.disabled = true; snack("Searching");
+    }
+    if (b.dataset.act === "search-all") {
+      const r = await confirmDialog("Search all missing?", "Sonarr and Radarr will search every tracker for each missing item. This can start many downloads.", "Search");
+      if (!r.ok) return;
+      if (has.sonarr()) await arr("sonarr", "post", "/api/v3/command", { body: { name: "MissingEpisodeSearch", monitored: true } });
+      if (has.radarr()) await arr("radarr", "post", "/api/v3/command", { body: { name: "MissingMoviesSearch" } });
+      snack("Searching all missing");
+    }
+  } catch (err) { fail(err); }
+}
