@@ -63,6 +63,12 @@ async fn jellyfin_ping(cfg: Config) -> Result<String, String> {
     api::jellyfin_ping(&cfg).await.map_err(err)
 }
 
+/// Scan the local network for Sonarr, Radarr, qBittorrent and Jellyfin.
+#[tauri::command]
+async fn discover() -> Result<Vec<api::Found>, String> {
+    api::discover().await.map_err(err)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -72,7 +78,8 @@ pub fn run() {
             qbit_add,
             qbit_list,
             jellyfin_scan,
-            jellyfin_ping
+            jellyfin_ping,
+            discover
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
