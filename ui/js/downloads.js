@@ -3,13 +3,11 @@ import { call } from "./state.js";
 import { stack, pushOverlay, back, openSheet, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
 
-// ================================================================== DOWNLOADS
 export const isPaused = (t) => /paused|stopped/i.test(t.state);
 export const isDone = (t) => t.progress >= 1;
 export const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
 export const speed = (b) => `${size(b || 0)}/s`;
 export let dlFilter = "all", dlKey = "";
-/** Rebuild the rows on the next render (e.g. when the tab is shown again). */
 export const redrawDownloads = () => { dlKey = ""; };
 
 export function dlLine(t) {
@@ -60,7 +58,6 @@ $("#dl-chips").addEventListener("click", (e) => {
   dlFilter = c.dataset.f; dlKey = ""; renderDownloads();
 });
 
-// ------------------------------------------------------------------ multi-select
 // Long-press a row (or the app bar's select button) to start; tap rows to add/remove.
 // Selection mode sits on the overlay stack, so the back gesture leaves it.
 export const sel = new Set();

@@ -5,7 +5,6 @@ import { kinds } from "./nav.js";
 import { openReleases } from "./releases.js";
 import { livePct } from "./live.js";
 
-// ================================================================== LIBRARY
 export let libKind = "shows";
 export let libItems = [];
 export let queueMap = {}; // seriesId/movieId/"ep"+episodeId -> {p: 0..1, hash}
@@ -30,7 +29,6 @@ export async function loadLibrary() {
     list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
     return;
   }
-  // Show the last known list right away, then refresh it in the background.
   const kind = libKind, service = svcOf(kind), shown = libCache[kind];
   if (shown) { libItems = shown.items; queueMap = shown.queue; renderLibrary(); }
   else list.innerHTML = spinner();
@@ -98,7 +96,6 @@ export function renderLibrary() {
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
 segmented($('[data-seg="lib"]'), (v) => { libKind = v; $("#lib-filter").value = ""; loadLibrary(); });
-/** Switch to a kind whose service is on. */
 export function libraryUseKinds(k) {
   if (!k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
 }
@@ -108,7 +105,6 @@ $("#lib-list").addEventListener("click", (e) => {
   libKind === "shows" ? openSeries(+r.dataset.id) : openMovie(+r.dataset.id);
 });
 
-// ------------------------------------------------------------------ series page
 export function openSeries(id, openSeason = null) {
   const openSeasons = new Set(openSeason != null ? [openSeason] : []);
   const page = openPage("", async (c) => {
@@ -210,7 +206,6 @@ export function seasonHtml(se, eps, q, open) {
     </div></div>`;
 }
 
-// ------------------------------------------------------------------ movie page
 export function openMovie(id) {
   const page = openPage("", async (c) => {
     try {

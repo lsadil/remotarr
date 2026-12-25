@@ -1,6 +1,5 @@
 import { invoke } from "./core.js";
 
-// ------------------------------------------------------------------ settings
 export const KEY = "remotarr-settings";
 export const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
@@ -13,7 +12,6 @@ export const DEFAULTS = {
 export let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
-/** Service on in Settings and given a URL. */
 export const has = {
   sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),
   radarr: () => !!(settings.radarrEnabled && settings.radarrUrl),
@@ -42,7 +40,6 @@ export function syncWatcher() {
   } catch (e) { console.warn("watcher", e); }
 }
 
-// ------------------------------------------------------------------ API
 export const call = (cmd, args = {}) => invoke(cmd, { cfg: cfg(), ...args });
 export function arr(service, method, path, { query, body } = {}) {
   return call("arr", {

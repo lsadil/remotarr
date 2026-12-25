@@ -4,7 +4,6 @@ import { titles, applyServices, showView } from "./nav.js";
 import { updateDest } from "./upload.js";
 import { openSettings } from "./settings-page.js";
 
-// ================================================================== start
 hydrateIcons();
 updateDest();
 applyServices();

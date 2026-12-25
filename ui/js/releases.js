@@ -2,7 +2,6 @@ import { $, icon, esc, size, ageText, snack, fail, empty } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 
-// ------------------------------------------------------------------ release picker (interactive search, filters)
 export const trackerName = (n) => n.replace(/ \(Prowlarr\)$/, "");
 export const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
 export function resKey(r) {

@@ -2,7 +2,6 @@ import { $, $$, snack, fail, segmented, setSeg } from "./core.js";
 import { settings, has, call, arr } from "./state.js";
 import { showView } from "./nav.js";
 
-// ================================================================== UPLOAD
 export let uploadDest = "tv";
 export let fileBytes = null;
 export const destHints = {
@@ -16,7 +15,6 @@ export function updateDest() {
   $("#direct-name-wrap").hidden = $("#direct-lib").value !== "Shows";
 }
 segmented($('[data-seg="dest"]'), (v) => { uploadDest = v; updateDest(); });
-/** Torrent upload needs qBittorrent, the scan card Jellyfin, the Show/Movie destinations their *arr. */
 export function uploadUseServices() {
   $("#upload-torrent").hidden = !has.qbit();
   $("#upload-jellyfin").hidden = !has.jellyfin();

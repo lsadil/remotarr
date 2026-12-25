@@ -4,13 +4,11 @@ import { openPage } from "./overlays.js";
 import { currentView, applyServices, showView } from "./nav.js";
 import { clearLibCache } from "./library.js";
 
-// ================================================================== SETTINGS
 export function openSettings() {
   const f = (k, label, type = "text", ph = "") =>
     `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
     <span class="switch"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></span></label>`;
-  /** A service section: on/off switch in its header; its fields fold away when it's off. */
   const svc = (k, name, use, fields) => `<label class="svc-head"><div class="grow"><div class="section-title">${name}</div><div class="body-s">${use}</div></div>
     <span class="switch"><input type="checkbox" data-k="${k}" data-svc ${settings[k] ? "checked" : ""}><span></span></span></label>
     <div class="svc-body" ${settings[k] ? "" : "hidden"}>${fields}</div>`;
@@ -79,7 +77,7 @@ export function openSettings() {
     const read = () => {
       $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
       saveSettings(); syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k];
-      applyServices(); showView(currentView); // tabs follow the services that are on
+      applyServices(); showView(currentView);
     };
     c.onchange = (e) => {
       if (e.target.matches("[data-svc]")) e.target.closest(".svc-head").nextElementSibling.hidden = !e.target.checked;

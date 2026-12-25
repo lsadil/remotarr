@@ -3,7 +3,6 @@ import { has, call } from "./state.js";
 import { currentView } from "./nav.js";
 import { renderDownloads } from "./downloads.js";
 
-// ================================================================== LIVE qBITTORRENT
 // One incremental feed (/sync/maindata) polled every second while something on
 // screen needs it: only changes come back, so it stays light.
 export const qb = { rid: 0, t: {}, server: {}, err: null };

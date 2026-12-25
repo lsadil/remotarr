@@ -1,7 +1,5 @@
-//! All network calls live here, in Rust: Sonarr/Radarr (generic API proxy),
-//! qBittorrent (generic API + add), Jellyfin (scan) and finding those servers on the
-//! local network. Doing HTTP from Rust avoids
-//! CORS and Android's cleartext-HTTP rules for the web view.
+//! All network I/O: Sonarr/Radarr and qBittorrent proxies, Jellyfin, LAN discovery.
+//! Doing HTTP here avoids CORS and Android's cleartext-HTTP rules for the web view.
 
 use anyhow::{anyhow, bail, Context, Result};
 use reqwest::{header, multipart, Client, Method, StatusCode};
@@ -32,9 +30,7 @@ fn base(url: &str) -> &str {
     url.trim_end_matches('/')
 }
 
-/// One client for Sonarr, Radarr and Jellyfin, so connections are pooled and
-/// reused instead of set up again for every request (they authenticate with an
-/// API key header, so no cookies to keep apart).
+/// Shared by Sonarr, Radarr and Jellyfin so connections are pooled (API-key auth, no cookies).
 fn client() -> Client {
     static CLIENT: OnceLock<Client> = OnceLock::new();
     CLIENT
@@ -47,8 +43,6 @@ fn client() -> Client {
         })
         .clone()
 }
-
-// ------------------------------------------------------------ Sonarr/Radarr
 
 /// Pull a readable message out of an *arr error body.
 fn arr_error(text: &str) -> String {
@@ -69,7 +63,6 @@ fn arr_error(text: &str) -> String {
     text.chars().take(200).collect()
 }
 
-/// Generic call to Sonarr or Radarr's v3 API.
 pub async fn arr(
     cfg: &Config,
     service: &str,
@@ -116,8 +109,6 @@ pub async fn arr(
     }
     serde_json::from_str(&text).map_err(|e| anyhow!("{name}: bad response ({e})"))
 }
-
-// ------------------------------------------------------------- qBittorrent
 
 /// One logged-in qBittorrent session, reused across calls (logging in on every
 /// poll was slow and risked a ban). Keyed by url|user|pass so a settings change
@@ -176,7 +167,7 @@ where
             .await
             .context("qBittorrent unreachable")?;
         if res.status() == StatusCode::FORBIDDEN && attempt == 0 {
-            continue; // session expired: log in again
+            continue;
         }
         if res.status() == StatusCode::NOT_FOUND {
             bail!("qBittorrent: not found (404)");
@@ -260,8 +251,6 @@ pub async fn qbit_add(
     Ok(())
 }
 
-// ---------------------------------------------------------------- Jellyfin
-
 async fn jellyfin(cfg: &Config, method: Method, path: &str) -> Result<reqwest::Response> {
     if cfg.jellyfin_url.is_empty() || cfg.jellyfin_key.is_empty() {
         bail!("Jellyfin is not set up in Settings");
@@ -281,7 +270,6 @@ async fn jellyfin(cfg: &Config, method: Method, path: &str) -> Result<reqwest::R
     Ok(res.error_for_status()?)
 }
 
-/// Ask Jellyfin to rescan all libraries.
 pub async fn jellyfin_scan(cfg: &Config) -> Result<()> {
     jellyfin(cfg, Method::POST, "/Library/Refresh").await?;
     Ok(())
@@ -296,9 +284,6 @@ pub async fn jellyfin_ping(cfg: &Config) -> Result<String> {
         .to_string())
 }
 
-// --------------------------------------------------------------- discovery
-
-/// A server found on the local network.
 #[derive(Debug, Serialize)]
 pub struct Found {
     /// "sonarr" | "radarr" | "qbit" | "jellyfin"
@@ -390,9 +375,8 @@ async fn identify(client: &Client, base: String) -> Option<Found> {
     Some(Found { service, url: base, name })
 }
 
-/// Find Sonarr, Radarr, qBittorrent and Jellyfin on the local network: try their
-/// default ports on every address of this device's /24, plus Jellyfin's broadcast
-/// discovery, then identify whatever answers. Takes a few seconds.
+/// Try the default ports on every address of this device's /24, plus Jellyfin's
+/// broadcast discovery, and identify whatever answers.
 pub async fn discover() -> Result<Vec<Found>> {
     let ips = local_ipv4s();
     if ips.is_empty() {

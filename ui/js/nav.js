@@ -7,11 +7,8 @@ import { tick } from "./live.js";
 import { redrawDownloads, exitSelect } from "./downloads.js";
 import { openSettings } from "./settings-page.js";
 
-// ------------------------------------------------------------------ navigation
 export const titles = { library: "Library", discover: "Discover", downloads: "Downloads", upload: "Upload" };
 export let currentView = "library";
-// ------------------------------------------------------------------ enabled services
-/** Library kinds whose service is on. */
 export const kinds = () => [has.sonarr() && "shows", has.radarr() && "movies"].filter(Boolean);
 export function visibleViews() {
   const v = [];
@@ -20,7 +17,7 @@ export function visibleViews() {
   if (has.qbit() || has.jellyfin()) v.push("upload");
   return v;
 }
-/** Show only what the enabled services can do: tabs, Shows/Movies switches, upload parts. */
+/** Hide what turned-off services power. */
 export function applyServices() {
   const views = visibleViews();
   $$("#navbar button").forEach((b) => (b.hidden = !views.includes(b.dataset.view)));
