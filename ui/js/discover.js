@@ -4,7 +4,6 @@ import { back, openSheet } from "./overlays.js";
 import { openSeries, openMovie } from "./library.js";
 import { trackerName, openReleases } from "./releases.js";
 
-// ================================================================== DISCOVER
 export let discKind = "shows";
 export let discTracker = null; // null = automatic
 export let discResults = [];

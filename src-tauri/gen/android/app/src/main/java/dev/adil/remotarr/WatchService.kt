@@ -24,14 +24,10 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Background watcher: every 30 s it asks qBittorrent which torrents finished and
- * Jellyfin which episodes/movies are new, and posts a notification for each.
- *
- * It is a foreground service so Android keeps the process alive (and doesn't freeze
- * it) while the app is closed. The web view and the Rust side don't run then, so it
- * does its own small HTTP calls. Settings come from the web UI through
- * [MainActivity]'s JS bridge ([configure]) and are kept in SharedPreferences, so the
- * service can restart on its own after a reboot or an app update ([BootReceiver]).
+ * Polls qBittorrent and Jellyfin every 30 s and notifies finished downloads and new
+ * episodes/movies. A foreground service, so Android doesn't freeze it while the app is
+ * closed; the web view and Rust don't run then, hence its own HTTP. Settings arrive via
+ * [configure] and live in SharedPreferences so it can restart alone ([BootReceiver]).
  */
 class WatchService : Service() {
   companion object {
@@ -84,7 +80,7 @@ class WatchService : Service() {
   @Volatile private var running = false
   private var worker: Thread? = null
 
-  /** qBittorrent session: settings key (url|user|pass) to SID cookie. */
+  /** qBittorrent session: settings key (url|user|pass) to session cookie. */
   @Volatile private var qbSession: Pair<String, String>? = null
   /** Settings key whose login failed: don't retry it (qBittorrent bans after repeated failures). */
   @Volatile private var qbRejected: String? = null
@@ -133,8 +129,6 @@ class WatchService : Service() {
       synchronized(lock) { if (running) lock.wait(INTERVAL_MS) }
     }
   }
-
-  // ------------------------------------------------------------------ qBittorrent
 
   private fun checkDownloads(p: SharedPreferences) {
     val base = p.str("qbitUrl").trimEnd('/')
@@ -186,8 +180,6 @@ class WatchService : Service() {
     qbSession = key to cookie
     return cookie
   }
-
-  // ------------------------------------------------------------------ Jellyfin
 
   private fun checkJellyfin(p: SharedPreferences) {
     val base = p.str("jellyfinUrl").trimEnd('/')
@@ -261,8 +253,6 @@ class WatchService : Service() {
     return "S%02dE%02d".format(e.optInt("ParentIndexNumber"), e.optInt("IndexNumber"))
   }
 
-  // ------------------------------------------------------------------ HTTP
-
   private class Resp(val code: Int, val body: String, val cookies: List<String>)
 
   private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
@@ -288,8 +278,6 @@ class WatchService : Service() {
       c.disconnect()
     }
   }
-
-  // ------------------------------------------------------------------ notifications
 
   private fun createChannels() {
     if (Build.VERSION.SDK_INT < 26) return

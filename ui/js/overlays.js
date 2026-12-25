@@ -1,6 +1,5 @@
 import { $, icon, hydrateIcons, esc, spinner } from "./core.js";
 
-// ------------------------------------------------------------------ overlays (pages, sheets, dialogs)
 export const stack = []; // {el, close, render?}
 export function pushOverlay(entry) { stack.push(entry); history.pushState({ depth: stack.length }, ""); document.body.classList.toggle("page-open", stack.some((s) => s.page)); }
 export const backWaiters = [];

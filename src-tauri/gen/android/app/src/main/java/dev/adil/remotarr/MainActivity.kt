@@ -57,7 +57,6 @@ class MainActivity : TauriActivity() {
 
   /** `window.RemotarrAndroid` in the web UI. Methods run on a background (binder) thread. */
   inner class Bridge {
-    /** Settings for the background watcher (JSON: qbit/jellyfin credentials + notify switches). */
     @JavascriptInterface
     fun configure(json: String) = WatchService.configure(applicationContext, json)
 

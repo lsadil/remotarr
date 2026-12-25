@@ -35,7 +35,6 @@ async fn qbit_add(
         .map_err(err)
 }
 
-/// Generic qBittorrent Web API call (live sync, pause/resume, delete…).
 #[tauri::command]
 async fn qbit(
     cfg: Config,
@@ -58,7 +57,6 @@ async fn jellyfin_ping(cfg: Config) -> Result<String, String> {
     api::jellyfin_ping(&cfg).await.map_err(err)
 }
 
-/// Scan the local network for Sonarr, Radarr, qBittorrent and Jellyfin.
 #[tauri::command]
 async fn discover() -> Result<Vec<api::Found>, String> {
     api::discover().await.map_err(err)
