@@ -1,10 +1,12 @@
-import { esc, size, isFuture } from "./core.js";
+import { esc, size, isFuture, epCode, fmtDate } from "./core.js";
 import { arr, categories } from "./state.js";
 import { openSeries, openMovie } from "./media-pages.js";
 import { openReleases } from "./releases.js";
 
 const missingOf = (i) => Math.max(0, (i.statistics?.episodeCount ?? 0) - (i.statistics?.episodeFileCount ?? 0));
 const released = (i) => !isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas);
+const epLine = (e) => `${epCode(e.seasonNumber, e.episodeNumber)} · ${esc(e.title || "TBA")}`;
+const RELEASES = [["inCinemas", "In cinemas"], ["digitalRelease", "Digital release"], ["physicalRelease", "Physical release"]];
 
 const CATEGORIES = [
   {
@@ -33,6 +35,21 @@ const CATEGORIES = [
       const page = openSeries(added.id, latest);
       if (!auto) setTimeout(() => openReleases("sonarr", { seriesId: added.id, seasonNumber: latest }, `${added.title} · Season ${latest}`, tracker, page), 400);
     },
+    calendar: {
+      query: { includeSeries: true },
+      entries: (e, q) => [{ date: e.airDateUtc, media: e.series || {}, title: e.series?.title, sub: epLine(e), hasFile: e.hasFile, dl: q["ep" + e.id], id: e.seriesId, season: e.seasonNumber }],
+    },
+    wanted: async () => {
+      const r = await arr("sonarr", "get", "/api/v3/wanted/missing", { query: { page: 1, pageSize: 100, includeSeries: true, monitored: true } });
+      const eps = (r.records || []).sort((a, b) => new Date(b.airDateUtc) - new Date(a.airDateUtc));
+      return { label: "Episodes", total: r.totalRecords ?? eps.length, items: eps.map((e) => ({ media: e.series || {}, title: e.series?.title,
+        sub: `${epLine(e)} · ${fmtDate(e.airDateUtc)}`, id: e.seriesId, season: e.seasonNumber, search: { name: "EpisodeSearch", episodeIds: [e.id] } })) };
+    },
+    searchAll: { name: "MissingEpisodeSearch", monitored: true },
+    queue: {
+      query: { includeSeries: true, includeEpisode: true },
+      row: (x) => ({ media: x.series || {}, what: x.episode ? epLine(x.episode) : "", id: x.seriesId, season: x.episode?.seasonNumber }),
+    },
   },
   {
     id: "movies", label: "Movies", noun: "movie", service: "radarr", icon: "movie",
@@ -50,6 +67,20 @@ const CATEGORIES = [
     afterAdd: (added, auto, tracker) => {
       const page = openMovie(added.id);
       if (!auto) setTimeout(() => openReleases("radarr", { movieId: added.id }, added.title, tracker, page), 400);
+    },
+    calendar: {
+      query: {},
+      entries: (m, q, from, to) => RELEASES.filter(([k]) => m[k] && m[k] >= from && m[k] <= to)
+        .map(([k, label]) => ({ date: m[k], media: m, title: m.title, sub: label, hasFile: m.hasFile, dl: q[m.id], id: m.id })),
+    },
+    wanted: async () => {
+      const list = (await arr("radarr", "get", "/api/v3/movie")).filter((m) => m.monitored && !m.hasFile && m.isAvailable).sort((a, b) => a.title.localeCompare(b.title));
+      return { label: "Movies", total: list.length, items: list.map((m) => ({ media: m, title: m.title, sub: `${m.year || ""}`, id: m.id, search: { name: "MoviesSearch", movieIds: [m.id] } })) };
+    },
+    searchAll: { name: "MissingMoviesSearch" },
+    queue: {
+      query: { includeMovie: true },
+      row: (x) => ({ media: x.movie || {}, what: String(x.movie?.year || ""), id: x.movieId }),
     },
   },
 ];
