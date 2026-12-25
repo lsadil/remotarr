@@ -1,36 +1,21 @@
+/* mdui stores its theme colors as RGB triplets; these names follow its live theme. */
 :root {
-  --primary: #D0BCFF; --on-primary: #381E72;
-  --primary-container: #4F378B; --on-primary-container: #EADDFF;
-  --secondary-container: #4A4458; --on-secondary-container: #E8DEF8;
-  --tertiary: #EFB8C8; --tertiary-container: #633B48; --on-tertiary-container: #FFD8E4;
-  --error: #F2B8B5; --error-container: #8C1D18; --on-error-container: #F9DEDC;
-  --surface: #141218; --surface-dim: #141218;
-  --surface-container-lowest: #0F0D13; --surface-container-low: #1D1B20;
-  --surface-container: #211F26; --surface-container-high: #2B2930; --surface-container-highest: #36343B;
-  --on-surface: #E6E0E9; --on-surface-variant: #CAC4D0;
-  --outline: #938F99; --outline-variant: #49454F;
-  --inverse-surface: #E6E0E9; --inverse-on-surface: #322F35; --inverse-primary: #6750A4;
-  --scrim: rgba(0,0,0,.5);
+  --primary: rgb(var(--mdui-color-primary)); --on-primary: rgb(var(--mdui-color-on-primary));
+  --primary-container: rgb(var(--mdui-color-primary-container)); --on-primary-container: rgb(var(--mdui-color-on-primary-container));
+  --secondary-container: rgb(var(--mdui-color-secondary-container)); --on-secondary-container: rgb(var(--mdui-color-on-secondary-container));
+  --tertiary: rgb(var(--mdui-color-tertiary)); --tertiary-container: rgb(var(--mdui-color-tertiary-container)); --on-tertiary-container: rgb(var(--mdui-color-on-tertiary-container));
+  --error: rgb(var(--mdui-color-error)); --error-container: rgb(var(--mdui-color-error-container)); --on-error-container: rgb(var(--mdui-color-on-error-container));
+  --surface: rgb(var(--mdui-color-surface)); --surface-dim: rgb(var(--mdui-color-surface-dim));
+  --surface-container-lowest: rgb(var(--mdui-color-surface-container-lowest)); --surface-container-low: rgb(var(--mdui-color-surface-container-low));
+  --surface-container: rgb(var(--mdui-color-surface-container)); --surface-container-high: rgb(var(--mdui-color-surface-container-high));
+  --surface-container-highest: rgb(var(--mdui-color-surface-container-highest));
+  --on-surface: rgb(var(--mdui-color-on-surface)); --on-surface-variant: rgb(var(--mdui-color-on-surface-variant));
+  --outline: rgb(var(--mdui-color-outline)); --outline-variant: rgb(var(--mdui-color-outline-variant));
+  --inverse-surface: rgb(var(--mdui-color-inverse-surface)); --inverse-on-surface: rgb(var(--mdui-color-inverse-on-surface));
+  --scrim: rgba(var(--mdui-color-scrim), .4);
   --ok: #8BD88F;
-  color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    --primary: #6750A4; --on-primary: #FFFFFF;
-    --primary-container: #EADDFF; --on-primary-container: #21005D;
-    --secondary-container: #E8DEF8; --on-secondary-container: #1D192B;
-    --tertiary: #7D5260; --tertiary-container: #FFD8E4; --on-tertiary-container: #31111D;
-    --error: #B3261E; --error-container: #F9DEDC; --on-error-container: #410E0B;
-    --surface: #FEF7FF; --surface-dim: #DED8E1;
-    --surface-container-lowest: #FFFFFF; --surface-container-low: #F7F2FA;
-    --surface-container: #F3EDF7; --surface-container-high: #ECE6F0; --surface-container-highest: #E6E0E9;
-    --on-surface: #1D1B20; --on-surface-variant: #49454F;
-    --outline: #79747E; --outline-variant: #CAC4D0;
-    --inverse-surface: #322F35; --inverse-on-surface: #F5EFF7; --inverse-primary: #D0BCFF;
-    --ok: #1B6E2A;
-    color-scheme: light;
-  }
-}
+@media (prefers-color-scheme: light) { :root { --ok: #1B6E2A; } }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
