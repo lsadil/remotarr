@@ -13,6 +13,8 @@ settings = { ...DEFAULTS, ...load(KEY, {}) };
 export const applyTheme = () => document.documentElement.classList.toggle("amoled", !!settings.amoled);
 applyTheme();
 document.documentElement.style.setProperty("--font-scale", window.RemotarrAndroid?.fontScale?.() || 1);
+const accent = window.RemotarrAndroid?.accentColor?.();
+if (accent) mdui.setColorScheme(accent);
 export const saveSettings = () => save(KEY, settings);
 export const has = {
   sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),

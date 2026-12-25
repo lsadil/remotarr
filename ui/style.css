@@ -197,7 +197,7 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 #search-field::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-color-scheme: dark) {
-  html.amoled {
+  html.amoled.mdui-theme-auto {
     --mdui-color-background: 0, 0, 0; --mdui-color-surface: 0, 0, 0; --mdui-color-surface-dim: 0, 0, 0;
     --mdui-color-surface-container-lowest: 0, 0, 0; --mdui-color-surface-container-low: 10, 10, 12;
     --mdui-color-surface-container: 16, 16, 19; --mdui-color-surface-container-high: 23, 23, 27;
