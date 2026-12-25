@@ -104,7 +104,7 @@ export async function openAddSheet(kind, item) {
             body.addOptions = { searchForMovie: auto, monitor: "movieOnly" };
             added = await arr("radarr", "post", "/api/v3/movie", { body });
           }
-          await back(); // close sheet
+          await back();
           snack(auto ? `${item.title} added. Downloading the best release.` : `${item.title} added. Pick a release.`);
           for (const k in cache) if (k.startsWith("lib")) delete cache[k];
           if (kind === "shows") {

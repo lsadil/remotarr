@@ -6,7 +6,7 @@ export const DEFAULTS = {
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
   notifyDownloads: true, notifyJellyfin: true,
-  // Each service can be turned off; existing setups (no key saved yet) keep everything on.
+  // true so setups saved before these switches existed keep every service on.
   sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 export let settings = { ...DEFAULTS };
@@ -26,8 +26,7 @@ export const cfg = () => ({
   jellyfinUrl: settings.jellyfinEnabled ? settings.jellyfinUrl : "", jellyfinKey: settings.jellyfinKey,
 });
 
-// Android only (MainActivity.Bridge): the background watcher that posts "download finished" /
-// "new on Jellyfin" notifications runs natively, so it gets its own copy of the settings it needs.
+// The Android notification watcher runs natively and keeps its own copy of these settings.
 export const androidApp = window.RemotarrAndroid || null;
 export function syncWatcher() {
   try {

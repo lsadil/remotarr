@@ -1,6 +1,6 @@
 import { $, icon, hydrateIcons, esc, spinner } from "./core.js";
 
-export const stack = []; // {el, close, render?}
+export const stack = [];
 export function pushOverlay(entry) { stack.push(entry); history.pushState({ depth: stack.length }, ""); document.body.classList.toggle("page-open", stack.some((s) => s.page)); }
 export const backWaiters = [];
 window.addEventListener("popstate", () => {
@@ -8,10 +8,9 @@ window.addEventListener("popstate", () => {
   document.body.classList.toggle("page-open", stack.some((s) => s.page));
   backWaiters.splice(0).forEach((r) => r());
 });
-/** Close the top overlay; resolves once it is closed. */
+/** Resolves once popstate has closed the top overlay. */
 export const back = () => new Promise((r) => { backWaiters.push(r); history.back(); });
 
-/** Full-screen page with its own app bar. render(el) fills `.content`, and can be re-run with page.refresh(). */
 export function openPage(title, render, actions = "") {
   const el = document.createElement("section");
   el.className = "page";
@@ -40,7 +39,6 @@ export function openSheet(html, bind) {
   return entry;
 }
 
-/** Confirm dialog. Resolves to {ok, checked} (checked = optional switch). */
 export function confirmDialog(title, body, okLabel = "OK", switchLabel = null, danger = false) {
   return new Promise((resolve) => {
     const scrim = document.createElement("div"); scrim.className = "scrim";

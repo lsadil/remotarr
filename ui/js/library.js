@@ -42,7 +42,7 @@ export async function loadLibrary() {
     libCache[kind] = fresh;
     if (!changed) return;
     saveLibCache();
-    if (kind !== libKind) return; // switched to the other kind meanwhile
+    if (kind !== libKind) return;
     libItems = fresh.items; queueMap = fresh.queue;
     renderLibrary();
   } catch (e) {
@@ -51,8 +51,6 @@ export async function loadLibrary() {
   }
 }
 
-// Last library per kind, kept in localStorage (only the fields the list shows) so
-// even a cold start shows it at once.
 export const LIB_KEY = "remotarr-library";
 export let libCache = {};
 try { libCache = JSON.parse(localStorage.getItem(LIB_KEY) || "{}"); } catch {}

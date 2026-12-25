@@ -16,7 +16,6 @@ export function openSettings() {
     `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
     <span class="switch"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></span></label>`;
-  /** Collapsible section; `extra` sits in the header (e.g. an on/off switch). */
   const fold = (id, title, sub, body, open, extra = "") => `<div class="fold ${open ? "open" : ""}" data-fold="${id}">
     <div class="fold-head"><div class="grow"><div class="title-s">${title}</div><div class="body-s ellipsis" data-sum>${sub}</div></div>
       ${extra}<span class="chev">${icon("expand")}</span></div>
@@ -94,7 +93,6 @@ export function openSettings() {
       });
       snack("Filled. Add the API keys, then Save.");
     };
-    // Found servers fill their service's URL, switch it on and open it for the API key (saved with Save).
     const useFound = (s) => {
       set(s.service + "Url", s.url);
       $(`[data-k="${s.service}Enabled"]`, c).checked = true;

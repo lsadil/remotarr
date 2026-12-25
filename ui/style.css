@@ -1,4 +1,3 @@
-/* Material 3 (Material You) tokens, baseline violet scheme. Dark + light. */
 :root {
   --primary: #D0BCFF; --on-primary: #381E72;
   --primary-container: #4F378B; --on-primary-container: #EADDFF;
@@ -44,7 +43,6 @@ svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; display: bloc
 button { font: inherit; color: inherit; cursor: pointer; }
 img { display: block; }
 
-/* type scale */
 .title-l { font-size: 22px; line-height: 28px; font-weight: 400; }
 .title-m { font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; }
 .title-s { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; }
@@ -52,7 +50,6 @@ img { display: block; }
 .label-l { font-size: 14px; font-weight: 500; letter-spacing: .1px; }
 .headline-s { font-size: 24px; line-height: 32px; }
 
-/* ---------------- top app bar */
 .appbar {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px;
   height: 64px; padding: 0 4px 0 16px; padding-top: env(safe-area-inset-top);
@@ -64,7 +61,6 @@ img { display: block; }
 
 .icon-btn[hidden] { display: none; }
 
-/* contextual app bar for multi-select (Downloads) */
 .selbar {
   position: fixed; left: 0; right: 0; z-index: 7; padding-left: 4px;
   background: var(--surface-container); color: var(--on-surface);
@@ -80,7 +76,6 @@ img { display: block; }
 .icon-btn:active { background: color-mix(in srgb, var(--on-surface) 12%, transparent); }
 .icon-btn.on { color: var(--primary); }
 
-/* ---------------- navigation bar */
 .navbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
   display: flex; height: 80px; padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box;
@@ -99,7 +94,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .view { display: none; }
 .view.active { display: block; }
 
-/* ---------------- buttons */
 .btn {
   height: 40px; padding: 0 24px; border-radius: 20px; border: 0; display: inline-flex;
   align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; letter-spacing: .1px;
@@ -116,7 +110,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .btn.block { width: 100%; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* ---------------- segmented buttons */
 .segmented { display: flex; margin: 8px 0 12px; }
 .segmented button {
   flex: 1; height: 40px; border: 1px solid var(--outline); background: none; margin-left: -1px;
@@ -130,7 +123,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .segmented button svg.i { width: 18px; height: 18px; display: none; }
 .segmented button.on svg.i { display: block; }
 
-/* ---------------- chips */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
@@ -149,7 +141,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .tag.warn { background: var(--error-container); color: var(--on-error-container); }
 .tag.accent { background: var(--primary-container); color: var(--on-primary-container); }
 
-/* ---------------- search bar */
 .searchbar {
   display: flex; align-items: center; height: 56px; border-radius: 28px; padding: 0 4px 0 16px; gap: 12px;
   background: var(--surface-container-high); color: var(--on-surface-variant); margin: 4px 0 8px;
@@ -159,7 +150,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 }
 .searchbar input::placeholder { color: var(--on-surface-variant); }
 
-/* ---------------- text fields (outlined) */
 .field { position: relative; margin: 8px 0 4px; display: block; }
 .field input, .field select, .field textarea {
   width: 100%; height: 56px; padding: 16px; border: 1px solid var(--outline); border-radius: 4px;
@@ -175,7 +165,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 }
 .field:focus-within > span { color: var(--primary); }
 .sheet .field > span, .dialog .field > span { --bg-field: var(--surface-container-low); }
-/* collapsible settings section */
 .fold { --bg-field: var(--surface-container-low); background: var(--surface-container-low); border-radius: 12px; margin-bottom: 8px; }
 .fold-head { display: flex; align-items: center; gap: 8px; padding: 10px 4px 10px 16px; min-height: 64px; cursor: pointer; }
 .fold-head .grow { flex: 1; min-width: 0; }
@@ -187,7 +176,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .fold .segmented { margin-top: 0; }
 .hint { font-size: 12px; color: var(--on-surface-variant); margin: 2px 16px 8px; }
 
-/* ---------------- lists & cards */
 .section-title { font-size: 14px; font-weight: 500; color: var(--primary); margin: 24px 0 8px; letter-spacing: .1px; }
 .card { background: var(--surface-container-low); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
 .card.filled { background: var(--surface-container-highest); }
@@ -222,7 +210,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .empty svg.i { width: 48px; height: 48px; margin: 0 auto 12px; opacity: .6; }
 .error-text { color: var(--error); }
 
-/* ---------------- switch */
 .switch { position: relative; width: 52px; height: 32px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch span {
@@ -238,11 +225,9 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .switch-row { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
 .switch-row .grow { flex: 1; }
 
-/* ---------------- radio */
 .radio-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
 .radio-row input { width: 20px; height: 20px; accent-color: var(--primary); margin: 0 2px; }
 
-/* ---------------- full-screen pages (detail screens) */
 .page {
   position: fixed; inset: 0; z-index: 10; background: var(--surface); overflow-y: auto;
   transform: translateX(100%); transition: transform .25s cubic-bezier(.2,0,0,1);
@@ -254,7 +239,6 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .hero .grow { flex: 1; min-width: 0; }
 .overview { color: var(--on-surface-variant); margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* season accordion */
 .season { background: var(--surface-container-low); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
 .season-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; min-height: 64px; }
 .season-head .grow { flex: 1; min-width: 0; }
@@ -267,14 +251,12 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .ep .grow { flex: 1; min-width: 0; }
 .ep .icon-btn { width: 40px; height: 40px; }
 
-/* release rows */
 .release { background: var(--surface-container-low); border-radius: 12px; padding: 12px 12px 12px 16px; margin-bottom: 8px; }
 .release .title-s { word-break: break-word; }
 .release .actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 .release.rejected { background: var(--surface-container-lowest); }
 .reasons { margin-top: 6px; font-size: 12px; color: var(--error); }
 
-/* ---------------- bottom sheet, dialog, snackbar */
 .scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; transition: opacity .2s; }
 .scrim.in { opacity: 1; }
 .sheet {
@@ -305,14 +287,12 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 .snackbar.error { background: var(--error-container); color: var(--on-error-container); }
 body.page-open .snackbar { bottom: calc(16px + env(safe-area-inset-bottom)); }
 
-/* file picker */
 .drop {
   border: 1px dashed var(--outline); border-radius: 12px; padding: 20px; text-align: center;
   color: var(--on-surface-variant); display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .drop svg.i { width: 32px; height: 32px; color: var(--primary); }
 .drop.has { border-style: solid; border-color: var(--primary); color: var(--on-surface); }
-/* download rows + multi-select */
 .dl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dl-sel {
   display: none; width: 24px; height: 24px; border-radius: 50%; flex: none; place-items: center;

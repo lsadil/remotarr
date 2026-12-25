@@ -16,7 +16,7 @@ export function episodesTag(r) {
 }
 
 export function openReleases(service, query, title, tracker = null, parentPage = null) {
-  // Active filters ("" = no filter). tracker matches by substring so a preferred tracker like "C411" matches "C411 (Prowlarr)".
+  // Tracker matches by substring so a preferred "C411" matches "C411 (Prowlarr)".
   const f = { tracker: tracker ?? settings.preferredTracker ?? "", type: "", res: "" };
   const test = {
     tracker: (r, v) => r.indexer.toLowerCase().includes(v.toLowerCase()),
@@ -25,10 +25,9 @@ export function openReleases(service, query, title, tracker = null, parentPage =
   };
   let hideRejected = false;
   let releases = null;
-  /** Releases passing every filter except `skip`, so a row's counts reflect the other rows' choices. */
+  // Every filter except `skip`, so a row's counts reflect the other rows' choices.
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
     Object.keys(test).every((k) => k === skip || !f[k] || test[k](r, f[k])));
-  /** One row of filter chips. Options with no release are hidden; a row with a single option is hidden. */
   function chipRow(key, allLabel, options, alwaysShow = false) {
     const base = matching(key);
     const isOn = (v) => (key === "tracker" ? !!f.tracker && test.tracker({ indexer: v }, f.tracker) : f[key] === v);
@@ -45,7 +44,6 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       try { releases = await arr(service, "get", "/api/v3/release", { query }); }
       catch (e) { c.innerHTML = empty("search", esc(String(e))); return; }
       releases.sort((a, b) => (a.rejected - b.rejected) || ((b.seeders ?? 0) - (a.seeders ?? 0)));
-      // If the preferred tracker returned nothing, fall back to all.
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
     }
     const indexers = [...new Set(releases.map((r) => r.indexer))].sort();

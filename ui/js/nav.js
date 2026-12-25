@@ -17,14 +17,13 @@ export function visibleViews() {
   if (has.qbit() || has.jellyfin()) v.push("upload");
   return v;
 }
-/** Hide what turned-off services power. */
 export function applyServices() {
   const views = visibleViews();
   $$("#navbar button").forEach((b) => (b.hidden = !views.includes(b.dataset.view)));
   const k = kinds();
   for (const el of [$('[data-seg="lib"]'), $('[data-seg="disc"]')]) {
     $$("button", el).forEach((b) => (b.hidden = !k.includes(b.dataset.v)));
-    el.hidden = k.length < 2; // a single kind needs no switch
+    el.hidden = k.length < 2;
   }
   if (k.length) { libraryUseKinds(k); discoverUseKinds(k); }
   uploadUseServices();

@@ -7,7 +7,6 @@ fn err(e: anyhow::Error) -> String {
     format!("{e:#}")
 }
 
-/// Generic Sonarr/Radarr API call: service = "sonarr" | "radarr".
 #[tauri::command]
 async fn arr(
     cfg: Config,

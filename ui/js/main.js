@@ -7,9 +7,9 @@ import { openSettings } from "./settings-page.js";
 hydrateIcons();
 updateDest();
 applyServices();
-// A tapped notification opens its tab (cold start: asked here; app already open: remotarrOpen).
+// Notification taps: takeLaunchView on cold start, remotarrOpen (from onNewIntent) when already open.
 window.remotarrOpen = (v) => { if (titles[v]) showView(v); };
 const launchView = androidApp?.takeLaunchView?.() || "";
-showView(titles[launchView] ? launchView : "library"); // falls back to the first tab that's on
+showView(titles[launchView] ? launchView : "library");
 if (!Object.values(has).some((h) => h())) openSettings();
 syncWatcher();

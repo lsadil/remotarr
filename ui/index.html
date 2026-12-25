@@ -15,7 +15,6 @@
     <button class="icon-btn" id="btn-settings" aria-label="Settings"></button>
   </header>
 
-  <!-- Downloads multi-select: contextual app bar shown over the normal one -->
   <header class="appbar selbar" id="selbar">
     <button class="icon-btn" id="sel-close" aria-label="Cancel selection"><svg class="i" data-icon="close"></svg></button>
     <div class="title-l" id="sel-count">0 selected</div>
@@ -26,7 +25,6 @@
   </header>
 
   <main>
-    <!-- LIBRARY -->
     <section class="view active" id="view-library">
       <div class="segmented" data-seg="lib">
         <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
@@ -39,7 +37,6 @@
       <div id="lib-list"></div>
     </section>
 
-    <!-- DISCOVER -->
     <section class="view" id="view-discover">
       <div class="segmented" data-seg="disc">
         <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
@@ -53,14 +50,12 @@
       <div id="disc-list"></div>
     </section>
 
-    <!-- DOWNLOADS -->
     <section class="view" id="view-downloads">
       <div class="title-m" id="dl-speed" style="margin:4px 4px 8px">↓ 0 B/s   ↑ 0 B/s</div>
       <div class="chips" id="dl-chips"></div>
       <div id="dl-view"></div>
     </section>
 
-    <!-- UPLOAD -->
     <section class="view" id="view-upload">
       <div id="upload-torrent">
       <div class="section-title">Add a torrent</div>

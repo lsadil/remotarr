@@ -1,9 +1,3 @@
-# Release flow: feature/* branches are merged into `release`, a vX.Y.Z tag is pushed
-# on `release`, this workflow builds the signed APK and publishes the GitHub release,
-# then merges the tagged commit into `main` and deletes the branches it contains
-# (only if the build succeeded).
-# Running it by hand rebuilds an existing tag's APK without merging.
-#
 # Repo secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_BASE64    base64 of remotarr.jks
 #   KEYSTORE_PASSWORD  store/key password
@@ -103,7 +97,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # main only receives releases, so this is normally a fast-forward.
           git merge --ff-only "$TAG" || git merge --no-ff "$TAG" -m "chore(release): merge $TAG into main"
           if ! git push origin HEAD:main; then
             echo "::error::Couldn't push main. If this release changes .github/workflows, set the RELEASE_TOKEN secret or run: git push origin $TAG^{commit}:main"

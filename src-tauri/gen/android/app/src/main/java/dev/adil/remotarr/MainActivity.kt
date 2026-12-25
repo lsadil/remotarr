@@ -15,7 +15,6 @@ import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
-  /** Tab asked for by a tapped notification, until the web UI takes it. */
   @Volatile private var launchView: String? = null
 
   private val askPermissions =
@@ -55,7 +54,7 @@ class MainActivity : TauriActivity() {
     webView?.evaluateJavascript("window.remotarrOpen && remotarrOpen(${JSONObject.quote(view)})", null)
   }
 
-  /** `window.RemotarrAndroid` in the web UI. Methods run on a background (binder) thread. */
+  /** `window.RemotarrAndroid`. Methods run on a binder thread, not the UI thread. */
   inner class Bridge {
     @JavascriptInterface
     fun configure(json: String) = WatchService.configure(applicationContext, json)
@@ -70,7 +69,6 @@ class MainActivity : TauriActivity() {
         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
-    /** The tab a tapped notification asked for ("" if none); returned once. */
     @JavascriptInterface
     fun takeLaunchView(): String = (launchView ?: "").also { launchView = null }
   }

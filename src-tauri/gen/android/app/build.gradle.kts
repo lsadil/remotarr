@@ -14,7 +14,7 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// Release signing key, kept out of git: see keystore.properties (password, keyAlias, storeFile).
+// keystore.properties (gitignored): password, keyAlias, storeFile.
 val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
@@ -36,8 +36,7 @@ android {
     }
     namespace = "dev.adil.remotarr"
     defaultConfig {
-        // WatchService talks plain HTTP to the LAN servers from Kotlin (the Rust side isn't
-        // subject to this flag, Kotlin's HttpURLConnection is).
+        // WatchService's HttpURLConnection is subject to this flag (Rust's HTTP isn't).
         manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "dev.adil.remotarr"
         minSdk = 24

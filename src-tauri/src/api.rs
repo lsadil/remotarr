@@ -1,5 +1,4 @@
-//! All network I/O: Sonarr/Radarr and qBittorrent proxies, Jellyfin, LAN discovery.
-//! Doing HTTP here avoids CORS and Android's cleartext-HTTP rules for the web view.
+//! All network I/O happens here, not in the web view: no CORS, no Android cleartext-HTTP block.
 
 use anyhow::{anyhow, bail, Context, Result};
 use reqwest::{header, multipart, Client, Method, StatusCode};
@@ -30,7 +29,7 @@ fn base(url: &str) -> &str {
     url.trim_end_matches('/')
 }
 
-/// Shared by Sonarr, Radarr and Jellyfin so connections are pooled (API-key auth, no cookies).
+/// Shared so connections are pooled.
 fn client() -> Client {
     static CLIENT: OnceLock<Client> = OnceLock::new();
     CLIENT
@@ -44,7 +43,6 @@ fn client() -> Client {
         .clone()
 }
 
-/// Pull a readable message out of an *arr error body.
 fn arr_error(text: &str) -> String {
     if let Ok(v) = serde_json::from_str::<Value>(text) {
         if let Some(m) = v.get("message").and_then(Value::as_str) {
@@ -110,9 +108,8 @@ pub async fn arr(
     serde_json::from_str(&text).map_err(|e| anyhow!("{name}: bad response ({e})"))
 }
 
-/// One logged-in qBittorrent session, reused across calls (logging in on every
-/// poll was slow and risked a ban). Keyed by url|user|pass so a settings change
-/// starts a new session.
+/// Reused session: logging in on every poll was slow and risks qBittorrent's ban.
+/// Keyed by url|user|pass so a settings change starts a new one.
 static QB: Mutex<Option<(String, Client)>> = Mutex::new(None);
 
 async fn qbit_login(cfg: &Config) -> Result<Client> {
@@ -154,7 +151,6 @@ async fn qbit_client(cfg: &Config, fresh: bool) -> Result<Client> {
     Ok(c)
 }
 
-/// Send a request with the shared session; log in again once if it expired.
 async fn qbit_send<F>(cfg: &Config, build: F) -> Result<reqwest::Response>
 where
     F: Fn(&Client) -> Result<reqwest::RequestBuilder>,
@@ -177,8 +173,6 @@ where
     unreachable!()
 }
 
-/// Generic qBittorrent Web API call. GET sends `params` as query, POST as form.
-/// Returns JSON when the body is JSON, otherwise the text.
 pub async fn qbit(
     cfg: &Config,
     method: &str,
@@ -198,9 +192,7 @@ pub async fn qbit(
     Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }
 
-/// Add a .torrent file or magnet link.
-/// `category` ("tv"/"movies") lets Sonarr/Radarr import it;
-/// `savepath` instead drops it straight into a library folder.
+/// `category` ("tv"/"movies") lets Sonarr/Radarr import it; `savepath` bypasses them.
 pub async fn qbit_add(
     cfg: &Config,
     torrent: Option<Vec<u8>>,
@@ -275,7 +267,6 @@ pub async fn jellyfin_scan(cfg: &Config) -> Result<()> {
     Ok(())
 }
 
-/// Returns the server name, to test the connection.
 pub async fn jellyfin_ping(cfg: &Config) -> Result<String> {
     let v: Value = jellyfin(cfg, Method::GET, "/System/Info").await?.json().await?;
     Ok(v.get("ServerName")
@@ -289,15 +280,13 @@ pub struct Found {
     /// "sonarr" | "radarr" | "qbit" | "jellyfin"
     pub service: &'static str,
     pub url: String,
-    /// What to show, e.g. "Jellyfin 10.10.3 · DESKTOP".
     pub name: String,
 }
 
 /// The services' default ports (8090: a common qBittorrent alternative).
 const SCAN_PORTS: [u16; 5] = [8989, 7878, 8080, 8090, 8096];
 
-/// This device's private IPv4 addresses (home LAN), found by asking the OS which
-/// local address it would use to reach a few destinations. No packet is sent.
+/// Connecting a UDP socket picks the local address without sending anything.
 fn local_ipv4s() -> Vec<Ipv4Addr> {
     let mut out = Vec::new();
     for dest in ["1.1.1.1:53", "192.168.1.1:9", "10.0.0.1:9", "172.16.0.1:9"] {
@@ -344,7 +333,6 @@ async fn jellyfin_broadcast() -> Vec<String> {
     urls
 }
 
-/// Tell which service answers at `base` from its web page title.
 async fn identify(client: &Client, base: String) -> Option<Found> {
     let page = client.get(format!("{base}/")).send().await.ok()?.text().await.ok()?;
     let title = page
@@ -375,8 +363,6 @@ async fn identify(client: &Client, base: String) -> Option<Found> {
     Some(Found { service, url: base, name })
 }
 
-/// Try the default ports on every address of this device's /24, plus Jellyfin's
-/// broadcast discovery, and identify whatever answers.
 pub async fn discover() -> Result<Vec<Found>> {
     let ips = local_ipv4s();
     if ips.is_empty() {

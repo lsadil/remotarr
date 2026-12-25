@@ -39,7 +39,6 @@ export function renderDownloads() {
           <div class="progress"><span data-p></span></div>
         </div>
       </button>`).join("")}</div>` : empty("download", "Nothing here");
-    // Torrents that left the list (deleted, or hidden by the filter) leave the selection.
     const shown = new Set(list.map((t) => t.hash));
     for (const h of sel) if (!shown.has(h)) sel.delete(h);
     if (selecting && !sel.size && stack[stack.length - 1] === selEntry) exitSelect();
@@ -50,7 +49,7 @@ export function renderDownloads() {
     $("[data-l]", row).textContent = dlLine(t);
     $("[data-p]", row).style.width = `${Math.round(t.progress * 100)}%`;
   }
-  if (selecting) paintSelBar(); // pause/resume buttons follow the torrents' live state
+  if (selecting) paintSelBar();
 }
 
 $("#dl-chips").addEventListener("click", (e) => {
@@ -58,7 +57,6 @@ $("#dl-chips").addEventListener("click", (e) => {
   dlFilter = c.dataset.f; dlKey = ""; renderDownloads();
 });
 
-// Long-press a row (or the app bar's select button) to start; tap rows to add/remove.
 // Selection mode sits on the overlay stack, so the back gesture leaves it.
 export const sel = new Set();
 export let selecting = false, selEntry = null;
@@ -71,7 +69,6 @@ export function enterSelect(hash) {
   pushOverlay(selEntry = entry);
   paintSel();
 }
-/** Leave selection mode (no-op when not in it). */
 export function exitSelect() {
   if (!selecting) return;
   selecting = false;
@@ -100,7 +97,7 @@ $("#btn-select").onclick = () => enterSelect(null);
 $("#sel-close").onclick = exitSelect;
 $("#sel-all").onclick = () => {
   const rows = $$("#dl-view .dl[data-h]").map((r) => r.dataset.h);
-  if (rows.every((h) => sel.has(h))) return exitSelect(); // all already selected: tap again to clear
+  if (rows.every((h) => sel.has(h))) return exitSelect();
   rows.forEach((h) => sel.add(h)); paintSel();
 };
 export async function selAction(run, done) {
@@ -118,7 +115,6 @@ $("#sel-delete").onclick = async () => {
   if (r.ok) selAction((h) => qbAction("delete", null, h, [["deleteFiles", String(r.checked)]]), `Deleted ${names.length}`);
 };
 
-// Long press: 450 ms without moving. The click that follows the release is swallowed.
 export let pressTimer = null, pressXY = null, swallowClick = false;
 export const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
 $("#dl-view").addEventListener("pointerdown", (e) => {

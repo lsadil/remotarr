@@ -1,4 +1,3 @@
-// Patch notes for a release tag, from the Conventional Commits since the previous tag.
 // Usage: node .github/scripts/release-notes.mjs v0.3.0 > notes.md
 import { execFileSync } from "node:child_process";
 
@@ -7,7 +6,7 @@ const tag = process.argv[2];
 if (!tag) throw new Error("usage: release-notes.mjs <tag>");
 
 let prev = "";
-try { prev = git("describe", "--tags", "--abbrev=0", "--match", "v*", `${tag}^`); } catch { /* first release */ }
+try { prev = git("describe", "--tags", "--abbrev=0", "--match", "v*", `${tag}^`); } catch {}
 
 const SECTIONS = [
   ["breaking", "Breaking changes"],
@@ -27,7 +26,7 @@ const groups = Object.fromEntries(SECTIONS.map(([k]) => [k, []]));
 for (const entry of log.split("\x1e").map((e) => e.trim()).filter(Boolean)) {
   const [hash, subject, body = ""] = entry.split("\x1f");
   const m = /^(\w+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/.exec(subject);
-  if (m && m[1] === "chore" && m[2] === "release") continue; // version bumps
+  if (m && m[1] === "chore" && m[2] === "release") continue;
   const line = m ? `- ${m[2] ? `**${m[2]}:** ` : ""}${m[4]} (${hash})` : `- ${subject} (${hash})`;
   const breaking = m && (m[3] || /^BREAKING[ -]CHANGE:/m.test(body));
   const type = m ? m[1].toLowerCase() : "other";

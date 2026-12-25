@@ -24,10 +24,8 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Polls qBittorrent and Jellyfin every 30 s and notifies finished downloads and new
- * episodes/movies. A foreground service, so Android doesn't freeze it while the app is
- * closed; the web view and Rust don't run then, hence its own HTTP. Settings arrive via
- * [configure] and live in SharedPreferences so it can restart alone ([BootReceiver]).
+ * Foreground service: once the app is in the background Android freezes the web view and
+ * Rust, so the watcher does its own HTTP and keeps its settings in SharedPreferences.
  */
 class WatchService : Service() {
   companion object {
@@ -38,7 +36,6 @@ class WatchService : Service() {
     private const val CH_WATCH = "watcher"
     private const val CH_DL = "downloads"
     private const val CH_LIB = "library"
-    /** Intent extra telling the web UI which tab to open when a notification is tapped. */
     const val EXTRA_VIEW = "view"
 
     private fun prefs(ctx: Context): SharedPreferences =
@@ -50,7 +47,6 @@ class WatchService : Service() {
     private fun SharedPreferences.watchJellyfin() =
       getBoolean("notifyJellyfin", false) && str("jellyfinUrl").isNotEmpty() && str("jellyfinKey").isNotEmpty()
 
-    /** Save the settings sent by the web UI, then start or stop the service to match. */
     fun configure(ctx: Context, json: String) {
       val o = JSONObject(json)
       prefs(ctx).edit().apply {
@@ -63,7 +59,6 @@ class WatchService : Service() {
       sync(ctx)
     }
 
-    /** Run the service if any notification is turned on (and its server is set up). */
     fun sync(ctx: Context) {
       val p = prefs(ctx)
       val intent = Intent(ctx, WatchService::class.java)
@@ -80,11 +75,9 @@ class WatchService : Service() {
   @Volatile private var running = false
   private var worker: Thread? = null
 
-  /** qBittorrent session: settings key (url|user|pass) to session cookie. */
   @Volatile private var qbSession: Pair<String, String>? = null
-  /** Settings key whose login failed: don't retry it (qBittorrent bans after repeated failures). */
+  /** Don't retry a rejected login: qBittorrent bans after repeated failures. */
   @Volatile private var qbRejected: String? = null
-  /** Jellyfin settings key (url|apiKey) to the user id used for item queries. */
   @Volatile private var jfUser: Pair<String, String>? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -106,7 +99,7 @@ class WatchService : Service() {
       running = true
       worker = Thread(::loop, "remotarr-watch").apply { isDaemon = true; start() }
     } else {
-      synchronized(lock) { lock.notifyAll() } // check right away with the new settings
+      synchronized(lock) { lock.notifyAll() }
     }
     return START_STICKY
   }
@@ -141,9 +134,8 @@ class WatchService : Service() {
     if (r.code == 403) r = list(qbLogin(p, base, key)) // session expired
     check(r.code == 200) { "HTTP ${r.code}" }
 
-    // Remember which torrents were incomplete at the last check (persisted, so a
-    // torrent that finished while the service was dead is still reported).
-    // The first check for a server only records that state.
+    // Persisted, so a torrent that finished while the service was dead is still reported.
+    // The first check for a server only records the state.
     val pending = p.getStringSet("qbPending", null)
     val first = pending == null || p.getString("qbSeedFor", null) != base
     val torrents = JSONArray(r.body)
@@ -163,7 +155,6 @@ class WatchService : Service() {
     }
   }
 
-  /** Log in; returns the session cookie ("name=value") to send back. */
   private fun qbLogin(p: SharedPreferences, base: String, key: String): String {
     val form = "username=${enc(p.str("qbitUser"))}&password=${enc(p.str("qbitPass"))}"
     val r = http("$base/api/v2/auth/login", "POST", mapOf("Referer" to base), form)
@@ -194,8 +185,7 @@ class WatchService : Service() {
     check(r.code == 200) { "HTTP ${r.code}" }
     val items = JSONObject(r.body).getJSONArray("Items")
 
-    // New = an id missing from the last check's 40 most recent items. The first check
-    // for a server only records them.
+    // The first check for a server only records the ids.
     val seen = p.getStringSet("jfSeen", null)
     val first = seen == null || p.getString("jfSeedFor", null) != key
     val ids = HashSet<String>()
@@ -327,7 +317,6 @@ class WatchService : Service() {
   }
 }
 
-/** Restart the watcher after a reboot or an app update (both kill it). */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(ctx: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {

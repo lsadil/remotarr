@@ -1,5 +1,4 @@
-# Builds main (unsigned, nothing published) so its caches are there for release runs.
-# The release workflow starts it after merging: its GITHUB_TOKEN push to main can't.
+# Started by the release workflow after merging: its GITHUB_TOKEN push to main triggers nothing.
 name: Warm build cache
 
 on:
