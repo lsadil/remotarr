@@ -11,6 +11,10 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# window.RemotarrAndroid (MainActivity.Bridge): R8 would otherwise strip or rename its methods.
+-keepclassmembers class dev.adil.remotarr.MainActivity$Bridge {
+   @android.webkit.JavascriptInterface <methods>;
+}
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
