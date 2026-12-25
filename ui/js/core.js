@@ -65,6 +65,7 @@ export const backdrop = (item) => {
   const src = art(item, "fanart").replace(TMDB, "/t/p/w1280/").replace(/["'()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
   return src ? `<div class="backdrop" style="background-image:url('${src}')"></div>` : "";
 };
+export const CUSTOM_COLORS = [{ name: "ok", value: "#4CAF50" }];
 export async function tintFrom(el, src) {
   if (!src || el._tint === src) return;
   el._tint = src;
@@ -73,7 +74,7 @@ export async function tintFrom(el, src) {
   try {
     await img.decode();
     const hex = await mdui.getColorFromImage(img);
-    if (el.isConnected) mdui.setColorScheme(hex, { target: el });
+    if (el.isConnected) mdui.setColorScheme(hex, { target: el, customColors: CUSTOM_COLORS });
   } catch {}
 }
 const TMDB = /\/t\/p\/[^/]+\//;
@@ -170,9 +171,9 @@ function onSwipe(area, cb) {
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 export function animateIn(el, dir = 0) {
   el.getAnimations().forEach((a) => a.cancel());
-  if (reducedMotion.matches) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
+  if (reducedMotion.matches) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
   const from = dir ? { opacity: 0, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
-  return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 220 : 180, easing: "cubic-bezier(.2, 0, 0, 1)" });
+  return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 250 : 200, easing: "cubic-bezier(.2, 0, 0, 1)" });
 }
 export function pane(container, key) {
   let p = [...container.children].find((c) => c.dataset.pane === key);

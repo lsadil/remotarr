@@ -1,4 +1,4 @@
-import { invoke, load, save } from "./core.js";
+import { invoke, load, save, CUSTOM_COLORS } from "./core.js";
 
 const KEY = "remotarr-settings";
 const DEFAULTS = {
@@ -14,7 +14,7 @@ export const applyTheme = () => document.documentElement.classList.toggle("amole
 applyTheme();
 document.documentElement.style.setProperty("--font-scale", window.RemotarrAndroid?.fontScale?.() || 1);
 const accent = window.RemotarrAndroid?.accentColor?.();
-if (accent) mdui.setColorScheme(accent);
+mdui.setColorScheme(accent || "#6750A4", { customColors: CUSTOM_COLORS });
 export const saveSettings = () => save(KEY, settings);
 export const has = {
   sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),
