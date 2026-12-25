@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, animateIn, tabSwitcher, paint, loading, pane } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, pager, paint, loading } from "./core.js";
 import { arr, kinds } from "./state.js";
 import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
@@ -19,9 +19,10 @@ function loadActivity(force = false) {
   const tabs = $("#act-tabs");
   $$("mdui-tab", tabs).forEach((t) => (t.hidden = !SECTIONS[t.value]));
   run("health", $("#act-health"), loadHealth, force);
-  run(section, pane($("#act-list"), section), SECTIONS[section], force);
+  for (const k in SECTIONS) run(k, actTabs.page(k), SECTIONS[k], force);
 }
-tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; const p = pane($("#act-list"), v); animateIn(p, dir); run(v, p, SECTIONS[v]); });
+const actTabs = pager($("#act-tabs"), $("#act-list"), (v) => { section = v; });
+actTabs.set(section);
 registerView("activity", { title: "Activity", show: () => loadActivity(), refresh: () => loadActivity(true) });
 
 const dayLabel = (d) => {

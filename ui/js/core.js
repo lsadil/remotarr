@@ -115,14 +115,15 @@ export function pullToRefresh(target, scrollTop, refresh) {
   const ind = document.createElement("div");
   ind.className = "ptr"; ind.innerHTML = icon("refresh");
   target.appendChild(ind);
-  let startY = null, pull = 0, busy = false;
+  let startY = null, startX = 0, pull = 0, busy = false;
   const show = (d) => { ind.style.opacity = Math.min(d / 80, 1); ind.style.transform = `translate(-50%, ${Math.min(d, 160) / 2}px) rotate(${d * 2}deg)`; };
   const reset = () => { ind.style.opacity = 0; ind.style.transform = "translate(-50%, 0)"; };
-  target.addEventListener("touchstart", (e) => { startY = !busy && scrollTop() <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; pull = 0; }, { passive: true });
+  target.addEventListener("touchstart", (e) => { startY = !busy && scrollTop() <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; startX = e.touches[0].clientX; pull = 0; }, { passive: true });
   target.addEventListener("touchmove", (e) => {
     if (startY == null) return;
-    if (scrollTop() > 0) { startY = null; return reset(); }
-    pull = Math.max(0, e.touches[0].clientY - startY); show(pull);
+    pull = Math.max(0, e.touches[0].clientY - startY);
+    if (scrollTop() > 0 || Math.abs(e.touches[0].clientX - startX) > pull) { startY = null; return reset(); }
+    show(pull);
   }, { passive: true });
   target.addEventListener("touchend", async () => {
     if (startY == null) return;
@@ -155,36 +156,12 @@ export function renderTabs(el, items, value) {
   el.value = value;
   el.hidden = items.length < 2;
 }
-function onSwipe(area, cb) {
-  let x0 = null, y0 = 0, t0 = 0;
-  area.addEventListener("touchstart", (e) => {
-    x0 = e.touches.length === 1 && !e.target.closest(".chips, mdui-tabs, .sheet, .page") ? e.touches[0].clientX : null;
-    y0 = e.touches[0].clientY; t0 = Date.now();
-  }, { passive: true });
-  area.addEventListener("touchcancel", () => { x0 = null; }, { passive: true });
-  area.addEventListener("touchend", (e) => {
-    if (x0 == null) return;
-    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 700) cb(dx < 0 ? 1 : -1);
-  }, { passive: true });
-}
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 export function animateIn(el, dir = 0) {
   el.getAnimations().forEach((a) => a.cancel());
   if (reducedMotion.matches) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
   const from = dir ? { opacity: 0.35, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
   return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 250 : 200, easing: "cubic-bezier(.2, 0, 0, 1)" });
-}
-export function pane(container, key) {
-  let p = [...container.children].find((c) => c.dataset.pane === key);
-  if (!p) {
-    p = document.createElement("div");
-    p.dataset.pane = key;
-    container.append(p);
-  }
-  for (const c of container.children) c.hidden = c !== p;
-  return p;
 }
 export function paint(el, html) {
   if (el._html === html) return;
@@ -196,16 +173,47 @@ export function loading(el, key) {
   el._key = key;
   paint(el, spinner());
 }
-export function tabSwitcher(tabs, area, onChange) {
+export function pager(tabs, list, onChange) {
+  list.classList.add("pager");
   let current = tabs.value;
   const values = () => $$("mdui-tab", tabs).filter((t) => !t.hidden).map((t) => t.value);
-  const go = (v) => {
-    if (!v || v === current) return;
-    const vals = values(), dir = Math.sign(vals.indexOf(v) - vals.indexOf(current));
-    current = v; tabs.value = v;
-    onChange(v, dir);
+  const page = (key) => {
+    let p = [...list.children].find((c) => c.dataset.pane === key);
+    if (!p) {
+      p = document.createElement("div");
+      p.dataset.pane = key;
+      list.append(p);
+    }
+    return p;
   };
-  tabs.addEventListener("change", () => go(tabs.value));
-  onSwipe(area, (d) => { const vals = values(); go(vals[vals.indexOf(current) + d]); });
-  return { set: (v) => { current = v; tabs.value = v; } };
+  const scrollTo = (v, behavior) => list.scrollTo({ left: values().indexOf(v) * list.clientWidth, behavior });
+  const select = (v) => {
+    if (!v || v === current) return;
+    current = v;
+    tabs.value = v;
+    onChange(v);
+  };
+  const under = () => values()[Math.round(list.scrollLeft / list.clientWidth)];
+  let tapped = false;
+  list.addEventListener("scroll", () => { if (!tapped && under() && tabs.value !== under()) tabs.value = under(); }, { passive: true });
+  list.addEventListener("scrollend", () => { tapped = false; select(under()); });
+  new ResizeObserver(() => scrollTo(current, "instant")).observe(list);
+  tabs.addEventListener("change", () => {
+    const v = tabs.value;
+    if (v === under()) return select(v);
+    tapped = true;
+    select(v);
+    scrollTo(v, "smooth");
+  });
+  return {
+    page,
+    set(v) {
+      const vals = values();
+      vals.forEach((k) => list.append(page(k)));
+      for (const c of list.children) c.hidden = !vals.includes(c.dataset.pane);
+      current = v;
+      tabs.value = v;
+      scrollTo(v, "instant");
+    },
+  };
 }

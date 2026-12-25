@@ -1,5 +1,5 @@
-import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, animateIn, tabSwitcher, pane } from "./core.js";
-import { settings, arr, cache, cached } from "./state.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, pager } from "./core.js";
+import { settings, arr, cache, cached, kinds } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
 import { onSearch, openSearch } from "./search.js";
@@ -29,24 +29,24 @@ function setDiscKind(v) {
   discKind = v;
   discoverPrompt();
 }
-function discoverPrompt() {
-  const list = pane($("#disc-list"), discKind);
-  if (results[discKind] || list.childElementCount) return;
-  list.innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(discKind).noun} to add</div>
+function discoverPrompt(kind = discKind) {
+  const list = discTabs.page(kind);
+  if (results[kind] || list.childElementCount) return;
+  list.innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(kind).noun} to add</div>
     <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
 }
-const discTabs = tabSwitcher($("#disc-tabs"), $("#view-discover"), (v, dir) => { setDiscKind(v); animateIn(pane($("#disc-list"), v), dir); loadTrackerChips(); });
+const discTabs = pager($("#disc-tabs"), $("#disc-list"), (v) => { setDiscKind(v); loadTrackerChips(); });
 function discoverUseKinds(k) {
   if (!k.includes(discKind)) setDiscKind(k[0] ?? null);
   renderTabs($("#disc-tabs"), k.map((id) => [id, category(id).label]), discKind);
   discTabs.set(discKind);
 }
-registerView("discover", { title: "Discover", show: () => { loadTrackerChips(); discoverPrompt(); }, services: discoverUseKinds, search: true });
+registerView("discover", { title: "Discover", show: () => { loadTrackerChips(); kinds().forEach((k) => discoverPrompt(k)); }, services: discoverUseKinds, search: true });
 onSearch("discover", { placeholder: () => `Search a new ${category(discKind).noun}`, submit: (term) => searchDiscover(term) });
 
 async function searchDiscover(term) {
   if (!term) return;
-  const list = pane($("#disc-list"), discKind);
+  const list = discTabs.page(discKind);
   list.innerHTML = spinner();
   try {
     const cat = category(discKind);
@@ -67,9 +67,9 @@ async function searchDiscover(term) {
 $("#disc-list").addEventListener("click", (e) => {
   if (e.target.closest("[data-a=open-search]")) return openSearch();
   const r = e.target.closest(".row[data-i]"); if (!r) return;
-  const item = results[discKind][+r.dataset.i];
-  if (item.id > 0) return category(discKind).open(item.id);
-  openAddSheet(discKind, item);
+  const kind = r.closest("[data-pane]").dataset.pane, item = results[kind][+r.dataset.i];
+  if (item.id > 0) return category(kind).open(item.id);
+  openAddSheet(kind, item);
 });
 
 async function openAddSheet(kind, item) {

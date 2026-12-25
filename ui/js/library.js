@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, animateIn, tabSwitcher, paint, pane } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, paint, pager } from "./core.js";
 import { settings, arr, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
@@ -7,18 +7,17 @@ import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 import { category } from "./categories.js";
 let libKind = null;
-let libItems = [];
 let queueMap = {};
 const fetchedAt = {};
-const libPane = () => pane($("#lib-list"), libKind);
+const loadAll = () => kinds().forEach((k) => loadLibrary(k));
 
-async function loadLibrary() {
+async function loadLibrary(kind = libKind) {
   if (!kinds().length) {
-    paint(pane($("#lib-list"), "none"), empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`));
+    $("#lib-list").innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
     return;
   }
-  const kind = libKind, cat = category(kind), shown = libCache[kind], list = libPane();
-  if (shown) { libItems = shown.items; queueMap = shown.queue; renderLibrary(); }
+  const cat = category(kind), shown = libCache[kind], list = libTabs.page(kind);
+  if (shown) renderLibrary(kind);
   else paint(list, spinner());
   if (shown && Date.now() - (fetchedAt[kind] || 0) < 30000) return;
   fetchedAt[kind] = Date.now();
@@ -32,13 +31,11 @@ async function loadLibrary() {
     libCache[kind] = fresh;
     if (!changed) return;
     saveLibCache();
-    if (kind !== libKind) return;
-    libItems = fresh.items; queueMap = fresh.queue;
-    renderLibrary();
+    renderLibrary(kind);
   } catch (e) {
     fetchedAt[kind] = 0;
     if (shown) return fail(e);
-    showError(list, "settings", e, loadLibrary);
+    showError(list, "settings", e, () => loadLibrary(kind));
   }
 }
 
@@ -65,12 +62,12 @@ const BASE_FILTERS = [
   ["downloading", "Downloading", (i) => !!queueMap[i.id]],
   ["monitored", "Monitored", (i) => i.monitored],
 ];
-const kindFiltersDefs = () => [...category(libKind).filters, ...BASE_FILTERS];
+const kindFiltersDefs = (kind = libKind) => [...category(kind).filters, ...BASE_FILTERS];
 const DISPLAYS = [["compact", "Compact grid"], ["comfortable", "Comfortable grid"], ["list", "List"]];
 const libView = viewState("remotarr-lib-view", { sort: "az", asc: true, display: "list", badges: true, filters: { shows: {}, movies: {} } });
-const kindFilters = () => (libView.filters[libKind] ||= {});
-const kindSorts = () => ({ ...BASE_SORTS, ...category(libKind).sorts });
-const libFiltered = () => isFiltered(libView.filters[libKind]);
+const kindFilters = (kind = libKind) => (libView.filters[kind] ||= {});
+const kindSorts = (kind = libKind) => ({ ...BASE_SORTS, ...category(kind).sorts });
+const libFiltered = (kind = libKind) => isFiltered(libView.filters[kind]);
 
 function openLibrarySheet() {
   openFilterSheet([
@@ -85,11 +82,11 @@ function openLibrarySheet() {
         if (t.closest("[data-check]")) libView.badges = !libView.badges;
       },
     },
-  ], () => { libView.save(); renderLibrary(); });
+  ], () => { libView.save(); kinds().forEach((k) => renderLibrary(k)); });
 }
 
-function libRow(i) {
-  const cat = category(libKind), dl = queueMap[i.id], pct = cat.progress(i), line = cat.line(i);
+function libRow(i, cat) {
+  const dl = queueMap[i.id], pct = cat.progress(i), line = cat.line(i);
   let tags = cat.tags(i);
   if (dl) tags += `<span class="tag accent">${icon("download")} <span data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span></span>`;
   if (!i.monitored) tags += `<span class="tag">Unmonitored</span>`;
@@ -102,36 +99,37 @@ function libRow(i) {
   </div>`;
 }
 
-function libTile(i) {
-  const dl = queueMap[i.id], missing = category(libKind).missing?.(i) ?? 0;
+function libTile(i, cat) {
+  const dl = queueMap[i.id], missing = cat.missing?.(i) ?? 0;
   const badges = !libView.badges ? "" : (missing ? `<span class="badge">${missing}</span>` : "")
     + (dl ? `<span class="badge alt" data-hash="${dl.hash}" data-short>${Math.round(livePct(dl) * 100)}%</span>` : "");
   return `<div class="tile ${libView.display}" data-id="${i.id}">${posterImg(i, "cover-img")}
     ${badges ? `<div class="badges">${badges}</div>` : ""}<div class="t-title"><span>${esc(i.title)}</span></div></div>`;
 }
 
-function renderLibrary() {
-  const f = searchText("library");
-  const passes = triFilter(kindFiltersDefs(), kindFilters());
-  const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(), libView, "az"));
-  if (currentView === "library") $("#btn-filter").classList.toggle("on", libFiltered());
-  const list = libPane();
-  if (!items.length) { paint(list, empty(category(libKind).icon, f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover.")); return; }
+function renderLibrary(kind = libKind) {
+  const data = libCache[kind]; if (!data) return;
+  queueMap = data.queue;
+  const f = searchText("library"), cat = category(kind), list = libTabs.page(kind);
+  const passes = triFilter(kindFiltersDefs(kind), kindFilters(kind));
+  const items = data.items.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(kind), libView, "az"));
+  if (currentView === "library" && kind === libKind) $("#btn-filter").classList.toggle("on", libFiltered());
+  if (!items.length) { paint(list, empty(cat.icon, f || libFiltered(kind) ? "No match" : "Nothing here yet. Add something in Discover.")); return; }
   paint(list, libView.display === "list"
-    ? `<div class="list">${items.map(libRow).join("")}</div>`
-    : `<div class="lib-grid">${items.map(libTile).join("")}</div>`);
+    ? `<div class="list">${items.map((i) => libRow(i, cat)).join("")}</div>`
+    : `<div class="lib-grid">${items.map((i) => libTile(i, cat)).join("")}</div>`);
   $$(".tag svg", list).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
-const libTabs = tabSwitcher($("#lib-tabs"), $("#view-library"), (v, dir) => { libKind = v; animateIn(libPane(), dir); loadLibrary(); });
+const libTabs = pager($("#lib-tabs"), $("#lib-list"), (v) => { libKind = v; loadLibrary(v); });
 function libraryUseKinds(k) {
   if (!k.includes(libKind)) libKind = k[0] ?? null;
   renderTabs($("#lib-tabs"), k.map((id) => [id, category(id).label]), libKind);
   libTabs.set(libKind);
 }
-registerView("library", { title: "Library", show: loadLibrary, refresh: () => { fetchedAt[libKind] = 0; loadLibrary(); }, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
-onSearch("library", { placeholder: () => "Search your library", input: renderLibrary });
+registerView("library", { title: "Library", show: loadAll, refresh: () => { for (const k in fetchedAt) fetchedAt[k] = 0; loadAll(); }, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+onSearch("library", { placeholder: () => "Search your library", input: () => kinds().forEach((k) => renderLibrary(k)) });
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;
-  category(libKind).open(+r.dataset.id);
+  category(r.closest("[data-pane]").dataset.pane).open(+r.dataset.id);
 });
 window.addEventListener("remotarr:library-changed", () => loadLibrary());
