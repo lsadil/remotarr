@@ -1,6 +1,7 @@
 # Release flow: feature/* branches are merged into `release`, a vX.Y.Z tag is pushed
 # on `release`, this workflow builds the signed APK and publishes the GitHub release,
-# then merges the tagged commit into `main` (only if the build succeeded).
+# then merges the tagged commit into `main` and deletes the branches it contains
+# (only if the build succeeded).
 # Running it by hand rebuilds an existing tag's APK without merging.
 #
 # Repo secrets (Settings > Secrets and variables > Actions):
@@ -126,3 +127,18 @@ jobs:
             echo "::error::Couldn't push main. If this release changes .github/workflows, set the RELEASE_TOKEN secret or run: git push origin $TAG^{commit}:main"
             exit 1
           fi
+
+  delete-merged-branches:
+    needs: apk
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Delete branches this release contains
+        run: |
+          git branch -r --merged "$TAG" --format='%(refname:lstrip=3)' \
+            | grep -E '^(feature|fix|perf|refactor|docs|ci|chore)/' \
+            | while read -r b; do git push origin --delete "$b"; done
