@@ -122,8 +122,10 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
   flex: 1; height: 40px; border: 1px solid var(--outline); background: none; margin-left: -1px;
   display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; color: var(--on-surface);
 }
-.segmented button:first-child { border-radius: 20px 0 0 20px; margin-left: 0; }
-.segmented button:last-child { border-radius: 0 20px 20px 0; }
+/* first/last *visible* button: some are hidden when their service is turned off */
+.segmented button:not([hidden]):not(button:not([hidden]) ~ button) { border-top-left-radius: 20px; border-bottom-left-radius: 20px; margin-left: 0; }
+.segmented button:not([hidden]):not(:has(~ button:not([hidden]))) { border-top-right-radius: 20px; border-bottom-right-radius: 20px; }
+.segmented[hidden], .segmented button[hidden], .navbar button[hidden] { display: none; }
 .segmented button.on { background: var(--secondary-container); color: var(--on-secondary-container); }
 .segmented button svg.i { width: 18px; height: 18px; display: none; }
 .segmented button.on svg.i { display: block; }
@@ -173,6 +175,10 @@ main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 }
 .field:focus-within > span { color: var(--primary); }
 .sheet .field > span, .dialog .field > span { --bg-field: var(--surface-container-low); }
+/* settings: a service section with its on/off switch */
+.svc-head { display: flex; align-items: center; gap: 16px; margin: 24px 0 4px; }
+.svc-head .grow { flex: 1; }
+.svc-head .section-title { margin: 0; }
 .hint { font-size: 12px; color: var(--on-surface-variant); margin: 2px 16px 8px; }
 
 /* ---------------- lists & cards */
