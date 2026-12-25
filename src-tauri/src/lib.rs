@@ -35,6 +35,19 @@ async fn qbit_add(
         .map_err(err)
 }
 
+/// Generic qBittorrent Web API call (live sync, pause/resume, delete…).
+#[tauri::command]
+async fn qbit(
+    cfg: Config,
+    method: String,
+    path: String,
+    params: Option<Vec<(String, String)>>,
+) -> Result<Value, String> {
+    api::qbit(&cfg, &method, &path, params.unwrap_or_default())
+        .await
+        .map_err(err)
+}
+
 #[tauri::command]
 async fn qbit_list(cfg: Config) -> Result<Vec<Torrent>, String> {
     api::qbit_list(&cfg).await.map_err(err)
@@ -55,6 +68,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             arr,
+            qbit,
             qbit_add,
             qbit_list,
             jellyfin_scan,

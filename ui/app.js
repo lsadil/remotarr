@@ -24,6 +24,8 @@ const P = {
   expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
   list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
   movie: "M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z",
+  pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+  play: "M8 5v14l11-7z",
   tv: "M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z",
 };
 const icon = (name, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[name]}"/></svg>`;
@@ -162,7 +164,7 @@ function confirmDialog(title, body, okLabel = "OK", switchLabel = null, danger =
 }
 
 // ------------------------------------------------------------------ navigation
-const titles = { library: "Library", discover: "Discover", upload: "Upload" };
+const titles = { library: "Library", discover: "Discover", downloads: "Downloads", upload: "Upload" };
 let currentView = "library";
 function showView(v) {
   currentView = v;
@@ -170,10 +172,9 @@ function showView(v) {
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   $("#appbar-title").textContent = titles[v];
   window.scrollTo(0, 0);
-  clearInterval(dlTimer);
   if (v === "library") loadLibrary();
   if (v === "discover") loadTrackerChips();
-  if (v === "upload") { refreshDownloads(); dlTimer = setInterval(refreshDownloads, 3000); }
+  if (v === "downloads") { dlKey = ""; tick(); }
 }
 $("#navbar").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showView(b.dataset.view); });
 window.addEventListener("scroll", () => $("#appbar").classList.toggle("scrolled", window.scrollY > 4));
@@ -185,7 +186,7 @@ $("#btn-settings").onclick = () => openSettings();
 // ================================================================== LIBRARY
 let libKind = "shows";
 let libItems = [];
-let queueMap = {}; // seriesId/movieId -> progress 0..1
+let queueMap = {}; // seriesId/movieId/"ep"+episodeId -> {p: 0..1, hash}
 
 async function loadQueue(service) {
   try {
@@ -193,9 +194,9 @@ async function loadQueue(service) {
     const map = {};
     for (const r of q.records || []) {
       const id = service === "sonarr" ? r.seriesId : r.movieId;
-      const p = r.size ? 1 - r.sizeleft / r.size : 0;
-      if (id != null) map[id] = Math.max(map[id] ?? 0, p);
-      if (r.episodeId != null) map["ep" + r.episodeId] = p;
+      const e = { p: r.size ? 1 - r.sizeleft / r.size : 0, hash: (r.downloadId || "").toLowerCase() };
+      if (id != null && (!map[id] || e.p > map[id].p)) map[id] = e;
+      if (r.episodeId != null) map["ep" + r.episodeId] = e;
     }
     return map;
   } catch { return {}; }
@@ -235,7 +236,7 @@ function renderLibrary() {
       pct = i.hasFile ? 1 : 0;
       line = i.hasFile ? `${size(i.sizeOnDisk)} · ${esc(i.movieFile?.quality?.quality?.name || "")}` : (isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas) ? "Not released" : "Missing");
     }
-    if (dl != null) tags += `<span class="tag accent">${icon("download")} Downloading ${Math.round(dl * 100)}%</span>`;
+    if (dl) tags += `<span class="tag accent">${icon("download")} <span data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span></span>`;
     if (!i.monitored) tags += `<span class="tag">Unmonitored</span>`;
     return `<button class="row click" data-id="${i.id}">
       ${posterImg(i)}
@@ -341,7 +342,7 @@ function seasonHtml(se, eps, q, open) {
       ${eps.map((ep) => {
         const dl = q["ep" + ep.id];
         let tag;
-        if (dl != null) tag = `<span class="tag accent">${Math.round(dl * 100)}%</span>`;
+        if (dl) tag = `<span class="tag accent" data-hash="${dl.hash}" data-short>${Math.round(livePct(dl) * 100)}%</span>`;
         else if (ep.hasFile) tag = `<span class="tag ok">${icon("check").replace('class="i"', 'class="i" style="width:14px;height:14px;margin-right:2px"')}${esc(ep.episodeFile?.quality?.quality?.name || "On disk")}</span>`;
         else if (isFuture(ep.airDateUtc) || !ep.airDateUtc) tag = `<span class="tag">Upcoming</span>`;
         else tag = ep.monitored ? `<span class="tag warn">Missing</span>` : `<span class="tag">Not monitored</span>`;
@@ -363,7 +364,7 @@ function openMovie(id) {
       const [m, q] = await Promise.all([arr("radarr", "get", `/api/v3/movie/${id}`), loadQueue("radarr")]);
       $(".appbar .title-l", page.el).textContent = m.title;
       const dl = q[id];
-      const status = dl != null ? `<span class="tag accent">Downloading ${Math.round(dl * 100)}%</span>`
+      const status = dl ? `<span class="tag accent" data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span>`
         : m.hasFile ? `<span class="tag ok">On disk</span>`
         : isFuture(m.digitalRelease || m.physicalRelease) ? `<span class="tag">Not released</span>` : `<span class="tag warn">Missing</span>`;
       const f = m.movieFile;
@@ -662,7 +663,7 @@ $("#btn-upload").addEventListener("click", async () => {
     snack("Added to qBittorrent");
     fileBytes = null; $("#file").value = ""; $("#magnet").value = ""; $("#direct-name").value = "";
     $("#drop-label").textContent = "Choose a .torrent file"; $("#drop").classList.remove("has");
-    refreshDownloads();
+    showView("downloads");
   } catch (err) { fail(err); }
   btn.disabled = false;
 });
@@ -674,25 +675,122 @@ $("#btn-scan").addEventListener("click", async () => {
   b.disabled = false;
 });
 
-let dlTimer;
-async function refreshDownloads() {
-  const el = $("#dl-list");
+// ================================================================== LIVE qBITTORRENT
+// One incremental feed (/sync/maindata) polled every second while something on
+// screen needs it: only changes come back, so it stays light.
+const qb = { rid: 0, t: {}, server: {}, err: null };
+async function qbSync() {
   try {
-    const list = await call("qbit_list");
-    if (!list.length) { el.innerHTML = empty("download", "Nothing in qBittorrent"); return; }
-    el.innerHTML = list.map((t) => {
-      const pct = Math.round(t.progress * 100);
-      const eta = t.progress < 1 && t.eta > 0 && t.eta < 8640000 ? `${Math.floor(t.eta / 3600)}h${String(Math.floor((t.eta % 3600) / 60)).padStart(2, "0")}` : "";
-      const state = t.progress >= 1 ? "Done" : /stalled/i.test(t.state) ? "Stalled" : /paused|stopped/i.test(t.state) ? "Paused" : "Downloading";
-      return `<div class="card" style="padding:12px 16px">
-        <div class="title-s" style="word-break:break-word">${esc(t.name)}</div>
-        <div class="meta"><span class="tag ${t.progress >= 1 ? "ok" : "accent"}">${state}</span><span class="tag">${pct}%</span><span class="tag">${size(t.size)}</span>
-          ${t.progress < 1 && t.dlspeed ? `<span class="tag">${size(t.dlspeed)}/s</span>` : ""}${eta ? `<span class="tag">${eta}</span>` : ""}
-          <span class="body-s">${esc(t.category || "no category")}</span></div>
-        <div class="progress"><span style="width:${pct}%"></span></div></div>`;
-    }).join("");
-  } catch (err) { el.innerHTML = empty("download", esc(String(err))); clearInterval(dlTimer); }
+    const d = await call("qbit", { method: "get", path: "/api/v2/sync/maindata", params: [["rid", String(qb.rid)]] });
+    if (d.full_update) qb.t = {};
+    for (const [h, part] of Object.entries(d.torrents || {})) qb.t[h] = { ...(qb.t[h] || {}), ...part, hash: h };
+    for (const h of d.torrents_removed || []) delete qb.t[h];
+    Object.assign(qb.server, d.server_state || {});
+    qb.rid = d.rid ?? 0; qb.err = null;
+  } catch (e) { qb.err = String(e); qb.rid = 0; }
 }
+const livePct = (dl) => qb.t[dl.hash]?.progress ?? dl.p;
+function updateLive() {
+  $$("[data-hash]").forEach((el) => {
+    const t = qb.t[el.dataset.hash]; if (!t) return;
+    const pct = Math.round(t.progress * 100);
+    el.textContent = el.hasAttribute("data-short") ? `${pct}%` : t.progress >= 1 ? "Importing…" : `Downloading ${pct}%`;
+  });
+}
+let ticking = false;
+async function tick() {
+  if (ticking || document.hidden || !settings.qbitUrl) return;
+  if (currentView !== "downloads" && !$("[data-hash]")) return;
+  ticking = true;
+  await qbSync();
+  ticking = false;
+  updateLive();
+  if (currentView === "downloads") renderDownloads();
+}
+setInterval(tick, 1000);
+document.addEventListener("visibilitychange", tick);
+
+// ================================================================== DOWNLOADS
+const isPaused = (t) => /paused|stopped/i.test(t.state);
+const isDone = (t) => t.progress >= 1;
+const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
+const speed = (b) => `${size(b || 0)}/s`;
+let dlFilter = "all", dlKey = "";
+
+function dlLine(t) {
+  if (/error|missingFiles/i.test(t.state)) return "Error";
+  if (isPaused(t)) return isDone(t) ? "Done · paused" : `Paused · ${Math.round(t.progress * 100)}%`;
+  if (isDone(t)) return `Done · ↑ ${speed(t.upspeed)}`;
+  if (/stalled|meta/i.test(t.state)) return `${Math.round(t.progress * 100)}% · waiting for peers`;
+  return `${Math.round(t.progress * 100)}% · ${speed(t.dlspeed)}${fmtEta(t.eta) ? " · " + fmtEta(t.eta) : ""}`;
+}
+
+function renderDownloads() {
+  const el = $("#dl-view");
+  if (qb.err && !Object.keys(qb.t).length) { el.innerHTML = empty("download", esc(qb.err)); dlKey = ""; return; }
+  $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}`;
+  const all = Object.values(qb.t).sort((a, b) => (b.added_on || 0) - (a.added_on || 0));
+  const list = all.filter((t) => dlFilter === "all" || (dlFilter === "active" ? !isDone(t) : isDone(t)));
+  const key = dlFilter + "|" + list.map((t) => t.hash).join(",");
+  if (key !== dlKey) {
+    dlKey = key;
+    const n = (f) => all.filter(f).length;
+    $("#dl-chips").innerHTML = [["all", "All", all.length], ["active", "Active", n((t) => !isDone(t))], ["done", "Done", n(isDone)]]
+      .map(([v, l, c]) => `<button class="chip ${dlFilter === v ? "on" : ""}" data-f="${v}">${icon("check")}${l} (${c})</button>`).join("");
+    el.innerHTML = list.length ? `<div class="list">${list.map((t) => `
+      <button class="row click dl" data-h="${t.hash}" style="flex-direction:column;align-items:stretch;gap:0">
+        <div class="title-s ellipsis">${esc(t.name)}</div>
+        <div class="body-s" data-l></div>
+        <div class="progress"><span data-p></span></div>
+      </button>`).join("")}</div>` : empty("download", "Nothing here");
+  }
+  for (const t of list) {
+    const row = $(`.dl[data-h="${t.hash}"]`, el); if (!row) continue;
+    $("[data-l]", row).textContent = dlLine(t);
+    $("[data-p]", row).style.width = `${Math.round(t.progress * 100)}%`;
+  }
+}
+
+$("#dl-chips").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  dlFilter = c.dataset.f; dlKey = ""; renderDownloads();
+});
+
+// qBittorrent v5 renamed pause/resume to stop/start: try new, fall back to old.
+async function qbAction(newName, oldName, hash, extra = []) {
+  const params = [["hashes", hash], ...extra];
+  try { await call("qbit", { method: "post", path: `/api/v2/torrents/${newName}`, params }); }
+  catch (e) { if (!oldName || !/404/.test(String(e))) throw e; await call("qbit", { method: "post", path: `/api/v2/torrents/${oldName}`, params }); }
+}
+
+$("#dl-view").addEventListener("click", (e) => {
+  const row = e.target.closest(".dl[data-h]"); if (!row) return;
+  const t = qb.t[row.dataset.h]; if (!t) return;
+  const paused = isPaused(t);
+  openSheet(`
+    <div class="title-m" style="word-break:break-word">${esc(t.name)}</div>
+    <div class="body-s" style="margin-top:4px">${size(t.size)} · ${esc(t.category || "no category")}</div>
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</button>
+      <button class="btn outlined" data-a="delete">${icon("del")}Delete</button>
+    </div>`, (el) => {
+    el.onclick = async (ev) => {
+      const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      try {
+        if (a === "toggle") {
+          await (paused ? qbAction("start", "resume", t.hash) : qbAction("stop", "pause", t.hash));
+          await back(); snack(paused ? "Resumed" : "Paused");
+        }
+        if (a === "delete") {
+          await back();
+          const r = await confirmDialog("Delete torrent?", esc(t.name), "Delete", "Also delete downloaded files", true);
+          if (r.ok) { await qbAction("delete", null, t.hash, [["deleteFiles", String(r.checked)]]); snack("Deleted"); }
+        }
+        qb.rid = 0; tick();
+      } catch (err) { fail(err); }
+    };
+  });
+});
 
 // ================================================================== SETTINGS
 function openSettings() {

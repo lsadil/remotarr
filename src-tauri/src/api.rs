@@ -6,6 +6,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use reqwest::{header, multipart, Client, Method, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::sync::Mutex;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -118,11 +119,19 @@ pub async fn arr(
 
 // ------------------------------------------------------------- qBittorrent
 
+/// One logged-in qBittorrent session, reused across calls (logging in on every
+/// poll was slow and risked a ban). Keyed by url|user|pass so a settings change
+/// starts a new session.
+static QB: Mutex<Option<(String, Client)>> = Mutex::new(None);
+
 async fn qbit_login(cfg: &Config) -> Result<Client> {
     if cfg.qbit_url.is_empty() {
         bail!("qBittorrent is not set up in Settings");
     }
-    let c = client()?;
+    let c = Client::builder()
+        .timeout(Duration::from_secs(30))
+        .cookie_store(true)
+        .build()?;
     let res = c
         .post(format!("{}/api/v2/auth/login", base(&cfg.qbit_url)))
         .header(header::REFERER, base(&cfg.qbit_url))
@@ -140,6 +149,64 @@ async fn qbit_login(cfg: &Config) -> Result<Client> {
     Ok(c)
 }
 
+async fn qbit_client(cfg: &Config, fresh: bool) -> Result<Client> {
+    let key = format!("{}|{}|{}", cfg.qbit_url, cfg.qbit_user, cfg.qbit_pass);
+    if !fresh {
+        if let Some((k, c)) = QB.lock().unwrap().as_ref() {
+            if *k == key {
+                return Ok(c.clone());
+            }
+        }
+    }
+    let c = qbit_login(cfg).await?;
+    *QB.lock().unwrap() = Some((key, c.clone()));
+    Ok(c)
+}
+
+/// Send a request with the shared session; log in again once if it expired.
+async fn qbit_send<F>(cfg: &Config, build: F) -> Result<reqwest::Response>
+where
+    F: Fn(&Client) -> Result<reqwest::RequestBuilder>,
+{
+    for attempt in 0..2 {
+        let c = qbit_client(cfg, attempt == 1).await?;
+        let res = build(&c)?
+            .header(header::REFERER, base(&cfg.qbit_url))
+            .send()
+            .await
+            .context("qBittorrent unreachable")?;
+        if res.status() == StatusCode::FORBIDDEN && attempt == 0 {
+            continue; // session expired: log in again
+        }
+        if res.status() == StatusCode::NOT_FOUND {
+            bail!("qBittorrent: not found (404)");
+        }
+        return Ok(res.error_for_status()?);
+    }
+    unreachable!()
+}
+
+/// Generic qBittorrent Web API call. GET sends `params` as query, POST as form.
+/// Returns JSON when the body is JSON, otherwise the text.
+pub async fn qbit(
+    cfg: &Config,
+    method: &str,
+    path: &str,
+    params: Vec<(String, String)>,
+) -> Result<Value> {
+    if !path.starts_with("/api/v2/") || path.starts_with("/api/v2/auth") {
+        bail!("invalid path");
+    }
+    let url = format!("{}{}", base(&cfg.qbit_url), path);
+    let post = method.eq_ignore_ascii_case("post");
+    let res = qbit_send(cfg, |c| {
+        Ok(if post { c.post(&url).form(&params) } else { c.get(&url).query(&params) })
+    })
+    .await?;
+    let text = res.text().await?;
+    Ok(serde_json::from_str(&text).unwrap_or(Value::String(text)))
+}
+
 /// Add a .torrent file or magnet link.
 /// `category` ("tv"/"movies") lets Sonarr/Radarr import it;
 /// `savepath` instead drops it straight into a library folder.
@@ -150,38 +217,43 @@ pub async fn qbit_add(
     category: Option<String>,
     savepath: Option<String>,
 ) -> Result<()> {
-    let mut form = multipart::Form::new();
-    match (torrent, magnet) {
-        (Some(bytes), _) if !bytes.is_empty() => {
-            if bytes.first() != Some(&b'd') {
-                bail!("this file is not a valid .torrent");
-            }
+    let torrent = torrent.filter(|b| !b.is_empty());
+    let magnet = magnet.map(|m| m.trim().to_string()).filter(|m| m.starts_with("magnet:"));
+    if torrent.is_none() && magnet.is_none() {
+        bail!("choose a .torrent file or paste a magnet link");
+    }
+    if let Some(b) = &torrent {
+        if b.first() != Some(&b'd') {
+            bail!("this file is not a valid .torrent");
+        }
+    }
+    let category = category.filter(|c| !c.is_empty());
+    let savepath = savepath.filter(|p| !p.is_empty());
+    let url = format!("{}/api/v2/torrents/add", base(&cfg.qbit_url));
+    // multipart forms can't be cloned, so rebuild it for a possible retry
+    let body = qbit_send(cfg, |c| {
+        let mut form = multipart::Form::new();
+        if let Some(b) = &torrent {
             form = form.part(
                 "torrents",
-                multipart::Part::bytes(bytes)
+                multipart::Part::bytes(b.clone())
                     .file_name("upload.torrent")
                     .mime_str("application/x-bittorrent")?,
             );
+        } else if let Some(m) = &magnet {
+            form = form.text("urls", m.clone());
         }
-        (_, Some(m)) if m.trim().starts_with("magnet:") => form = form.text("urls", m.trim().to_string()),
-        _ => bail!("choose a .torrent file or paste a magnet link"),
-    }
-    if let Some(c) = category.filter(|c| !c.is_empty()) {
-        form = form.text("category", c);
-    }
-    if let Some(p) = savepath.filter(|p| !p.is_empty()) {
-        form = form.text("savepath", p).text("autoTMM", "false");
-    }
-    let qb = qbit_login(cfg).await?;
-    let body = qb
-        .post(format!("{}/api/v2/torrents/add", base(&cfg.qbit_url)))
-        .header(header::REFERER, base(&cfg.qbit_url))
-        .multipart(form)
-        .send()
-        .await?
-        .error_for_status()?
-        .text()
-        .await?;
+        if let Some(cat) = &category {
+            form = form.text("category", cat.clone());
+        }
+        if let Some(p) = &savepath {
+            form = form.text("savepath", p.clone()).text("autoTMM", "false");
+        }
+        Ok(c.post(&url).multipart(form))
+    })
+    .await?
+    .text()
+    .await?;
     if body.trim() == "Fails." {
         bail!("qBittorrent refused it (already added?)");
     }
@@ -189,16 +261,14 @@ pub async fn qbit_add(
 }
 
 pub async fn qbit_list(cfg: &Config) -> Result<Vec<Torrent>> {
-    let qb = qbit_login(cfg).await?;
-    Ok(qb
-        .get(format!("{}/api/v2/torrents/info", base(&cfg.qbit_url)))
-        .header(header::REFERER, base(&cfg.qbit_url))
-        .query(&[("sort", "added_on"), ("reverse", "true"), ("limit", "30")])
-        .send()
-        .await?
-        .error_for_status()?
-        .json()
-        .await?)
+    let v = qbit(
+        cfg,
+        "get",
+        "/api/v2/torrents/info",
+        vec![("sort".into(), "added_on".into()), ("reverse".into(), "true".into())],
+    )
+    .await?;
+    Ok(serde_json::from_value(v)?)
 }
 
 // ---------------------------------------------------------------- Jellyfin

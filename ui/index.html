@@ -42,6 +42,13 @@
       <div id="disc-list"></div>
     </section>
 
+    <!-- DOWNLOADS -->
+    <section class="view" id="view-downloads">
+      <div class="title-m" id="dl-speed" style="margin:4px 4px 8px">↓ 0 B/s   ↑ 0 B/s</div>
+      <div class="chips" id="dl-chips"></div>
+      <div id="dl-view"></div>
+    </section>
+
     <!-- UPLOAD -->
     <section class="view" id="view-upload">
       <div class="section-title">Add a torrent</div>
@@ -78,14 +85,13 @@
         </div>
       </div>
 
-      <div class="section-title">Downloads</div>
-      <div id="dl-list"></div>
     </section>
   </main>
 
   <nav class="navbar" id="navbar">
     <button data-view="library" class="active"><span class="pill"><svg class="i" data-icon="library"></svg></span>Library</button>
     <button data-view="discover"><span class="pill"><svg class="i" data-icon="explore"></svg></span>Discover</button>
+    <button data-view="downloads"><span class="pill"><svg class="i" data-icon="download"></svg></span>Downloads</button>
     <button data-view="upload"><span class="pill"><svg class="i" data-icon="upload"></svg></span>Upload</button>
   </nav>
 
