@@ -64,9 +64,18 @@ jobs:
         with:
           workspaces: src-tauri
 
-      # Prebuilt CLI from npm: compiling it with cargo install took minutes per run.
+      # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand.
+      # Cache the binary: compiling it takes minutes.
+      - name: Cache Tauri CLI
+        id: tauri-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri
+          key: cargo-tauri-2.13.1-${{ runner.os }}
+
       - name: Tauri CLI
-        run: npm install --global @tauri-apps/cli@2.13.1
+        if: steps.tauri-cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version 2.13.1 --locked
 
       - name: Signing key
         env:
@@ -86,7 +95,7 @@ jobs:
         working-directory: src-tauri
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        run: tauri android build --apk --target aarch64
+        run: cargo tauri android build --apk --target aarch64
 
       - name: Publish the release
         env:
