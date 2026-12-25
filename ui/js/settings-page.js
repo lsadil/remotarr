@@ -177,6 +177,7 @@ async function aboutPage(c) {
       ${link(REPO, "Source code", "github.com/lsadil/remotarr")}
       ${link(REPO + "/releases", "Release notes", "What changed in each version")}
       ${link(REPO + "/issues", "Report a problem", "Open an issue on GitHub")}
+      ${link(REPO + "/blob/main/LICENSE", "Licence", "GNU GPL v3 or later: free to use, share and change")}
     </mdui-list>
     <p class="hint">Built with Tauri and mdui. Posters and artwork come from TMDB and TheTVDB through Sonarr and Radarr. Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, TMDB or TheTVDB.</p>`;
   c.onclick = (e) => { const l = e.target.closest("[data-url]"); if (l) openUrl(l.dataset.url); };
