@@ -1,14 +1,20 @@
-import { esc, slotIcon, load, save } from "./core.js";
+import { esc, slotIcon, load, save, pager } from "./core.js";
 import { openSheet } from "./overlays.js";
 
 export function openFilterSheet(tabs, changed) {
-  let active = tabs[0].id;
-  openSheet(`<mdui-tabs class="fs-tabs" value="${active}" full-width>${tabs.map((t) => `<mdui-tab value="${t.id}">${esc(t.label)}</mdui-tab>`).join("")}</mdui-tabs>
+  openSheet(`<mdui-tabs class="fs-tabs" value="${tabs[0].id}" full-width>${tabs.map((t) => `<mdui-tab value="${t.id}">${esc(t.label)}</mdui-tab>`).join("")}</mdui-tabs>
     <div class="fs-body"></div>`, (el) => {
     const body = el.querySelector(".fs-body");
-    const paint = () => { body.innerHTML = tabs.find((t) => t.id === active).render(); };
-    el.querySelector("mdui-tabs").addEventListener("change", (e) => { active = e.target.value; paint(); });
-    body.addEventListener("click", (e) => { tabs.find((t) => t.id === active).click(e.target); paint(); changed?.(); });
+    const pages = pager(el.querySelector("mdui-tabs"), body, () => {});
+    pages.set(tabs[0].id);
+    const paint = () => tabs.forEach((t) => { pages.page(t.id).innerHTML = t.render(); });
+    body.addEventListener("click", (e) => {
+      const tab = tabs.find((t) => t.id === e.target.closest("[data-pane]")?.dataset.pane);
+      if (!tab) return;
+      tab.click(e.target);
+      paint();
+      changed?.();
+    });
     paint();
   });
 }

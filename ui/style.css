@@ -180,6 +180,7 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 
 .fs-tabs { margin: -8px -24px 0; }
 .fs-body { min-height: 280px; margin: 0 -24px; padding: 8px 0; }
+.fs-body > * { padding: 0; }
 .fs-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; cursor: pointer; font-size: var(--mdui-typescale-body-large-size); font-weight: var(--mdui-typescale-body-large-weight); letter-spacing: var(--mdui-typescale-body-large-tracking); }
 .fs-row:active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 .fs-row mdui-checkbox { pointer-events: none; }

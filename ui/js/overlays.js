@@ -41,14 +41,15 @@ export function openSheet(html, bind) {
 }
 
 function dragToClose(el) {
-  let y0 = null, dy = 0, t0 = 0;
+  let y0 = null, x0 = 0, dy = 0, t0 = 0;
   el.addEventListener("touchstart", (e) => {
     if (el.scrollTop > 0 && !e.target.closest(".handle")) return;
-    y0 = e.touches[0].clientY; dy = 0; t0 = e.timeStamp;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = e.timeStamp;
   }, { passive: true });
   el.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
+    if (Math.abs(e.touches[0].clientX - x0) > dy) dy = 0;
     if (dy) { el.style.transition = "none"; el.style.transform = `translateY(${dy}px)`; }
   }, { passive: true });
   el.addEventListener("touchend", (e) => {
