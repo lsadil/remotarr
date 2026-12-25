@@ -1,4 +1,4 @@
-import { invoke, $, $$, icon, hydrateIcons, esc, snack, segmented } from "./core.js";
+import { invoke, $, $$, icon, hydrateIcons, esc, snack, segmented, slotIcon } from "./core.js";
 import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache } from "./state.js";
 import { openPage } from "./overlays.js";
 import { currentView, applyServices, showView } from "./nav.js";
@@ -13,9 +13,9 @@ const SERVICES = [
 
 export function openSettings() {
   const f = (k, label, type = "text", ph = "") =>
-    `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
+    `<mdui-text-field variant="outlined" data-k="${k}" label="${label}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${type === "password" ? "toggle-password" : ""}></mdui-text-field>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
-    <span class="switch"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></span></label>`;
+    <mdui-switch data-k="${k}" ${settings[k] ? "checked" : ""}></mdui-switch></label>`;
   const fold = (id, title, sub, body, open, extra = "") => `<div class="fold ${open ? "open" : ""}" data-fold="${id}">
     <div class="fold-head"><div class="grow"><div class="title-s">${title}</div><div class="body-s ellipsis" data-sum>${sub}</div></div>
       ${extra}<span class="chev">${icon("expand")}</span></div>
@@ -26,18 +26,17 @@ export function openSettings() {
   const page = openPage("Settings", (c) => {
     c.innerHTML = `
       ${fold("setup", "Find servers", "Search your network or enter your PC's address", `
-        <div class="segmented" id="setup-mode">
-          <button data-v="auto" class="on"><svg class="i"></svg>Automatic</button>
-          <button data-v="manual"><svg class="i"></svg>Manual</button></div>
+        <mdui-segmented-button-group id="setup-mode" selects="single" value="auto" full-width required>
+          <mdui-segmented-button value="auto">Automatic</mdui-segmented-button>
+          <mdui-segmented-button value="manual">Manual</mdui-segmented-button></mdui-segmented-button-group>
         <div data-mode="auto">
           <p class="body-s" style="margin:0 0 12px">Looks for Sonarr, Radarr, qBittorrent and Jellyfin on your Wi-Fi. API keys still have to be entered.</p>
-          <button class="btn filled" id="discover">${icon("search")}Search my network</button>
+          <mdui-button variant="filled" id="discover">${slotIcon("search")}Search my network</mdui-button>
           <div id="found" style="margin-top:8px"></div></div>
         <div data-mode="manual" hidden>
           <p class="body-s" style="margin:0 0 12px">Your PC's address (home Wi-Fi IP or Tailscale 100.x.x.x) fills all four URLs with the usual ports.</p>
-          <div style="display:flex;gap:8px;align-items:center"><label class="field" style="flex:1;margin:0"><span>PC address</span>
-            <input id="host" placeholder="192.168.1.23" inputmode="decimal"></label>
-            <button class="btn tonal" id="fill">Fill</button></div></div>`, !anySetUp)}
+          <div class="field-row"><mdui-text-field id="host" variant="outlined" label="PC address" placeholder="192.168.1.23" inputmode="decimal"></mdui-text-field>
+            <mdui-button variant="tonal" id="fill">Fill</mdui-button></div></div>`, !anySetUp)}
 
       <div class="section-title">Services</div>
       ${SERVICES.map((s) => fold(s.id, s.name, summary(s.id),
@@ -46,22 +45,22 @@ export function openSettings() {
          ${s.id === "qbit" ? f("qbitUser", "Username") + f("qbitPass", "Password", "password") : f(s.id + "Key", "API key", "password")}
          ${s.keyHint ? `<p class="hint" style="margin-left:4px">${s.keyHint}</p>` : ""}`,
         false,
-        `<label class="switch"><input type="checkbox" data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}><span></span></label>`)).join("")}
+        `<mdui-switch data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch>`)).join("")}
 
       ${fold("prefs", "Preferences", "Preferred tracker, media folder", `
         ${f("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
         ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}`, false)}
 
       <div class="section-title">Notifications</div>
-      ${androidApp && !androidApp.notificationsAllowed() ? `<div class="card filled switch-row">
+      ${androidApp && !androidApp.notificationsAllowed() ? `<mdui-card variant="filled" class="card switch-row">
         <div class="grow body-s">Notifications are turned off for Remotarr in Android settings.</div>
-        <button class="btn tonal" id="allow-notif">Allow</button></div>` : ""}
+        <mdui-button variant="tonal" id="allow-notif">Allow</mdui-button></mdui-card>` : ""}
       ${sw("notifyDownloads", "Download finished", "When qBittorrent completes a torrent")}
       ${sw("notifyJellyfin", "New on Jellyfin", "When episodes or movies are added to your library")}
       <p class="hint">${androidApp
         ? "Remotarr checks every 30 s, even when closed, and shows a silent notification while it does (you can swipe it away). While the phone sleeps, alerts can come late."
         : "Notifications work in the Android app."}</p>
-      <div class="btn-row" style="margin-top:16px"><button class="btn filled" id="save">Save</button><button class="btn outlined" id="test">Test connections</button></div>
+      <div class="btn-row" style="margin-top:16px"><mdui-button variant="filled" id="save">Save</mdui-button><mdui-button variant="outlined" id="test">Test connections</mdui-button></div>
       <div id="test-out" class="list" style="margin-top:12px"></div>`;
     hydrateIcons(c);
 
@@ -71,7 +70,7 @@ export function openSettings() {
     };
     c.addEventListener("click", (e) => {
       const head = e.target.closest(".fold-head");
-      if (head && !e.target.closest(".switch")) head.parentElement.classList.toggle("open");
+      if (head && !e.target.closest("mdui-switch")) head.parentElement.classList.toggle("open");
     });
     c.addEventListener("input", (e) => {
       const id = /^(\w+)Url$/.exec(e.target.dataset.k || "")?.[1];
@@ -102,13 +101,13 @@ export function openSettings() {
     $("#discover", c).onclick = async () => {
       const b = $("#discover", c), out = $("#found", c);
       b.disabled = true;
-      out.innerHTML = `<div class="progress indeterminate"><span></span></div><div class="body-s" style="margin-top:8px">Searching your network… about 10 seconds.</div>`;
+      out.innerHTML = `<mdui-linear-progress></mdui-linear-progress><div class="body-s" style="margin-top:8px">Searching your network… about 10 seconds.</div>`;
       try {
         const found = await invoke("discover");
         out.innerHTML = found.length ? `<div class="list">${found.map((s, i) => `<div class="row" style="padding:4px 0">
             <div class="grow"><div class="title-s">${esc(s.name)}</div><div class="body-s">${esc(s.url)}</div></div>
-            <button class="btn tonal" data-use="${i}">Use</button></div>`).join("")}</div>
-          <button class="btn text" id="use-all" style="margin-top:4px">${icon("check")}Use all</button>`
+            <mdui-button variant="tonal" data-use="${i}">Use</mdui-button></div>`).join("")}</div>
+          <mdui-button variant="text" id="use-all" style="margin-top:4px">${slotIcon("check")}Use all</mdui-button>`
           : `<div class="body-s">Nothing found on this network. Check you're on the same Wi-Fi as your server, or switch to Manual.</div>`;
         out.onclick = (e) => {
           const one = e.target.closest("[data-use]");
@@ -122,7 +121,7 @@ export function openSettings() {
       b.disabled = false;
     };
     const read = () => {
-      $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
+      $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.tagName === "MDUI-SWITCH" ? i.checked : i.value.trim()));
       saveSettings(); syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k];
       applyServices(); showView(currentView);
     };

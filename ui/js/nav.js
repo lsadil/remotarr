@@ -1,4 +1,4 @@
-import { $, $$, icon, pullToRefresh } from "./core.js";
+import { $, $$, pullToRefresh } from "./core.js";
 import { has, cache } from "./state.js";
 import { loadLibrary, libraryUseKinds } from "./library.js";
 import { loadTrackerChips, discoverUseKinds } from "./discover.js";
@@ -20,10 +20,10 @@ export function visibleViews() {
 }
 export function applyServices() {
   const views = visibleViews();
-  $$("#navbar button").forEach((b) => (b.hidden = !views.includes(b.dataset.view)));
+  $$("#navbar mdui-navigation-bar-item").forEach((b) => (b.hidden = !views.includes(b.value)));
   const k = kinds();
   for (const el of [$('[data-seg="lib"]'), $('[data-seg="disc"]')]) {
-    $$("button", el).forEach((b) => (b.hidden = !k.includes(b.dataset.v)));
+    $$("mdui-segmented-button", el).forEach((b) => (b.hidden = !k.includes(b.value)));
     el.hidden = k.length < 2;
   }
   if (k.length) { libraryUseKinds(k); discoverUseKinds(k); }
@@ -36,7 +36,7 @@ export function showView(v) {
   if (v !== "downloads") exitSelect();
   currentView = v;
   $("#btn-select").hidden = v !== "downloads";
-  $$("#navbar button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  $("#navbar").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   $("#appbar-title").textContent = titles[v];
   window.scrollTo(0, 0);
@@ -45,11 +45,7 @@ export function showView(v) {
   if (v === "activity") loadActivity();
   if (v === "downloads") { redrawDownloads(); tick(); }
 }
-$("#navbar").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showView(b.dataset.view); });
-window.addEventListener("scroll", () => $("#appbar").classList.toggle("scrolled", window.scrollY > 4));
-$("#btn-refresh").innerHTML = icon("refresh");
-$("#btn-settings").innerHTML = icon("settings");
-$("#btn-select").innerHTML = icon("checklist");
+$("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
 const refreshView = () => { for (const k in cache) delete cache[k]; showView(currentView); };
 $("#btn-refresh").onclick = refreshView;
 pullToRefresh($("main"), () => window.scrollY, refreshView);

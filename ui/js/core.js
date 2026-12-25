@@ -29,9 +29,9 @@ export const P = {
   selectAll: "M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z",
 };
 export const icon = (name, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${P[name]}"/></svg>`;
+export const slotIcon = (name, slot = "icon") => `<svg class="i" slot="${slot}" viewBox="0 0 24 24"><path d="${P[name]}"/></svg>`;
 export function hydrateIcons(root = document) {
   $$("svg[data-icon]", root).forEach((s) => { s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = `<path d="${P[s.dataset.icon]}"/>`; });
-  $$(".segmented button svg.i:not([data-icon]), .chip svg.i:empty", root).forEach((s) => { s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = `<path d="${P.check}"/>`; });
 }
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -53,25 +53,18 @@ export const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { da
 export const ageText = (hours) => hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
 export const isFuture = (d) => d && new Date(d) > new Date();
 
-export let snackTimer;
 export function snack(text, error = false) {
-  const s = $("#snackbar");
-  s.textContent = text; s.classList.toggle("error", error); s.classList.add("in");
-  clearTimeout(snackTimer); snackTimer = setTimeout(() => s.classList.remove("in"), error ? 5000 : 3000);
+  mdui.snackbar({ message: text, closeable: error, autoCloseDelay: error ? 6000 : 3000, messageLine: 2 });
 }
 export const fail = (e) => snack(String(e).replace(/^Error: /, ""), true);
-export const spinner = () => `<div class="spinner"></div>`;
+export const spinner = () => `<div class="spinner"><mdui-circular-progress></mdui-circular-progress></div>`;
 export const empty = (ic, text) => `<div class="empty">${icon(ic)}<div>${text}</div></div>`;
 
 export function segmented(el, onChange) {
-  el.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    $$("button", el).forEach((x) => x.classList.toggle("on", x === b));
-    onChange(b.dataset.v);
-  });
+  el.addEventListener("change", () => { if (el.value) onChange(el.value); });
 }
 
-export const setSeg = (el, v) => $$("button", el).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+export const setSeg = (el, v) => { el.value = v; };
 export function pullToRefresh(target, scrollTop, refresh) {
   const ind = document.createElement("div");
   ind.className = "ptr"; ind.innerHTML = icon("refresh");

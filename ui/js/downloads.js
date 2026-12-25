@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, snack, fail, empty, spinner } from "./core.js";
+import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
 import { call, rescanJellyfin } from "./state.js";
 import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
@@ -39,14 +39,14 @@ export function renderDownloads() {
     dlKey = key;
     const n = (f) => all.filter(f).length;
     $("#dl-chips").innerHTML = [["all", "All", all.length], ["active", "Active", n((t) => !isDone(t))], ["done", "Done", n(isDone)]]
-      .map(([v, l, c]) => `<button class="chip ${dlFilter === v ? "on" : ""}" data-f="${v}">${icon("check")}${l} (${c})</button>`).join("");
+      .map(([v, l, c]) => `<mdui-chip class="chip" variant="filter" ${dlFilter === v ? "selected" : ""} data-f="${v}">${l} (${c})</mdui-chip>`).join("");
     el.innerHTML = list.length ? `<div class="list">${list.map((t) => `
       <button class="row click dl" data-h="${t.hash}">
         <span class="dl-sel">${icon("check")}</span>
         <div class="grow">
           <div class="title-s ellipsis">${esc(t.name)}</div>
           <div class="body-s" data-l></div>
-          <div class="progress"><span data-p></span></div>
+          <mdui-linear-progress data-p max="1"></mdui-linear-progress>
         </div>
       </button>`).join("")}</div>` : empty("download", "Nothing here");
     const shown = new Set(list.map((t) => t.hash));
@@ -57,7 +57,7 @@ export function renderDownloads() {
   for (const t of list) {
     const row = $(`.dl[data-h="${t.hash}"]`, el); if (!row) continue;
     $("[data-l]", row).textContent = dlLine(t);
-    $("[data-p]", row).style.width = `${Math.round(t.progress * 100)}%`;
+    $("[data-p]", row).value = t.progress;
   }
   if (selecting) paintSelBar();
   paintDetail();
@@ -105,7 +105,7 @@ export function toggleSel(hash) {
 }
 export function paintSel() {
   $("#view-downloads").classList.toggle("selecting", selecting);
-  $("#selbar").classList.toggle("in", selecting);
+  $("#selbar").hidden = !selecting;
   $$("#dl-view .dl[data-h]").forEach((r) => r.classList.toggle("sel", sel.has(r.dataset.h)));
   paintSelBar();
 }
@@ -182,7 +182,7 @@ function paintDetail() {
   if (!document.body.contains(detail.el)) { detail = null; return; }
   const t = qb.t[detail.hash]; if (!t) return;
   $("[data-l]", detail.el).textContent = dlLine(t);
-  $("[data-p]", detail.el).style.width = `${Math.round(t.progress * 100)}%`;
+  $("[data-p]", detail.el).value = t.progress;
 }
 
 function openTorrent(hash) {
@@ -202,7 +202,7 @@ function openTorrent(hash) {
     c.innerHTML = `
       <div class="title-m" style="word-break:break-word">${esc(t.name)}</div>
       <div class="body-s" data-l style="margin-top:4px">${esc(dlLine(t))}</div>
-      <div class="progress"><span data-p style="width:${Math.round((t.progress || 0) * 100)}%"></span></div>
+      <mdui-linear-progress data-p max="1" value="${t.progress || 0}"></mdui-linear-progress>
       <div class="meta">
         <span class="tag">${size(p.total_size)}</span>
         <span class="tag">Ratio ${Number(p.share_ratio || 0).toFixed(2)}</span>
@@ -211,16 +211,16 @@ function openTorrent(hash) {
         ${t.category ? `<span class="tag">${esc(t.category)}</span>` : ""}
       </div>
       <div class="btn-row" style="margin-top:16px">
-        <button class="btn tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</button>
-        <button class="btn outlined" data-a="recheck">Recheck</button>
-        <button class="btn outlined" data-a="reannounce">Reannounce</button>
-        <button class="btn outlined" data-a="delete">${icon("del")}Delete</button>
+        <mdui-button variant="tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</mdui-button>
+        <mdui-button variant="outlined" data-a="recheck">Recheck</mdui-button>
+        <mdui-button variant="outlined" data-a="reannounce">Reannounce</mdui-button>
+        <mdui-button variant="outlined" data-a="delete">${slotIcon("del")}Delete</mdui-button>
       </div>
       <div class="section-title">Files (${files.length})</div>
       <div class="list">${list.slice(0, 300).map((f) => `<div class="row" style="padding:8px 0">
         <div class="grow"><div class="body-m" style="word-break:break-word">${esc(f.label)}</div>
           <div class="body-s">${size(f.size)} · ${Math.round(f.progress * 100)}%</div></div>
-        <select class="mini-select" data-file="${f.id}">${prio(f.priority).map(([n, l]) => `<option value="${n}" ${n === f.priority ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <mdui-select class="mini-select" variant="outlined" data-file="${f.id}" value="${f.priority}">${prio(f.priority).map(([n, l]) => `<mdui-menu-item value="${n}">${l}</mdui-menu-item>`).join("")}</mdui-select>
       </div>`).join("")}</div>
       ${files.length > 300 ? `<p class="hint">${files.length - 300} more files not shown</p>` : ""}
       <div class="section-title">Trackers</div>
@@ -251,6 +251,6 @@ function openTorrent(hash) {
         qb.rid = 0; await tick(); page.refresh();
       } catch (err) { fail(err); }
     };
-  }, `<button class="icon-btn" data-a="refresh" aria-label="Refresh">${icon("refresh")}</button>`);
+  }, `<mdui-button-icon data-a="refresh" aria-label="Refresh">${icon("refresh")}</mdui-button-icon>`);
   $("[data-a=refresh]", page.el).onclick = () => page.refresh();
 }

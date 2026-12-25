@@ -1,4 +1,4 @@
-import { $, icon, esc, size, ageText, snack, fail, empty } from "./core.js";
+import { $, esc, size, ageText, snack, fail, empty, slotIcon } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 
@@ -41,12 +41,12 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     const items = options.map(([v, label]) => [v, label, base.filter((r) => test[key](r, v)).length])
       .filter(([v, , n]) => n || isOn(v));
     if (!alwaysShow && !f[key] && items.length < 2) return "";
-    const chip = (v, label, on) => `<button class="chip ${on ? "on" : ""}" data-k="${key}" data-v="${esc(v)}">${icon("check")}${esc(label)}</button>`;
+    const chip = (v, label, on) => `<mdui-chip class="chip" variant="filter" ${on ? "selected" : ""} data-k="${key}" data-v="${esc(v)}">${esc(label)}</mdui-chip>`;
     return `<div class="chips">${chip("", `${allLabel} (${base.length})`, !f[key])}${items.map(([v, label, n]) => chip(v, `${label} (${n})`, isOn(v))).join("")}</div>`;
   }
   const page = openPage(title, async (c) => {
     if (!releases) {
-      c.innerHTML = `<div class="progress indeterminate"><span></span></div>
+      c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
         <p class="body-s" style="text-align:center;margin-top:16px">Searching every tracker… this can take up to a minute.</p>`;
       try { releases = await arr(service, "get", "/api/v3/release", { query }); }
       catch (e) { c.innerHTML = empty("search", esc(String(e))); return; }
@@ -62,10 +62,10 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
       ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
       ${chipRow("res", "Any quality", RESOLUTIONS)}
-      <div class="switch-row"><select id="rel-sort" class="bare-select" aria-label="Sort" style="padding-left:0">
-          ${[["seeders", "Most seeders"], ["size", "Largest"], ["smallest", "Smallest"], ["age", "Newest"]].map(([v, l]) => `<option value="${v}" ${v === sort ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <div class="switch-row"><mdui-select id="rel-sort" class="mini-select" variant="outlined" value="${sort}">
+          ${[["seeders", "Most seeders"], ["size", "Largest"], ["smallest", "Smallest"], ["age", "Newest"]].map(([v, l]) => `<mdui-menu-item value="${v}">${l}</mdui-menu-item>`).join("")}</mdui-select>
         <span class="grow body-s" style="text-align:right">Hide rejected</span>
-        <label class="switch"><input type="checkbox" id="hide-rej" ${hideRejected ? "checked" : ""}><span></span></label></div>
+        <mdui-switch id="hide-rej" ${hideRejected ? "checked" : ""}></mdui-switch></div>
       ${shown.length ? shown.map((r, i) => `
         <div class="release ${r.rejected ? "rejected" : ""}">
           <div class="title-s">${esc(r.title)}</div>
@@ -79,17 +79,17 @@ export function openReleases(service, query, title, tracker = null, parentPage =
             <span class="body-s">${esc(trackerName(r.indexer))}</span>
           </div>
           ${r.rejected ? `<div class="reasons">${(r.rejections || []).map((x) => esc(typeof x === "string" ? x : x.reason)).join("<br>")}</div>` : ""}
-          <div class="actions"><button class="btn ${r.rejected ? "outlined" : "tonal"}" data-i="${releases.indexOf(r)}">${icon("download")}${r.rejected ? "Download anyway" : "Download"}</button></div>
+          <div class="actions"><mdui-button variant="${r.rejected ? "outlined" : "tonal"}" data-i="${releases.indexOf(r)}">${slotIcon("download")}${r.rejected ? "Download anyway" : "Download"}</mdui-button></div>
         </div>`).join("") : empty("search", "No release for this filter")}`;
     c.onclick = async (e) => {
       const chip = e.target.closest(".chip");
       if (chip) { f[chip.dataset.k] = chip.dataset.v; page.refresh(); return; }
-      const b = e.target.closest("button[data-i]"); if (!b) return;
+      const b = e.target.closest("[data-i]"); if (!b) return;
       const r = releases[+b.dataset.i];
       b.disabled = true;
       try {
         await arr(service, "post", "/api/v3/release", { body: { guid: r.guid, indexerId: r.indexerId } });
-        b.innerHTML = `${icon("check")}Sent`; snack("Sent to qBittorrent. It will appear in Jellyfin once downloaded.");
+        b.innerHTML = `${slotIcon("check")}Sent`; snack("Sent to qBittorrent. It will appear in Jellyfin once downloaded.");
         parentPage?.refresh();
       } catch (err) { b.disabled = false; fail(err); }
     };

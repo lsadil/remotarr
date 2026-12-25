@@ -10,72 +10,72 @@
   <script src="vendor/mdui/mdui.global.js"></script>
 </head>
 <body>
-  <header class="appbar" id="appbar">
-    <div class="title-l" id="appbar-title">Library</div>
-    <button class="icon-btn" id="btn-select" aria-label="Select" hidden></button>
-    <button class="icon-btn" id="btn-refresh" aria-label="Refresh"></button>
-    <button class="icon-btn" id="btn-settings" aria-label="Settings"></button>
-  </header>
+  <mdui-top-app-bar id="appbar" scroll-behavior="elevate">
+    <mdui-top-app-bar-title id="appbar-title">Library</mdui-top-app-bar-title>
+    <mdui-button-icon id="btn-select" hidden><svg class="i" data-icon="checklist"></svg></mdui-button-icon>
+    <mdui-button-icon id="btn-refresh"><svg class="i" data-icon="refresh"></svg></mdui-button-icon>
+    <mdui-button-icon id="btn-settings"><svg class="i" data-icon="settings"></svg></mdui-button-icon>
+  </mdui-top-app-bar>
 
-  <header class="appbar selbar" id="selbar">
-    <button class="icon-btn" id="sel-close" aria-label="Cancel selection"><svg class="i" data-icon="close"></svg></button>
-    <div class="title-l" id="sel-count">0 selected</div>
-    <button class="icon-btn" id="sel-all" aria-label="Select all"><svg class="i" data-icon="selectAll"></svg></button>
-    <button class="icon-btn" id="sel-pause" aria-label="Pause"><svg class="i" data-icon="pause"></svg></button>
-    <button class="icon-btn" id="sel-resume" aria-label="Resume"><svg class="i" data-icon="play"></svg></button>
-    <button class="icon-btn" id="sel-delete" aria-label="Delete"><svg class="i" data-icon="del"></svg></button>
-  </header>
+  <mdui-top-app-bar id="selbar" class="selbar" hidden>
+    <mdui-button-icon id="sel-close"><svg class="i" data-icon="close"></svg></mdui-button-icon>
+    <mdui-top-app-bar-title id="sel-count">0 selected</mdui-top-app-bar-title>
+    <mdui-button-icon id="sel-all"><svg class="i" data-icon="selectAll"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-pause"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-resume"><svg class="i" data-icon="play"></svg></mdui-button-icon>
+    <mdui-button-icon id="sel-delete"><svg class="i" data-icon="del"></svg></mdui-button-icon>
+  </mdui-top-app-bar>
 
   <main>
     <section class="view active" id="view-library">
-      <div class="segmented" data-seg="lib">
-        <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
-        <button data-v="movies"><svg class="i"></svg>Movies</button>
-      </div>
-      <div class="searchbar">
-        <svg class="i" data-icon="search"></svg>
-        <input id="lib-filter" type="search" placeholder="Filter your library" autocomplete="off" />
-        <select id="lib-sort" class="bare-select" aria-label="Sort">
-          <option value="az">A–Z</option><option value="added">Recently added</option><option value="size">Size</option><option value="year">Year</option></select>
+      <mdui-segmented-button-group data-seg="lib" selects="single" value="shows" full-width required>
+        <mdui-segmented-button value="shows">Shows</mdui-segmented-button>
+        <mdui-segmented-button value="movies">Movies</mdui-segmented-button>
+      </mdui-segmented-button-group>
+      <div class="field-row">
+        <mdui-text-field id="lib-filter" class="search" variant="outlined" placeholder="Filter your library" clearable autocomplete="off">
+          <svg class="i" slot="icon" data-icon="search"></svg></mdui-text-field>
+        <mdui-select id="lib-sort" variant="outlined" value="az">
+          <mdui-menu-item value="az">A–Z</mdui-menu-item><mdui-menu-item value="added">Recently added</mdui-menu-item>
+          <mdui-menu-item value="size">Size</mdui-menu-item><mdui-menu-item value="year">Year</mdui-menu-item></mdui-select>
       </div>
       <div class="chips" id="lib-chips"></div>
       <div id="lib-list"></div>
     </section>
 
     <section class="view" id="view-discover">
-      <div class="segmented" data-seg="disc">
-        <button data-v="shows" class="on"><svg class="i"></svg>Shows</button>
-        <button data-v="movies"><svg class="i"></svg>Movies</button>
-      </div>
-      <form class="searchbar" id="disc-form">
-        <svg class="i" data-icon="search"></svg>
-        <input id="disc-query" type="search" placeholder="Search a new show" autocomplete="off" enterkeyhint="search" />
-      </form>
+      <mdui-segmented-button-group data-seg="disc" selects="single" value="shows" full-width required>
+        <mdui-segmented-button value="shows">Shows</mdui-segmented-button>
+        <mdui-segmented-button value="movies">Movies</mdui-segmented-button>
+      </mdui-segmented-button-group>
+      <mdui-text-field id="disc-query" class="search" variant="outlined" placeholder="Search a new show" clearable autocomplete="off" enterkeyhint="search">
+        <svg class="i" slot="icon" data-icon="search"></svg></mdui-text-field>
       <div class="chips" id="disc-trackers"></div>
       <div id="disc-list"></div>
     </section>
 
     <section class="view" id="view-activity">
       <div id="act-health"></div>
-      <div class="segmented" data-seg="act">
-        <button data-v="upcoming" class="on"><svg class="i"></svg>Upcoming</button>
-        <button data-v="wanted"><svg class="i"></svg>Wanted</button>
-        <button data-v="queue"><svg class="i"></svg>Queue</button>
-      </div>
+      <mdui-segmented-button-group data-seg="act" selects="single" value="upcoming" full-width required>
+        <mdui-segmented-button value="upcoming">Upcoming</mdui-segmented-button>
+        <mdui-segmented-button value="wanted">Wanted</mdui-segmented-button>
+        <mdui-segmented-button value="queue">Queue</mdui-segmented-button>
+      </mdui-segmented-button-group>
       <div id="act-list"></div>
     </section>
 
     <section class="view" id="view-downloads">
       <div class="dl-head"><div class="title-m" id="dl-speed">↓ 0 B/s   ↑ 0 B/s</div>
-        <button class="icon-btn" id="dl-alt" aria-label="Alternative speed limits"><svg class="i" data-icon="speed"></svg></button>
-        <button class="icon-btn" id="dl-pause-all" aria-label="Pause all"><svg class="i" data-icon="pause"></svg></button>
-        <button class="icon-btn" id="dl-resume-all" aria-label="Resume all"><svg class="i" data-icon="play"></svg></button></div>
-      <div class="searchbar">
-        <svg class="i" data-icon="search"></svg>
-        <input id="dl-filter" type="search" placeholder="Search downloads" autocomplete="off" />
-        <select id="dl-sort" class="bare-select" aria-label="Sort">
-          <option value="added">Newest</option><option value="progress">Progress</option><option value="speed">Speed</option>
-          <option value="size">Size</option><option value="name">Name</option></select>
+        <mdui-button-icon id="dl-alt"><svg class="i" data-icon="speed"></svg></mdui-button-icon>
+        <mdui-button-icon id="dl-pause-all"><svg class="i" data-icon="pause"></svg></mdui-button-icon>
+        <mdui-button-icon id="dl-resume-all"><svg class="i" data-icon="play"></svg></mdui-button-icon></div>
+      <div class="field-row">
+        <mdui-text-field id="dl-filter" class="search" variant="outlined" placeholder="Search downloads" clearable autocomplete="off">
+          <svg class="i" slot="icon" data-icon="search"></svg></mdui-text-field>
+        <mdui-select id="dl-sort" variant="outlined" value="added">
+          <mdui-menu-item value="added">Newest</mdui-menu-item><mdui-menu-item value="progress">Progress</mdui-menu-item>
+          <mdui-menu-item value="speed">Speed</mdui-menu-item><mdui-menu-item value="size">Size</mdui-menu-item>
+          <mdui-menu-item value="name">Name</mdui-menu-item></mdui-select>
       </div>
       <div class="chips" id="dl-chips"></div>
       <div id="dl-view"></div>
@@ -83,58 +83,51 @@
 
     <section class="view" id="view-upload">
       <div id="upload-torrent">
-      <div class="section-title">Add a torrent</div>
-      <div class="card">
-        <label class="drop" id="drop">
-          <svg class="i" data-icon="upload"></svg>
-          <span id="drop-label">Choose a .torrent file</span>
-          <input type="file" id="file" accept=".torrent,application/x-bittorrent" hidden />
-        </label>
-        <label class="field"><span>…or paste a magnet link</span>
-          <input id="magnet" placeholder="magnet:?xt=urn:btih:…" autocomplete="off" /></label>
-        <div id="tor-preview"></div>
-
-        <div class="segmented" data-seg="dest">
-          <button data-v="tv" class="on"><svg class="i"></svg>Show</button>
-          <button data-v="movies"><svg class="i"></svg>Movie</button>
-          <button data-v="direct"><svg class="i"></svg>Direct</button>
-        </div>
-        <p class="hint" id="dest-hint"></p>
-        <p class="hint" id="detect-hint" hidden></p>
-        <div id="direct-opts" hidden>
-          <label class="field"><span>Library</span>
-            <select id="direct-lib"><option value="Shows">Shows</option><option value="Movies">Movies</option></select></label>
-          <label class="field" id="direct-show-wrap" hidden><span>Show</span><select id="direct-show"></select></label>
-          <label class="field" id="direct-name-wrap"><span>Show folder name</span>
-            <input id="direct-name" placeholder="e.g. L'amour est dans le pré" /></label>
-        </div>
-        <button class="btn filled block" id="btn-upload" style="margin-top:12px">Add to qBittorrent</button>
-      </div>
+        <div class="section-title">Add a torrent</div>
+        <mdui-card variant="filled" class="card">
+          <label class="drop" id="drop">
+            <svg class="i" data-icon="upload"></svg>
+            <span id="drop-label">Choose a .torrent file</span>
+            <input type="file" id="file" accept=".torrent,application/x-bittorrent" hidden />
+          </label>
+          <mdui-text-field id="magnet" variant="outlined" label="…or paste a magnet link" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></mdui-text-field>
+          <div id="tor-preview"></div>
+          <mdui-segmented-button-group data-seg="dest" selects="single" value="tv" full-width required>
+            <mdui-segmented-button value="tv">Show</mdui-segmented-button>
+            <mdui-segmented-button value="movies">Movie</mdui-segmented-button>
+            <mdui-segmented-button value="direct">Direct</mdui-segmented-button>
+          </mdui-segmented-button-group>
+          <p class="hint" id="dest-hint"></p>
+          <p class="hint" id="detect-hint" hidden></p>
+          <div id="direct-opts" hidden>
+            <mdui-select id="direct-lib" variant="outlined" label="Library" value="Shows">
+              <mdui-menu-item value="Shows">Shows</mdui-menu-item><mdui-menu-item value="Movies">Movies</mdui-menu-item></mdui-select>
+            <mdui-select id="direct-show" variant="outlined" label="Show" hidden></mdui-select>
+            <mdui-text-field id="direct-name" variant="outlined" label="Show folder name" placeholder="e.g. L'amour est dans le pré"></mdui-text-field>
+          </div>
+          <mdui-button id="btn-upload" full-width>Add to qBittorrent</mdui-button>
+        </mdui-card>
       </div>
 
       <div id="upload-jellyfin">
-      <div class="section-title">Jellyfin</div>
-      <div class="card">
-        <div class="switch-row">
+        <div class="section-title">Jellyfin</div>
+        <mdui-card variant="filled" class="card switch-row">
           <div class="grow"><div class="title-s">Scan library</div>
             <div class="body-s" id="scan-status">Makes Jellyfin find new files now</div></div>
-          <button class="btn tonal" id="btn-scan">Scan</button>
-        </div>
+          <mdui-button id="btn-scan" variant="tonal">Scan</mdui-button>
+        </mdui-card>
       </div>
-      </div>
-
     </section>
   </main>
 
-  <nav class="navbar" id="navbar">
-    <button data-view="library" class="active"><span class="pill"><svg class="i" data-icon="library"></svg></span>Library</button>
-    <button data-view="discover"><span class="pill"><svg class="i" data-icon="explore"></svg></span>Discover</button>
-    <button data-view="activity"><span class="pill"><svg class="i" data-icon="event"></svg></span>Activity</button>
-    <button data-view="downloads"><span class="pill"><svg class="i" data-icon="download"></svg></span>Downloads</button>
-    <button data-view="upload"><span class="pill"><svg class="i" data-icon="upload"></svg></span>Upload</button>
-  </nav>
+  <mdui-navigation-bar id="navbar" value="library" label-visibility="labeled">
+    <mdui-navigation-bar-item value="library"><svg class="i" slot="icon" data-icon="library"></svg>Library</mdui-navigation-bar-item>
+    <mdui-navigation-bar-item value="discover"><svg class="i" slot="icon" data-icon="explore"></svg>Discover</mdui-navigation-bar-item>
+    <mdui-navigation-bar-item value="activity"><svg class="i" slot="icon" data-icon="event"></svg>Activity</mdui-navigation-bar-item>
+    <mdui-navigation-bar-item value="downloads"><svg class="i" slot="icon" data-icon="download"></svg>Downloads</mdui-navigation-bar-item>
+    <mdui-navigation-bar-item value="upload"><svg class="i" slot="icon" data-icon="upload"></svg>Upload</mdui-navigation-bar-item>
+  </mdui-navigation-bar>
 
-  <div class="snackbar" id="snackbar"></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

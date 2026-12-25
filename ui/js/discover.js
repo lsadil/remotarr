@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg } from "./core.js";
+import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
 import { settings, arr, svcOf, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { openSeries, openMovie } from "./library.js";
@@ -13,15 +13,15 @@ export async function loadTrackerChips() {
   try {
     const idx = await cached("indexers-" + discKind, () => arr(svcOf(discKind), "get", "/api/v3/indexer"));
     const names = idx.filter((i) => i.enableInteractiveSearch !== false).map((i) => i.name);
-    el.innerHTML = `<button class="chip ${discTracker === null ? "on" : ""}" data-t="">${icon("check")}Automatic</button>` +
+    el.innerHTML = `<mdui-chip class="chip" variant="filter" ${discTracker === null ? "selected" : ""} data-t="">Automatic</mdui-chip>` +
       names.sort((a, b) => (b.toLowerCase().includes((settings.preferredTracker || "~").toLowerCase())) - (a.toLowerCase().includes((settings.preferredTracker || "~").toLowerCase())) || a.localeCompare(b))
-        .map((n) => `<button class="chip ${discTracker === n ? "on" : ""}" data-t="${esc(n)}">${icon("check")}${esc(trackerName(n))}</button>`).join("");
+        .map((n) => `<mdui-chip class="chip" variant="filter" ${discTracker === n ? "selected" : ""} data-t="${esc(n)}">${esc(trackerName(n))}</mdui-chip>`).join("");
   } catch { el.innerHTML = ""; }
 }
 $("#disc-trackers").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   discTracker = c.dataset.t || null;
-  $$(".chip", $("#disc-trackers")).forEach((x) => x.classList.toggle("on", x === c));
+  $$(".chip", $("#disc-trackers")).forEach((x) => (x.selected = x === c));
   snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
 export function setDiscKind(v) {
@@ -33,8 +33,8 @@ export function discoverUseKinds(k) {
   if (!k.includes(discKind)) { setSeg($('[data-seg="disc"]'), k[0]); setDiscKind(k[0]); }
 }
 
-$("#disc-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
+$("#disc-query").addEventListener("keydown", async (e) => {
+  if (e.key !== "Enter") return;
   const term = $("#disc-query").value.trim(); if (!term) return;
   $("#disc-query").blur();
   const list = $("#disc-list");
@@ -77,21 +77,25 @@ export async function openAddSheet(kind, item) {
   const trackerLabel = discTracker ? trackerName(discTracker) : null;
   const sheet = openSheet(`
     <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${item.year || ""}</div></div></div>
-    <label class="field"><span>Quality profile</span><select id="add-q">${profiles.map((p) => `<option value="${p.id}" ${String(p.id) === prefQ ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
-    <label class="field"><span>Folder</span><select id="add-root">${roots.map((r) => `<option>${esc(r.path)}</option>`).join("")}</select></label>
-    ${kind === "shows" ? `<label class="field"><span>Monitor</span><select id="add-mon">
-        <option value="all">All episodes</option><option value="future">Future episodes only</option>
-        <option value="latestSeason" selected>Latest season</option><option value="firstSeason">First season</option>
-        <option value="missing">Missing episodes</option><option value="none">Nothing (just add)</option></select></label>` : ""}
+    <mdui-select id="add-q" variant="outlined" label="Quality profile" value="${esc(profiles.some((p) => String(p.id) === prefQ) ? prefQ : String(profiles[0]?.id ?? ""))}">
+      ${profiles.map((p) => `<mdui-menu-item value="${p.id}">${esc(p.name)}</mdui-menu-item>`).join("")}</mdui-select>
+    <mdui-select id="add-root" variant="outlined" label="Folder" value="${esc(roots[0]?.path ?? "")}">
+      ${roots.map((r) => `<mdui-menu-item value="${esc(r.path)}">${esc(r.path)}</mdui-menu-item>`).join("")}</mdui-select>
+    ${kind === "shows" ? `<mdui-select id="add-mon" variant="outlined" label="Monitor" value="latestSeason">
+        <mdui-menu-item value="all">All episodes</mdui-menu-item><mdui-menu-item value="future">Future episodes only</mdui-menu-item>
+        <mdui-menu-item value="latestSeason">Latest season</mdui-menu-item><mdui-menu-item value="firstSeason">First season</mdui-menu-item>
+        <mdui-menu-item value="missing">Missing episodes</mdui-menu-item><mdui-menu-item value="none">Nothing (just add)</mdui-menu-item></mdui-select>` : ""}
     <div class="section-title" style="margin-top:16px">Download</div>
-    <label class="radio-row"><input type="radio" name="mode" value="auto" ${trackerLabel ? "" : "checked"}><div><div class="label-l">Automatic</div><div class="body-s">Best release from any tracker, now and for new episodes</div></div></label>
-    <label class="radio-row"><input type="radio" name="mode" value="pick" ${trackerLabel ? "checked" : ""}><div><div class="label-l">Let me pick the release</div><div class="body-s">${trackerLabel ? `Filtered on ${esc(trackerLabel)}` : "Choose the tracker and file yourself"}</div></div></label>
-    <button class="btn filled block" id="add-go" style="margin-top:16px">${icon("add")}Add ${kind === "shows" ? "show" : "movie"}</button>`,
+    <mdui-radio-group id="add-mode" value="${trackerLabel ? "pick" : "auto"}">
+      <mdui-radio value="auto"><div class="label-l">Automatic</div><div class="body-s">Best release from any tracker, now and for new episodes</div></mdui-radio>
+      <mdui-radio value="pick"><div class="label-l">Let me pick the release</div><div class="body-s">${trackerLabel ? `Filtered on ${esc(trackerLabel)}` : "Choose the tracker and file yourself"}</div></mdui-radio>
+    </mdui-radio-group>
+    <mdui-button variant="filled" full-width id="add-go" style="margin-top:16px">${slotIcon("add")}Add ${kind === "shows" ? "show" : "movie"}</mdui-button>`,
     (el) => {
       $("#add-go", el).onclick = async () => {
         const btn = $("#add-go", el); btn.disabled = true;
         const qp = +$("#add-q", el).value; localStorage.setItem("qp-" + service, String(qp));
-        const auto = $('input[name="mode"]:checked', el).value === "auto";
+        const auto = $("#add-mode", el).value === "auto";
         const body = { ...item, qualityProfileId: qp, rootFolderPath: $("#add-root", el).value, monitored: true };
         try {
           let added;

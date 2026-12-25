@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
 import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { kinds } from "./nav.js";
@@ -26,7 +26,7 @@ export async function loadQueue(service) {
 export async function loadLibrary() {
   const list = $("#lib-list");
   if (!kinds().length) {
-    list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
+    list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
     return;
   }
   const kind = libKind, service = svcOf(kind), shown = libCache[kind];
@@ -47,7 +47,7 @@ export async function loadLibrary() {
     renderLibrary();
   } catch (e) {
     if (shown) return fail(e);
-    list.innerHTML = empty("settings", esc(String(e)) + `<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
+    list.innerHTML = empty("settings", esc(String(e)) + `<br><br><mdui-button variant="tonal" onclick="openSettings()">Open settings</mdui-button>`);
   }
 }
 
@@ -85,7 +85,7 @@ export function renderLibrary() {
   const matching = libItems.filter((i) => !f || i.title.toLowerCase().includes(f));
   const counts = LIB_FILTERS.map(([v, label, test]) => [v, label, matching.filter(test).length]);
   $("#lib-chips").innerHTML = counts.filter(([v, , n]) => v === "all" || n || v === libFilter)
-    .map(([v, label, n]) => `<button class="chip ${libFilter === v ? "on" : ""}" data-f="${v}">${icon("check")}${label} (${n})</button>`).join("");
+    .map(([v, label, n]) => `<mdui-chip class="chip" variant="filter" ${libFilter === v ? "selected" : ""} data-f="${v}">${label} (${n})</mdui-chip>`).join("");
   const test = LIB_FILTERS.find(([v]) => v === libFilter)?.[2] || (() => true);
   const items = matching.filter(test).sort(LIB_SORTS[$("#lib-sort").value] || LIB_SORTS.az);
   if (!items.length) { $("#lib-list").innerHTML = empty(libKind === "shows" ? "tv" : "movie", f || libFilter !== "all" ? "No match" : "Nothing here yet. Add something in Discover."); return; }
@@ -109,7 +109,7 @@ export function renderLibrary() {
       <div class="grow"><div class="title-m ellipsis">${esc(i.title)}</div>
         <div class="body-s">${i.year || ""} · ${line}</div>
         ${tags ? `<div class="meta">${tags}</div>` : ""}
-        <div class="progress"><span style="width:${Math.round(pct * 100)}%"></span></div></div>
+        <mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress></div>
     </button>`;
   }).join("")}</div>`;
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
@@ -139,7 +139,7 @@ export function openSeries(id, openSeason = null) {
         arr("sonarr", "get", "/api/v3/episode", { query: { seriesId: id, includeEpisodeFile: true } }),
         loadQueue("sonarr"),
       ]);
-      $(".appbar .title-l", page.el).textContent = s.title;
+      $("mdui-top-app-bar-title", page.el).textContent = s.title;
       const st = s.statistics || {};
       const seasons = [...s.seasons].sort((a, b) => b.seasonNumber - a.seasonNumber);
       if (!openSeasons.size && seasons[0]) openSeasons.add(seasons.find((x) => x.seasonNumber > 0)?.seasonNumber ?? seasons[0].seasonNumber);
@@ -149,10 +149,10 @@ export function openSeries(id, openSeason = null) {
             <div class="body-s">${s.year || ""} · ${esc(s.network || "")} · ${esc(s.status || "")}</div>
             <div class="meta"><span class="tag">${st.episodeFileCount ?? 0}/${st.episodeCount ?? 0} episodes</span><span class="tag">${size(st.sizeOnDisk)}</span></div>
             <label class="switch-row"><span class="grow label-l">Monitored</span>
-              <span class="switch"><input type="checkbox" data-a="mon-series" ${s.monitored ? "checked" : ""}><span></span></span></label>
+              <mdui-switch data-a="mon-series" ${s.monitored ? "checked" : ""}></mdui-switch></label>
           </div></div>
-        <div class="btn-row"><button class="btn tonal" data-a="search-all">${icon("search")}Search missing</button>
-          <button class="btn outlined" data-a="delete-series">${icon("del")}Delete</button></div>
+        <div class="btn-row"><mdui-button variant="tonal" data-a="search-all">${slotIcon("search")}Search missing</mdui-button>
+          <mdui-button variant="outlined" data-a="delete-series">${slotIcon("del")}Delete</mdui-button></div>
         <p class="overview">${esc(s.overview || "")}</p>
         <div class="section-title">Seasons</div>
         ${seasons.map((se) => seasonHtml(se, eps.filter((e) => e.seasonNumber === se.seasonNumber), q, openSeasons.has(se.seasonNumber))).join("")}`;
@@ -217,13 +217,13 @@ export function seasonHtml(se, eps, q, open) {
       <div class="grow" data-a="toggle-season" data-season="${se.seasonNumber}">
         <div class="title-m">${name}</div>
         <div class="body-s">${st.episodeFileCount ?? 0}/${st.totalEpisodeCount ?? eps.length} episodes · ${size(st.sizeOnDisk)}</div></div>
-      <label class="switch"><input type="checkbox" data-a="mon-season" data-season="${se.seasonNumber}" ${se.monitored ? "checked" : ""}><span></span></label>
-      <button class="icon-btn chev" data-a="toggle-season" data-season="${se.seasonNumber}">${icon("expand")}</button>
+      <mdui-switch data-a="mon-season" data-season="${se.seasonNumber}" ${se.monitored ? "checked" : ""}></mdui-switch>
+      <mdui-button-icon class="chev" data-a="toggle-season" data-season="${se.seasonNumber}">${icon("expand")}</mdui-button-icon>
     </div>
     <div class="season-body">
       <div class="btn-row" style="padding:0 8px 8px">
-        <button class="btn tonal" data-a="search-season" data-season="${se.seasonNumber}">${icon("search")}Auto search</button>
-        <button class="btn outlined" data-a="pick-season" data-season="${se.seasonNumber}">${icon("list")}Pick release</button></div>
+        <mdui-button variant="tonal" data-a="search-season" data-season="${se.seasonNumber}">${slotIcon("search")}Auto search</mdui-button>
+        <mdui-button variant="outlined" data-a="pick-season" data-season="${se.seasonNumber}">${slotIcon("list")}Pick release</mdui-button></div>
       ${eps.map((ep) => {
         const dl = q["ep" + ep.id];
         let tag;
@@ -233,10 +233,10 @@ export function seasonHtml(se, eps, q, open) {
         else tag = ep.monitored ? `<span class="tag warn">Missing</span>` : `<span class="tag">Not monitored</span>`;
         return `<div class="ep"><div class="num">${ep.episodeNumber}</div>
           <div class="grow"><div class="ellipsis">${esc(ep.title || "TBA")}</div><div class="meta">${tag}<span class="body-s">${ep.airDateUtc ? fmtDate(ep.airDateUtc) : ""}</span></div></div>
-          <button class="icon-btn ${ep.monitored ? "on" : ""}" data-a="mon-ep" data-ep="${ep.id}" aria-label="Monitor">${icon(ep.monitored ? "bookmark" : "bookmarkOff")}</button>
-          ${ep.hasFile ? `<button class="icon-btn" data-a="del-file" data-ep="${ep.id}" aria-label="Delete file">${icon("del")}</button>`
-                       : `<button class="icon-btn" data-a="search-ep" data-ep="${ep.id}" aria-label="Search">${icon("search")}</button>`}
-          <button class="icon-btn" data-a="pick-ep" data-ep="${ep.id}" aria-label="Pick release">${icon("list")}</button>
+          <mdui-button-icon class="${ep.monitored ? "on" : ""}" data-a="mon-ep" data-ep="${ep.id}">${icon(ep.monitored ? "bookmark" : "bookmarkOff")}</mdui-button-icon>
+          ${ep.hasFile ? `<mdui-button-icon data-a="del-file" data-ep="${ep.id}" aria-label="Delete file">${icon("del")}</mdui-button-icon>`
+                       : `<mdui-button-icon data-a="search-ep" data-ep="${ep.id}" aria-label="Search">${icon("search")}</mdui-button-icon>`}
+          <mdui-button-icon data-a="pick-ep" data-ep="${ep.id}" aria-label="Pick release">${icon("list")}</mdui-button-icon>
         </div>`;
       }).join("")}
     </div></div>`;
@@ -246,7 +246,7 @@ export function openMovie(id) {
   const page = openPage("", async (c) => {
     try {
       const [m, q] = await Promise.all([arr("radarr", "get", `/api/v3/movie/${id}`), loadQueue("radarr")]);
-      $(".appbar .title-l", page.el).textContent = m.title;
+      $("mdui-top-app-bar-title", page.el).textContent = m.title;
       const dl = q[id];
       const status = dl ? `<span class="tag accent" data-hash="${dl.hash}">Downloading ${Math.round(livePct(dl) * 100)}%</span>`
         : m.hasFile ? `<span class="tag ok">On disk</span>`
@@ -258,18 +258,18 @@ export function openMovie(id) {
             <div class="body-s">${m.year || ""} · ${m.runtime ? m.runtime + " min" : ""} · ${esc(m.studio || "")}</div>
             <div class="meta">${status}</div>
             <label class="switch-row"><span class="grow label-l">Monitored</span>
-              <span class="switch"><input type="checkbox" data-a="mon" ${m.monitored ? "checked" : ""}><span></span></span></label>
+              <mdui-switch data-a="mon" ${m.monitored ? "checked" : ""}></mdui-switch></label>
           </div></div>
-        <div class="btn-row"><button class="btn tonal" data-a="search">${icon("search")}Auto search</button>
-          <button class="btn outlined" data-a="pick">${icon("list")}Pick release</button></div>
+        <div class="btn-row"><mdui-button variant="tonal" data-a="search">${slotIcon("search")}Auto search</mdui-button>
+          <mdui-button variant="outlined" data-a="pick">${slotIcon("list")}Pick release</mdui-button></div>
         <p class="overview">${esc(m.overview || "")}</p>
-        ${f ? `<div class="section-title">File</div><div class="card">
+        ${f ? `<div class="section-title">File</div><mdui-card variant="filled" class="card">
           <div class="title-s" style="word-break:break-all">${esc(f.relativePath)}</div>
           <div class="meta"><span class="tag">${esc(f.quality?.quality?.name || "")}</span><span class="tag">${size(f.size)}</span>
             ${(f.languages || []).map((l) => `<span class="tag">${esc(l.name)}</span>`).join("")}</div>
-          <div class="btn-row" style="margin-top:12px"><button class="btn text" data-a="del-file">${icon("del")}Delete file</button></div></div>` : ""}
+          <div class="btn-row" style="margin-top:12px"><mdui-button variant="text" data-a="del-file">${slotIcon("del")}Delete file</mdui-button></div></mdui-card>` : ""}
         <div class="section-title">Danger zone</div>
-        <button class="btn outlined" data-a="delete">${icon("del")}Delete movie</button>`;
+        <mdui-button variant="outlined" data-a="delete">${slotIcon("del")}Delete movie</mdui-button>`;
       c.onclick = async (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a; if (!a || a === "mon") return;
         try {

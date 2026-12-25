@@ -14,9 +14,9 @@ export const destHints = {
 export function updateDest() {
   $("#dest-hint").textContent = destHints[uploadDest];
   $("#direct-opts").hidden = uploadDest !== "direct";
-  const shows = $("#direct-lib").value === "Shows", picker = shows && !!$("#direct-show").options.length;
-  $("#direct-show-wrap").hidden = !picker;
-  $("#direct-name-wrap").hidden = !shows || (picker && $("#direct-show").value !== OTHER);
+  const shows = $("#direct-lib").value === "Shows", picker = shows && !!$("#direct-show").querySelector("mdui-menu-item");
+  $("#direct-show").hidden = !picker;
+  $("#direct-name").hidden = !shows || (picker && $("#direct-show").value !== OTHER);
   detectHint();
 }
 segmented($('[data-seg="dest"]'), (v) => { uploadDest = v; updateDest(); });
@@ -24,7 +24,7 @@ export function uploadUseServices() {
   $("#upload-torrent").hidden = !has.qbit();
   $("#upload-jellyfin").hidden = !has.jellyfin();
   const dests = [has.sonarr() && "tv", has.radarr() && "movies", "direct"].filter(Boolean);
-  $$('[data-seg="dest"] button').forEach((b) => (b.hidden = !dests.includes(b.dataset.v)));
+  $$('[data-seg="dest"] mdui-segmented-button').forEach((b) => (b.hidden = !dests.includes(b.value)));
   if (!dests.includes(uploadDest)) { uploadDest = "direct"; setSeg($('[data-seg="dest"]'), uploadDest); updateDest(); }
 }
 $("#direct-lib").addEventListener("change", updateDest);
@@ -52,9 +52,8 @@ async function fillShowPicker(match) {
   const series = (await libraryList("sonarr")).map((s) => ({ title: s.title, folder: folderOf(s.path) }))
     .filter((s) => s.folder).sort((a, b) => a.title.localeCompare(b.title));
   const sel = $("#direct-show");
-  sel.innerHTML = series.length ? series.map((s) => `<option value="${esc(s.folder)}">${esc(s.title)}</option>`).join("") + `<option value="${OTHER}">Other folder…</option>` : "";
+  sel.innerHTML = series.length ? series.map((s) => `<mdui-menu-item value="${esc(s.folder)}">${esc(s.title)}</mdui-menu-item>`).join("") + `<mdui-menu-item value="${OTHER}">Other folder…</mdui-menu-item>` : "";
   if (series.length) sel.value = (match && folderOf(match.path)) || OTHER;
-  if (series.length && !sel.value) sel.value = OTHER;
   updateDest();
 }
 function detectHint() {
@@ -149,7 +148,7 @@ $("#btn-upload").addEventListener("click", async () => {
     const lib = $("#direct-lib").value;
     const root = settings.mediaPath.replace(/\/$/, "");
     if (lib === "Shows") {
-      const picked = !$("#direct-show-wrap").hidden && $("#direct-show").value !== OTHER ? $("#direct-show").value : $("#direct-name").value;
+      const picked = !$("#direct-show").hidden && $("#direct-show").value !== OTHER ? $("#direct-show").value : $("#direct-name").value;
       const name = picked.trim().replace(/[\\/:*?"<>|]/g, "");
       if (!name) return snack("Enter the show folder name", true);
       savepath = `${root}/Shows/${name}`;

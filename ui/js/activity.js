@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail, slotIcon } from "./core.js";
 import { confirmDialog } from "./overlays.js";
 import { arr, has } from "./state.js";
 import { openSeries, openMovie, loadQueue } from "./library.js";
@@ -10,8 +10,8 @@ let section = "upcoming";
 
 export function loadActivity() {
   const seg = $('[data-seg="act"]');
-  const shown = $$("button", seg).filter((b) => SECTIONS[b.dataset.v]);
-  $$("button", seg).forEach((b) => (b.hidden = !SECTIONS[b.dataset.v]));
+  const shown = $$("mdui-segmented-button", seg).filter((b) => SECTIONS[b.value]);
+  $$("mdui-segmented-button", seg).forEach((b) => (b.hidden = !SECTIONS[b.value]));
   seg.hidden = shown.length < 2;
   loadHealth($("#act-health"));
   SECTIONS[section]($("#act-list"));
@@ -93,9 +93,9 @@ async function loadWanted(el) {
   const epTotal = eps.value?.totalRecords ?? epList.length;
   const movieList = (movies.value || []).filter((m) => m.monitored && !m.hasFile && m.isAvailable).sort((a, b) => a.title.localeCompare(b.title));
   if (!epList.length && !movieList.length) { el.innerHTML = empty("check", err ? esc(String(err.reason)) : "Nothing missing"); return; }
-  const search = (data) => `<button class="icon-btn" data-act="search" ${data} aria-label="Search">${icon("search")}</button>`;
+  const search = (data) => `<mdui-button-icon data-act="search" ${data} aria-label="Search">${icon("search")}</mdui-button-icon>`;
   el.innerHTML = `
-    <button class="btn tonal" data-act="search-all" style="margin:4px 0 8px">${icon("search")}Search all missing</button>
+    <mdui-button variant="tonal" data-act="search-all" style="margin:4px 0 8px">${slotIcon("search")}Search all missing</mdui-button>
     ${epList.length ? `<div class="section-title">Episodes (${epTotal})</div><div class="list">${epList.map((e) => row(e.series || {}, e.series?.title,
       `${epCode(e)} · ${esc(e.title || "TBA")} · ${fmtDate(e.airDateUtc)}`, "", `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`, search(`data-ep="${e.id}"`))).join("")}</div>
       ${epTotal > epList.length ? `<p class="hint">Showing the ${epList.length} most recent</p>` : ""}` : ""}
@@ -160,7 +160,7 @@ async function loadQueueSection(el) {
         <div class="body-s ellipsis" style="opacity:.8">${esc(x.title || "")}</div>
         <div class="meta">${tag}</div>
         ${problem && msgs.length ? `<div class="reasons">${msgs.slice(0, 4).map(esc).join("<br>")}</div>` : ""}</div>
-      <button class="icon-btn" data-act="remove" data-svc="${x.svc}" data-id="${x.id}" data-problem="${problem ? 1 : 0}" data-title="${esc(x.title || "")}" aria-label="Remove">${icon("del")}</button>
+      <mdui-button-icon data-act="remove" data-svc="${x.svc}" data-id="${x.id}" data-problem="${problem ? 1 : 0}" data-title="${esc(x.title || "")}" aria-label="Remove">${icon("del")}</mdui-button-icon>
     </div>`;
   };
   const problems = items.filter(isProblem), rest = items.filter((x) => !isProblem(x));
@@ -195,7 +195,7 @@ async function loadHealth(el) {
         const used = f.totalSpace ? 1 - f.freeSpace / f.totalSpace : 0;
         return `<div style="margin-top:10px"><div class="body-s" style="display:flex;gap:8px"><span class="grow ellipsis" style="flex:1">${esc(f.path)}</span>
           <span>${size(f.freeSpace)} free${f.totalSpace ? ` of ${size(f.totalSpace)}` : ""}</span></div>
-          ${f.totalSpace ? `<div class="progress"><span style="width:${Math.round(used * 100)}%;${used > 0.9 ? "background:var(--error)" : ""}"></span></div>` : ""}</div>`;
+          ${f.totalSpace ? `<mdui-linear-progress value="${used}" max="1" class="${used > 0.9 ? "full" : ""}"></mdui-linear-progress>` : ""}</div>`;
       }).join("")}
     </div></div>`;
 }
