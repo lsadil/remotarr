@@ -9,14 +9,20 @@ const DAY = 86400000;
 const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
 let section = "upcoming";
 
-function loadActivity() {
+const fetchedAt = {};
+function run(key, el, load, force) {
+  if (!force && Date.now() - (fetchedAt[key] || 0) < 30000 && el.childElementCount && !el.querySelector(".err-actions")) return;
+  fetchedAt[key] = Date.now();
+  load(el);
+}
+function loadActivity(force = false) {
   const tabs = $("#act-tabs");
   $$("mdui-tab", tabs).forEach((t) => (t.hidden = !SECTIONS[t.value]));
-  loadHealth($("#act-health"));
-  SECTIONS[section](pane($("#act-list"), section));
+  run("health", $("#act-health"), loadHealth, force);
+  run(section, pane($("#act-list"), section), SECTIONS[section], force);
 }
-tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; const p = pane($("#act-list"), v); animateIn(p, dir); SECTIONS[v](p); });
-registerView("activity", { title: "Activity", show: loadActivity });
+tabSwitcher($("#act-tabs"), $("#view-activity"), (v, dir) => { section = v; const p = pane($("#act-list"), v); animateIn(p, dir); run(v, p, SECTIONS[v]); });
+registerView("activity", { title: "Activity", show: () => loadActivity(), refresh: () => loadActivity(true) });
 
 const dayLabel = (d) => {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -97,7 +103,7 @@ async function activityAction(b) {
       if (!r.ok) return;
       await arr(b.dataset.svc, "delete", `/api/v3/queue/${b.dataset.id}`, { query: { removeFromClient: r.switches[0], blocklist: r.switches[1], skipRedownload: !r.switches[1] } });
       snack(r.switches[1] ? "Removed and blocklisted, searching again" : "Removed");
-      loadActivity();
+      loadActivity(true);
     }
     if (b.dataset.act === "search-all") {
       const r = await confirmDialog("Search all missing?", "Every tracker will be searched for each missing item. This can start many downloads.", "Search");
