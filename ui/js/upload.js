@@ -159,6 +159,7 @@ $("#btn-upload").addEventListener("click", async () => {
   if (uploadDest === "direct") {
     const lib = $("#direct-lib").value;
     const root = settings.mediaPath.replace(/\/$/, "");
+    if (!root) return snack("Set the media folder in Settings → Library and downloads first", true);
     if (lib === "Shows") {
       const picked = !$("#direct-show").hidden && $("#direct-show").value !== OTHER ? $("#direct-show").value : $("#direct-name").value;
       const name = picked.trim().replace(/[\\/:*?"<>|]/g, "");

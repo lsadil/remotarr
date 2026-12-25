@@ -131,8 +131,8 @@ export async function testConnections(out) {
 
 function libraryPage(c) {
   c.innerHTML = `
-    ${field("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
-    ${field("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}
+    ${field("preferredTracker", "Preferred tracker (preselected filter)", "text", "e.g. the indexer you use most")}
+    ${field("mediaPath", "Media folder as qBittorrent sees it", "text", "e.g. /data/Media")}
     <p class="hint">The media folder is used when a torrent is added straight to a folder instead of through Sonarr or Radarr.</p>
     ${has.jellyfin() ? `<div class="section-title">Jellyfin</div>
     <mdui-card variant="filled" class="card switch-row">

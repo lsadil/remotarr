@@ -4,12 +4,14 @@ const KEY = "remotarr-settings";
 const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
-  preferredTracker: "C411", mediaPath: "/data/Media",
+  preferredTracker: "", mediaPath: "",
   notifyDownloads: true, notifyJellyfin: true, amoled: false,
   sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 export let settings = { ...DEFAULTS };
-settings = { ...DEFAULTS, ...load(KEY, {}) };
+const saved = load(KEY, null);
+// installs from before 0.6.0 relied on these as defaults
+settings = { ...DEFAULTS, ...(saved && { preferredTracker: "C411", mediaPath: "/data/Media", ...saved }) };
 export const applyTheme = () => document.documentElement.classList.toggle("amoled", !!settings.amoled);
 applyTheme();
 document.documentElement.style.setProperty("--font-scale", window.RemotarrAndroid?.fontScale?.() || 1);
