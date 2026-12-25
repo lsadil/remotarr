@@ -293,6 +293,8 @@ body.page-open .snackbar { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 .drop svg.i { width: 32px; height: 32px; color: var(--primary); }
 .drop.has { border-style: solid; border-color: var(--primary); color: var(--on-surface); }
+.mini-select { height: 36px; max-width: 120px; border: 1px solid var(--outline-variant); border-radius: 8px; padding: 0 8px; background: var(--surface-container); color: var(--on-surface); font: inherit; flex: none; }
+.body-m { font-size: 14px; line-height: 20px; }
 .dl-head { display: flex; align-items: center; margin: 0 -8px 4px 4px; }
 .dl-head .title-m { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

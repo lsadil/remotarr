@@ -1,6 +1,6 @@
-import { $, $$, icon, esc, size, snack, fail, empty } from "./core.js";
+import { $, $$, icon, esc, size, snack, fail, empty, spinner } from "./core.js";
 import { call, rescanJellyfin } from "./state.js";
-import { stack, pushOverlay, back, openSheet, confirmDialog } from "./overlays.js";
+import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
 
 export const isPaused = (t) => /paused|stopped/i.test(t.state);
@@ -52,6 +52,7 @@ export function renderDownloads() {
     $("[data-p]", row).style.width = `${Math.round(t.progress * 100)}%`;
   }
   if (selecting) paintSelBar();
+  paintDetail();
 }
 
 async function qbControl(run, done) {
@@ -157,29 +158,87 @@ $("#dl-view").addEventListener("click", (e) => {
   if (swallowClick) { swallowClick = false; return; }
   const row = e.target.closest(".dl[data-h]"); if (!row) return;
   if (selecting) return toggleSel(row.dataset.h);
-  const t = qb.t[row.dataset.h]; if (!t) return;
-  const paused = isPaused(t);
-  openSheet(`
-    <div class="title-m" style="word-break:break-word">${esc(t.name)}</div>
-    <div class="body-s" style="margin-top:4px">${size(t.size)} · ${esc(t.category || "no category")}</div>
-    <div class="btn-row" style="margin-top:20px">
-      <button class="btn tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</button>
-      <button class="btn outlined" data-a="delete">${icon("del")}Delete</button>
-    </div>`, (el) => {
-    el.onclick = async (ev) => {
-      const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
+  if (qb.t[row.dataset.h]) openTorrent(row.dataset.h);
+});
+
+const PRIOS = [[0, "Skip"], [1, "Normal"], [6, "High"], [7, "Maximum"]];
+const TRACKER_STATUS = ["Disabled", "Not contacted", "Working", "Updating", "Not working"];
+let detail = null;
+
+function paintDetail() {
+  if (!detail) return;
+  if (!document.body.contains(detail.el)) { detail = null; return; }
+  const t = qb.t[detail.hash]; if (!t) return;
+  $("[data-l]", detail.el).textContent = dlLine(t);
+  $("[data-p]", detail.el).style.width = `${Math.round(t.progress * 100)}%`;
+}
+
+function openTorrent(hash) {
+  const page = openPage(qb.t[hash].name, async (c) => {
+    c.innerHTML = spinner();
+    const get = (path) => call("qbit", { method: "get", path, params: [["hash", hash]] });
+    let p, files, trackers;
+    try { [p, files, trackers] = await Promise.all([get("/api/v2/torrents/properties"), get("/api/v2/torrents/files"), get("/api/v2/torrents/trackers")]); }
+    catch (err) { c.innerHTML = empty("download", esc(String(err))); return; }
+    const t = qb.t[hash] || {}, paused = isPaused(t);
+    const prio = (v) => PRIOS.some(([n]) => n === v) ? PRIOS : [...PRIOS, [v, `Priority ${v}`]];
+    const real = trackers.filter((x) => !String(x.url).startsWith("** ["));
+    const top = files[0]?.name.split("/")[0] + "/";
+    const cut = files.length > 1 && files.every((f) => f.name.startsWith(top)) ? top.length : 0;
+    const list = files.map((f, i) => ({ ...f, id: f.index ?? i, label: f.name.slice(cut) }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+    c.innerHTML = `
+      <div class="title-m" style="word-break:break-word">${esc(t.name)}</div>
+      <div class="body-s" data-l style="margin-top:4px">${esc(dlLine(t))}</div>
+      <div class="progress"><span data-p style="width:${Math.round((t.progress || 0) * 100)}%"></span></div>
+      <div class="meta">
+        <span class="tag">${size(p.total_size)}</span>
+        <span class="tag">Ratio ${Number(p.share_ratio || 0).toFixed(2)}</span>
+        <span class="tag">Seeds ${p.seeds ?? 0} (${p.seeds_total ?? "?"})</span>
+        <span class="tag">Peers ${p.peers ?? 0} (${p.peers_total ?? "?"})</span>
+        ${t.category ? `<span class="tag">${esc(t.category)}</span>` : ""}
+      </div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</button>
+        <button class="btn outlined" data-a="recheck">Recheck</button>
+        <button class="btn outlined" data-a="reannounce">Reannounce</button>
+        <button class="btn outlined" data-a="delete">${icon("del")}Delete</button>
+      </div>
+      <div class="section-title">Files (${files.length})</div>
+      <div class="list">${list.slice(0, 300).map((f) => `<div class="row" style="padding:8px 0">
+        <div class="grow"><div class="body-m" style="word-break:break-word">${esc(f.label)}</div>
+          <div class="body-s">${size(f.size)} · ${Math.round(f.progress * 100)}%</div></div>
+        <select class="mini-select" data-file="${f.id}">${prio(f.priority).map(([n, l]) => `<option value="${n}" ${n === f.priority ? "selected" : ""}>${l}</option>`).join("")}</select>
+      </div>`).join("")}</div>
+      ${files.length > 300 ? `<p class="hint">${files.length - 300} more files not shown</p>` : ""}
+      <div class="section-title">Trackers</div>
+      ${real.length ? `<div class="list">${real.map((x) => `<div class="row" style="padding:8px 0"><div class="grow">
+        <div class="body-m ellipsis">${esc(x.url)}</div>
+        <div class="body-s">${TRACKER_STATUS[x.status] ?? x.status}${x.msg ? " · " + esc(x.msg) : ""} · ${x.num_seeds ?? 0} seeds</div></div></div>`).join("")}</div>` : `<p class="body-s">No trackers</p>`}
+      <div class="section-title">Location</div>
+      <p class="body-s" style="word-break:break-all;margin:0">${esc(p.save_path)}</p>`;
+    detail = { hash, el: c };
+    c.onchange = async (e) => {
+      const s = e.target.closest("[data-file]"); if (!s) return;
+      try { await call("qbit", { method: "post", path: "/api/v2/torrents/filePrio", params: [["hash", hash], ["id", s.dataset.file], ["priority", s.value]] }); snack("Priority set"); }
+      catch (err) { fail(err); page.refresh(); }
+    };
+    c.onclick = async (e) => {
+      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
       try {
-        if (a === "toggle") {
-          await (paused ? qbAction("start", "resume", t.hash) : qbAction("stop", "pause", t.hash));
-          await back(); snack(paused ? "Resumed" : "Paused");
-        }
+        if (a === "toggle") { await (paused ? qbAction("start", "resume", hash) : qbAction("stop", "pause", hash)); snack(paused ? "Resumed" : "Paused"); }
+        if (a === "recheck") { await qbAction("recheck", null, hash); snack("Rechecking"); }
+        if (a === "reannounce") { await qbAction("reannounce", null, hash); snack("Reannounced"); }
         if (a === "delete") {
-          await back();
           const r = await confirmDialog("Delete torrent?", esc(t.name), "Delete", "Also delete downloaded files", true);
-          if (r.ok) { await qbAction("delete", null, t.hash, [["deleteFiles", String(r.checked)]]); if (r.checked) rescanJellyfin(); snack("Deleted"); }
+          if (!r.ok) return;
+          await qbAction("delete", null, hash, [["deleteFiles", String(r.checked)]]);
+          if (r.checked) rescanJellyfin();
+          snack("Deleted"); qb.rid = 0; tick(); return back();
         }
-        qb.rid = 0; tick();
+        qb.rid = 0; await tick(); page.refresh();
       } catch (err) { fail(err); }
     };
-  });
-});
+  }, `<button class="icon-btn" data-a="refresh" aria-label="Refresh">${icon("refresh")}</button>`);
+  $("[data-a=refresh]", page.el).onclick = () => page.refresh();
+}
