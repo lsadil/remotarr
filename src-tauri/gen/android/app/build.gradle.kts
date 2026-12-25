@@ -37,7 +37,9 @@ android {
     defaultConfig {
         // WatchService's HttpURLConnection needs this; Rust's HTTP doesn't
         manifestPlaceholders["usesCleartextTraffic"] = "true"
-        applicationId = "dev.adil.remotarr"
+        val beta = project.hasProperty("beta")
+        applicationId = if (beta) "dev.adil.remotarr.beta" else "dev.adil.remotarr"
+        manifestPlaceholders["appLabel"] = if (beta) "Remotarr Beta" else "Remotarr"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
