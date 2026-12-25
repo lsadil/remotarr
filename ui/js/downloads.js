@@ -51,7 +51,7 @@ function renderDownloads() {
           <div class="body-s" data-l></div>
           <mdui-linear-progress data-p max="1"></mdui-linear-progress>
         </div>
-      </div>`).join("")}</div>` : empty("download", dlFiltered() || q ? "No match" : "Nothing here");
+      </div>`).join("")}</div>` : empty("download", dlFiltered() || q ? "No match" : "No torrents yet");
     const shown = new Set(list.map((t) => t.hash));
     for (const h of sel) if (!shown.has(h)) sel.delete(h);
     if (selecting && !sel.size && stack[stack.length - 1] === selEntry) exitSelect();
@@ -60,7 +60,9 @@ function renderDownloads() {
   for (const t of list) {
     const row = $(`.dl[data-h="${t.hash}"]`, el); if (!row) continue;
     $("[data-l]", row).textContent = dlLine(t);
-    $("[data-p]", row).value = t.progress;
+    const bar = $("[data-p]", row);
+    bar.value = t.progress;
+    bar.hidden = t.progress >= 1;
   }
   if (selecting) paintSelBar();
   paintDetail();
