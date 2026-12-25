@@ -218,3 +218,10 @@ mdui-navigation-bar-item[value=activity][active] svg[slot=active-icon] { animati
 @keyframes pop { from { opacity: 0; transform: scale(.6); } }
 #appbar > mdui-button-icon, #add-fab { animation: pop .22s cubic-bezier(.2, 0, 0, 1); }
 #appbar > mdui-button-icon { transition: color .2s, background-color .2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page, .sheet { transform: none; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .page.in, .sheet.in { opacity: 1; pointer-events: auto; }
+  mdui-navigation-bar-item svg[slot=active-icon], #appbar > mdui-button-icon, #add-fab { animation: none !important; }
+  .fold-head .chev, .season-head .chev { transition: none; }
+}

@@ -140,8 +140,10 @@ function onSwipe(area, cb) {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 700) cb(dx < 0 ? 1 : -1);
   }, { passive: true });
 }
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 export function animateIn(el, dir = 0) {
   el.getAnimations().forEach((a) => a.cancel());
+  if (reducedMotion.matches) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
   const from = dir ? { opacity: 0, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
   return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 220 : 180, easing: "cubic-bezier(.2, 0, 0, 1)" });
 }
