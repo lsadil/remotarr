@@ -44,14 +44,25 @@ const DEFAULTS = {
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
   notifyDownloads: true, notifyJellyfin: true,
+  // Each service can be turned off; existing setups (no key saved yet) keep everything on.
+  sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 let settings = { ...DEFAULTS };
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
 const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {} };
+/** Service on in Settings and given a URL. */
+const has = {
+  sonarr: () => !!(settings.sonarrEnabled && settings.sonarrUrl),
+  radarr: () => !!(settings.radarrEnabled && settings.radarrUrl),
+  qbit: () => !!(settings.qbitEnabled && settings.qbitUrl),
+  jellyfin: () => !!(settings.jellyfinEnabled && settings.jellyfinUrl),
+};
+// A service that is turned off is sent blank, so Rust refuses any stray call to it.
 const cfg = () => ({
-  sonarrUrl: settings.sonarrUrl, sonarrKey: settings.sonarrKey, radarrUrl: settings.radarrUrl, radarrKey: settings.radarrKey,
-  qbitUrl: settings.qbitUrl, qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
-  jellyfinUrl: settings.jellyfinUrl, jellyfinKey: settings.jellyfinKey,
+  sonarrUrl: settings.sonarrEnabled ? settings.sonarrUrl : "", sonarrKey: settings.sonarrKey,
+  radarrUrl: settings.radarrEnabled ? settings.radarrUrl : "", radarrKey: settings.radarrKey,
+  qbitUrl: settings.qbitEnabled ? settings.qbitUrl : "", qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
+  jellyfinUrl: settings.jellyfinEnabled ? settings.jellyfinUrl : "", jellyfinKey: settings.jellyfinKey,
 });
 
 // Android only (MainActivity.Bridge): the background watcher that posts "download finished" /
@@ -59,10 +70,11 @@ const cfg = () => ({
 const androidApp = window.RemotarrAndroid || null;
 function syncWatcher() {
   try {
+    const c = cfg();
     androidApp?.configure(JSON.stringify({
-      qbitUrl: settings.qbitUrl, qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
-      jellyfinUrl: settings.jellyfinUrl, jellyfinKey: settings.jellyfinKey,
-      notifyDownloads: !!settings.notifyDownloads, notifyJellyfin: !!settings.notifyJellyfin,
+      qbitUrl: c.qbitUrl, qbitUser: c.qbitUser, qbitPass: c.qbitPass,
+      jellyfinUrl: c.jellyfinUrl, jellyfinKey: c.jellyfinKey,
+      notifyDownloads: !!settings.notifyDownloads && has.qbit(), notifyJellyfin: !!settings.notifyJellyfin && has.jellyfin(),
     }));
   } catch (e) { console.warn("watcher", e); }
 }
@@ -183,7 +195,38 @@ function confirmDialog(title, body, okLabel = "OK", switchLabel = null, danger =
 // ------------------------------------------------------------------ navigation
 const titles = { library: "Library", discover: "Discover", downloads: "Downloads", upload: "Upload" };
 let currentView = "library";
+// ------------------------------------------------------------------ enabled services
+/** Library kinds whose service is on. */
+const kinds = () => [has.sonarr() && "shows", has.radarr() && "movies"].filter(Boolean);
+function visibleViews() {
+  const v = [];
+  if (kinds().length) v.push("library", "discover");
+  if (has.qbit()) v.push("downloads");
+  if (has.qbit() || has.jellyfin()) v.push("upload");
+  return v;
+}
+const setSeg = (el, v) => $$("button", el).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+/** Show only what the enabled services can do: tabs, Shows/Movies switches, upload parts. */
+function applyServices() {
+  const views = visibleViews();
+  $$("#navbar button").forEach((b) => (b.hidden = !views.includes(b.dataset.view)));
+  const k = kinds();
+  for (const el of [$('[data-seg="lib"]'), $('[data-seg="disc"]')]) {
+    $$("button", el).forEach((b) => (b.hidden = !k.includes(b.dataset.v)));
+    el.hidden = k.length < 2; // a single kind needs no switch
+  }
+  if (k.length && !k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
+  if (k.length && !k.includes(discKind)) { setSeg($('[data-seg="disc"]'), k[0]); setDiscKind(k[0]); }
+  $("#upload-torrent").hidden = !has.qbit();
+  $("#upload-jellyfin").hidden = !has.jellyfin();
+  const dests = [has.sonarr() && "tv", has.radarr() && "movies", "direct"].filter(Boolean);
+  $$('[data-seg="dest"] button').forEach((b) => (b.hidden = !dests.includes(b.dataset.v)));
+  if (!dests.includes(uploadDest)) { uploadDest = "direct"; setSeg($('[data-seg="dest"]'), uploadDest); updateDest(); }
+}
+
 function showView(v) {
+  const views = visibleViews();
+  if (!views.includes(v)) v = views[0] || "library";
   if (v !== "downloads") exitSelect();
   currentView = v;
   $("#btn-select").hidden = v !== "downloads";
@@ -224,6 +267,10 @@ async function loadQueue(service) {
 
 async function loadLibrary() {
   const list = $("#lib-list");
+  if (!kinds().length) {
+    list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
+    return;
+  }
   list.innerHTML = spinner();
   const service = svcOf(libKind);
   try {
@@ -538,11 +585,11 @@ $("#disc-trackers").addEventListener("click", (e) => {
   $$(".chip", $("#disc-trackers")).forEach((x) => x.classList.toggle("on", x === c));
   snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
-segmented($('[data-seg="disc"]'), (v) => {
+function setDiscKind(v) {
   discKind = v; discResults = []; $("#disc-list").innerHTML = "";
   $("#disc-query").placeholder = v === "shows" ? "Search a new show" : "Search a new movie";
-  loadTrackerChips();
-});
+}
+segmented($('[data-seg="disc"]'), (v) => { setDiscKind(v); loadTrackerChips(); });
 
 $("#disc-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -719,7 +766,7 @@ function updateLive() {
 }
 let ticking = false;
 async function tick() {
-  if (ticking || document.hidden || !settings.qbitUrl) return;
+  if (ticking || document.hidden || !has.qbit()) return;
   if (currentView !== "downloads" && !$("[data-hash]")) return;
   ticking = true;
   await qbSync();
@@ -910,6 +957,10 @@ function openSettings() {
     `<label class="field"><span>${label}</span><input data-k="${k}" type="${type}" value="${esc(settings[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
   const sw = (k, label, hint) => `<label class="switch-row"><div class="grow"><div class="label-l">${label}</div><div class="body-s">${hint}</div></div>
     <span class="switch"><input type="checkbox" data-k="${k}" ${settings[k] ? "checked" : ""}><span></span></span></label>`;
+  /** A service section: on/off switch in its header; its fields fold away when it's off. */
+  const svc = (k, name, use, fields) => `<label class="svc-head"><div class="grow"><div class="section-title">${name}</div><div class="body-s">${use}</div></div>
+    <span class="switch"><input type="checkbox" data-k="${k}" data-svc ${settings[k] ? "checked" : ""}><span></span></span></label>
+    <div class="svc-body" ${settings[k] ? "" : "hidden"}>${fields}</div>`;
   const page = openPage("Settings", (c) => {
     c.innerHTML = `
       <div class="card filled"><div class="title-s">Quick fill</div>
@@ -917,10 +968,10 @@ function openSettings() {
         <div style="display:flex;gap:8px;align-items:center"><label class="field" style="flex:1;margin:0;--bg-field:var(--surface-container-highest)"><span>PC address</span>
           <input id="host" placeholder="192.168.1.23" inputmode="decimal"></label>
           <button class="btn tonal" id="fill">Fill</button></div></div>
-      <div class="section-title">Sonarr</div>${f("sonarrUrl", "URL", "url", "http://192.168.1.23:8989")}${f("sonarrKey", "API key", "password")}
-      <div class="section-title">Radarr</div>${f("radarrUrl", "URL", "url", "http://192.168.1.23:7878")}${f("radarrKey", "API key", "password")}
-      <div class="section-title">qBittorrent</div>${f("qbitUrl", "URL", "url", "http://192.168.1.23:8080")}${f("qbitUser", "Username")}${f("qbitPass", "Password", "password")}
-      <div class="section-title">Jellyfin</div>${f("jellyfinUrl", "URL", "url", "http://192.168.1.23:8096")}${f("jellyfinKey", "API key", "password")}
+      ${svc("sonarrEnabled", "Sonarr", "Shows", f("sonarrUrl", "URL", "url", "http://192.168.1.23:8989") + f("sonarrKey", "API key", "password"))}
+      ${svc("radarrEnabled", "Radarr", "Movies", f("radarrUrl", "URL", "url", "http://192.168.1.23:7878") + f("radarrKey", "API key", "password"))}
+      ${svc("qbitEnabled", "qBittorrent", "Downloads and uploads", f("qbitUrl", "URL", "url", "http://192.168.1.23:8080") + f("qbitUser", "Username") + f("qbitPass", "Password", "password"))}
+      ${svc("jellyfinEnabled", "Jellyfin", "Library scan and new-episode alerts", f("jellyfinUrl", "URL", "url", "http://192.168.1.23:8096") + f("jellyfinKey", "API key", "password"))}
       <div class="section-title">Preferences</div>
       ${f("preferredTracker", "Preferred tracker (preselected filter)", "text", "C411")}
       ${f("mediaPath", "Media folder as qBittorrent sees it", "text", "/data/Media")}
@@ -944,6 +995,10 @@ function openSettings() {
     const read = () => {
       $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
       saveSettings(); syncWatcher(); for (const k in cache) delete cache[k];
+      applyServices(); showView(currentView); // tabs follow the services that are on
+    };
+    c.onchange = (e) => {
+      if (e.target.matches("[data-svc]")) e.target.closest(".svc-head").nextElementSibling.hidden = !e.target.checked;
     };
     $("#save", c).onclick = () => { read(); snack("Saved"); };
     $("#allow-notif", c)?.addEventListener("click", () => androidApp.openNotificationSettings());
@@ -951,13 +1006,14 @@ function openSettings() {
       read();
       const out = $("#test-out", c);
       const checks = [
-        ["Sonarr", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
-        ["Radarr", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
-        ["qBittorrent", () => call("qbit_list").then((l) => `${l.length} torrent(s)`)],
-        ["Jellyfin", () => call("jellyfin_ping")],
+        ["Sonarr", "sonarrEnabled", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
+        ["Radarr", "radarrEnabled", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
+        ["qBittorrent", "qbitEnabled", () => call("qbit_list").then((l) => `${l.length} torrent(s)`)],
+        ["Jellyfin", "jellyfinEnabled", () => call("jellyfin_ping")],
       ];
-      out.innerHTML = checks.map(([n]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div><div class="body-s">Testing…</div></div></div>`).join("");
-      await Promise.all(checks.map(async ([n, fn]) => {
+      out.innerHTML = checks.map(([n, k]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>
+        <div class="body-s">${settings[k] ? "Testing…" : "Turned off"}</div></div></div>`).join("");
+      await Promise.all(checks.filter(([, k]) => settings[k]).map(async ([n, , fn]) => {
         const row = $(`[data-n="${n}"]`, out);
         try { const r = await fn(); $(".status-dot", row).classList.add("ok"); $(".body-s", row).textContent = r; }
         catch (err) { $(".status-dot", row).classList.add("bad"); $(".body-s", row).textContent = String(err); }
@@ -971,9 +1027,10 @@ window.openSettings = openSettings;
 // ================================================================== start
 hydrateIcons();
 updateDest();
+applyServices();
 // A tapped notification opens its tab (cold start: asked here; app already open: remotarrOpen).
 window.remotarrOpen = (v) => { if (titles[v]) showView(v); };
 const launchView = androidApp?.takeLaunchView?.() || "";
-showView(titles[launchView] ? launchView : "library");
-if (!settings.sonarrUrl && !settings.radarrUrl) openSettings();
+showView(titles[launchView] ? launchView : "library"); // falls back to the first tab that's on
+if (!Object.values(has).some((h) => h())) openSettings();
 syncWatcher();
