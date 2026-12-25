@@ -151,5 +151,6 @@ function renderSettings() {
 }
 export const openSettings = () => showView("settings");
 window.openSettings = openSettings;
-registerView("settings", { title: "Settings", show: renderSettings, refresh: false });
+let drawn = false;
+registerView("settings", { title: "Settings", show: () => { if (!drawn) { drawn = true; renderSettings(); } }, refresh: false });
 

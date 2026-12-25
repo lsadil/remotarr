@@ -32,10 +32,13 @@ export function showView(v) {
   $("#btn-filter").classList.toggle("on", !!def.filter?.active());
   $("#navbar").value = v;
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
-  animateIn($("#view-" + v), dir);
+  const view = $("#view-" + v), seen = view.dataset.seen;
+  view.dataset.seen = "1";
   $("#appbar-title").textContent = def.title;
   window.scrollTo(0, 0);
-  def.show?.();
+  const anim = animateIn(view);
+  if (seen && def.show) anim.finished.then(() => currentView === v && def.show(), () => {});
+  else def.show?.();
 }
 
 $("#navbar").addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });

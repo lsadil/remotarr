@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, fmtDate, snack, fail, spinner, empty, epCode, fold, animateIn, tabSwitcher } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, fmtDate, snack, fail, empty, epCode, fold, animateIn, tabSwitcher, paint, loading } from "./core.js";
 import { has, arr, kinds } from "./state.js";
 import { confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -35,7 +35,7 @@ function statusTag(hasFile, dl, date) {
 }
 
 async function loadUpcoming(el) {
-  el.innerHTML = spinner();
+  loading(el, "upcoming");
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const from = new Date(+start - DAY).toISOString(), to = new Date(+start + 22 * DAY).toISOString();
   const jobs = [];
@@ -57,14 +57,14 @@ async function loadUpcoming(el) {
   const results = await Promise.allSettled(jobs);
   const failed = results.find((r) => r.status === "rejected");
   const entries = results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).sort((a, b) => new Date(a.date) - new Date(b.date));
-  if (!entries.length) { el.innerHTML = empty("event", failed ? esc(String(failed.reason)) : "Nothing coming up in the next three weeks"); return; }
+  if (!entries.length) { paint(el, empty("event", failed ? esc(String(failed.reason)) : "Nothing coming up in the next three weeks")); return; }
   const days = [];
   for (const e of entries) {
     const label = dayLabel(e.date);
     if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
     days.at(-1).rows.push(e.html);
   }
-  el.innerHTML = days.map((d) => `<div class="section-title">${d.label}</div><div class="list">${d.rows.join("")}</div>`).join("");
+  paint(el, days.map((d) => `<div class="section-title">${d.label}</div><div class="list">${d.rows.join("")}</div>`).join(""));
 }
 
 function row(item, title, sub, tag, data, action = "") {
@@ -81,7 +81,7 @@ $("#act-list").addEventListener("click", async (e) => {
 });
 
 async function loadWanted(el) {
-  el.innerHTML = spinner();
+  loading(el, "wanted");
   const [eps, movies] = await Promise.allSettled([
     has.sonarr() ? arr("sonarr", "get", "/api/v3/wanted/missing", { query: { page: 1, pageSize: 100, includeSeries: true, monitored: true } }) : null,
     has.radarr() ? arr("radarr", "get", "/api/v3/movie") : null,
@@ -90,15 +90,15 @@ async function loadWanted(el) {
   const epList = (eps.value?.records || []).sort((a, b) => new Date(b.airDateUtc) - new Date(a.airDateUtc));
   const epTotal = eps.value?.totalRecords ?? epList.length;
   const movieList = (movies.value || []).filter((m) => m.monitored && !m.hasFile && m.isAvailable).sort((a, b) => a.title.localeCompare(b.title));
-  if (!epList.length && !movieList.length) { el.innerHTML = empty("check", err ? esc(String(err.reason)) : "Nothing missing"); return; }
+  if (!epList.length && !movieList.length) { paint(el, empty("check", err ? esc(String(err.reason)) : "Nothing missing")); return; }
   const search = (data) => `<mdui-button-icon data-act="search" ${data} aria-label="Search">${icon("search")}</mdui-button-icon>`;
-  el.innerHTML = `
+  paint(el, `
     <mdui-button variant="tonal" data-act="search-all" style="margin:4px 0 8px">${slotIcon("search")}Search all missing</mdui-button>
     ${epList.length ? `<div class="section-title">Episodes (${epTotal})</div><div class="list">${epList.map((e) => row(e.series || {}, e.series?.title,
       `${epCode(e.seasonNumber, e.episodeNumber)} · ${esc(e.title || "TBA")} · ${fmtDate(e.airDateUtc)}`, "", `data-series="${e.seriesId}" data-season="${e.seasonNumber}"`, search(`data-ep="${e.id}"`))).join("")}</div>
       ${epTotal > epList.length ? `<p class="hint">Showing the ${epList.length} most recent</p>` : ""}` : ""}
     ${movieList.length ? `<div class="section-title">Movies (${movieList.length})</div><div class="list">${movieList.map((m) => row(m, m.title,
-      `${m.year || ""}`, "", `data-movie="${m.id}"`, search(`data-mv="${m.id}"`))).join("")}</div>` : ""}`;
+      `${m.year || ""}`, "", `data-movie="${m.id}"`, search(`data-mv="${m.id}"`))).join("")}</div>` : ""}`);
 }
 
 async function activityAction(b) {
@@ -132,14 +132,14 @@ const isProblem = (x) => x.trackedDownloadStatus === "warning" || x.trackedDownl
 const STATES = { downloading: "Downloading", importPending: "Waiting to import", importing: "Importing", imported: "Imported", importBlocked: "Import blocked", failedPending: "Failed", failed: "Failed", paused: "Paused", queued: "Queued" };
 
 async function loadQueueSection(el) {
-  el.innerHTML = spinner();
+  loading(el, "queue");
   const res = await Promise.allSettled([
     has.sonarr() ? arr("sonarr", "get", "/api/v3/queue", { query: { pageSize: 100, includeSeries: true, includeEpisode: true } }) : null,
     has.radarr() ? arr("radarr", "get", "/api/v3/queue", { query: { pageSize: 100, includeMovie: true } }) : null,
   ]);
   const err = res.find((r) => r.status === "rejected");
   const items = res.flatMap((r, i) => (r.value?.records || []).map((x) => ({ ...x, svc: i ? "radarr" : "sonarr" })));
-  if (!items.length) { el.innerHTML = empty("download", err ? esc(String(err.reason)) : "The queue is empty"); return; }
+  if (!items.length) { paint(el, empty("download", err ? esc(String(err.reason)) : "The queue is empty")); return; }
   const queueRow = (x) => {
     const problem = isProblem(x);
     const media = x.svc === "sonarr" ? x.series || {} : x.movie || {};
@@ -162,8 +162,8 @@ async function loadQueueSection(el) {
     </div>`;
   };
   const problems = items.filter(isProblem), rest = items.filter((x) => !isProblem(x));
-  el.innerHTML = (problems.length ? `<div class="section-title">Needs attention (${problems.length})</div><div class="list">${problems.map(queueRow).join("")}</div>` : "")
-    + (rest.length ? `<div class="section-title">In progress (${rest.length})</div><div class="list">${rest.map(queueRow).join("")}</div>` : "");
+  paint(el, (problems.length ? `<div class="section-title">Needs attention (${problems.length})</div><div class="list">${problems.map(queueRow).join("")}</div>` : "")
+    + (rest.length ? `<div class="section-title">In progress (${rest.length})</div><div class="list">${rest.map(queueRow).join("")}</div>` : ""));
 }
 
 async function loadHealth(el) {
@@ -182,7 +182,7 @@ async function loadHealth(el) {
   const free = roots.length ? Math.min(...roots.map((f) => f.freeSpace ?? Infinity)) : null;
   const title = errors ? `${errors} error${errors > 1 ? "s" : ""}${warnings ? `, ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}`
     : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "All good";
-  el.innerHTML = fold(title, free != null && free !== Infinity ? `${size(free)} free` : "Server health", `${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
+  paint(el, fold(title, free != null && free !== Infinity ? `${size(free)} free` : "Server health", `${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
         <div class="grow body-m">${esc(x.message)}</div></div>`).join("")}
       ${roots.map((f) => {
         const used = f.totalSpace ? 1 - f.freeSpace / f.totalSpace : 0;
@@ -190,5 +190,5 @@ async function loadHealth(el) {
           <span>${size(f.freeSpace)} free${f.totalSpace ? ` of ${size(f.totalSpace)}` : ""}</span></div>
           ${f.totalSpace ? `<mdui-linear-progress value="${used}" max="1" class="${used > 0.9 ? "full" : ""}"></mdui-linear-progress>` : ""}</div>`;
       }).join("")}`,
-    { open: !!errors, lead: `<span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>` });
+    { open: !!errors, lead: `<span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>` }));
 }

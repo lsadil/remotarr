@@ -113,7 +113,7 @@ function paintSelBar() {
 }
 
 $("#btn-select").onclick = () => enterSelect(null);
-registerView("downloads", { title: "Downloads", show: () => { redrawDownloads(); tick(); }, search: true, select: true, fab: true, filter: { open: openDownloadsSheet, active: dlFiltered } });
+registerView("downloads", { title: "Downloads", show: () => { renderDownloads(); tick(); }, search: true, select: true, fab: true, filter: { open: openDownloadsSheet, active: dlFiltered } });
 onLeaveView((v) => { if (v !== "downloads") exitSelect(); });
 onSync(() => { if (currentView === "downloads") renderDownloads(); });
 onSearch("downloads", { placeholder: () => "Search downloads", input: () => { redrawDownloads(); renderDownloads(); } });

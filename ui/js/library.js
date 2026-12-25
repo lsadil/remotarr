@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, load, save, forget, renderTabs, animateIn, tabSwitcher } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, load, save, forget, renderTabs, animateIn, tabSwitcher, paint } from "./core.js";
 import { settings, arr, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
@@ -112,9 +112,9 @@ function renderLibrary() {
   const items = libItems.filter((i) => (!f || i.title.toLowerCase().includes(f)) && passes(i)).sort(sorter(kindSorts(), libView, "az"));
   if (currentView === "library") $("#btn-filter").classList.toggle("on", libFiltered());
   if (!items.length) { $("#lib-list").innerHTML = empty(category(libKind).icon, f || libFiltered() ? "No match" : "Nothing here yet. Add something in Discover."); return; }
-  $("#lib-list").innerHTML = libView.display === "list"
+  paint($("#lib-list"), libView.display === "list"
     ? `<div class="list">${items.map(libRow).join("")}</div>`
-    : `<div class="lib-grid">${items.map(libTile).join("")}</div>`;
+    : `<div class="lib-grid">${items.map(libTile).join("")}</div>`);
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
 const libTabs = tabSwitcher($("#lib-tabs"), $("#view-library"), (v, dir) => { libKind = v; animateIn($("#lib-list"), dir); loadLibrary(); });

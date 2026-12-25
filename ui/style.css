@@ -204,12 +204,14 @@ mdui-linear-progress.full { --mdui-color-primary: var(--mdui-color-error); }
 #view-downloads { padding-bottom: 72px; }
 
 .cat-tabs { margin: -8px -16px 8px; }
-@keyframes in-next { from { opacity: 0; transform: translateX(32px); } }
-@keyframes in-prev { from { opacity: 0; transform: translateX(-32px); } }
-@keyframes in-fade { from { opacity: 0; transform: translateY(6px); } }
-.in-next { animation: in-next .24s cubic-bezier(.2, 0, 0, 1); }
-.in-prev { animation: in-prev .24s cubic-bezier(.2, 0, 0, 1); }
-.in-fade { animation: in-fade .2s cubic-bezier(.2, 0, 0, 1); }
+mdui-navigation-bar-item[active] svg[slot=active-icon] { animation: nav-pop .4s cubic-bezier(.2, 0, 0, 1); }
+mdui-navigation-bar-item[value=discover][active] svg[slot=active-icon], mdui-navigation-bar-item[value=settings][active] svg[slot=active-icon] { animation-name: nav-spin; }
+mdui-navigation-bar-item[value=downloads][active] svg[slot=active-icon] { animation-name: nav-drop; }
+mdui-navigation-bar-item[value=activity][active] svg[slot=active-icon] { animation-name: nav-swing; }
+@keyframes nav-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } }
+@keyframes nav-spin { from { transform: rotate(-120deg) scale(.7); } }
+@keyframes nav-drop { 0% { transform: translateY(-8px); opacity: .3; } 60% { transform: translateY(2px); } }
+@keyframes nav-swing { 0% { transform: rotate(-18deg) scale(.8); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-4deg); } }
 @keyframes pop { from { opacity: 0; transform: scale(.6); } }
 #appbar > mdui-button-icon, #add-fab { animation: pop .22s cubic-bezier(.2, 0, 0, 1); }
 #appbar > mdui-button-icon { transition: color .2s, background-color .2s; }
