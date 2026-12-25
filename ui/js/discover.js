@@ -1,11 +1,10 @@
-import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon, limitSegments, load, save } from "./core.js";
-import { openSearch, onSearch } from "./search.js";
-import { registerView } from "./nav.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, limitSegments, load, save } from "./core.js";
 import { settings, arr, svcOf, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
-import { openSeries, openMovie } from "./library.js";
+import { registerView } from "./nav.js";
+import { onSearch, openSearch } from "./search.js";
 import { trackerName, openReleases } from "./releases.js";
-
+import { openSeries, openMovie } from "./media-pages.js";
 export let discKind = "shows";
 export let discTracker = null; // null = automatic
 export let discResults = [];

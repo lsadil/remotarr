@@ -1,10 +1,9 @@
-import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail, slotIcon, epCode, fold } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, fmtDate, snack, fail, spinner, empty, segmented, epCode, fold } from "./core.js";
+import { has, arr, kinds } from "./state.js";
 import { confirmDialog } from "./overlays.js";
-import { arr, has } from "./state.js";
-import { openSeries, openMovie, loadQueue } from "./library.js";
-import { livePct } from "./live.js";
 import { registerView } from "./nav.js";
-
+import { livePct } from "./live.js";
+import { loadQueue, openSeries, openMovie } from "./media-pages.js";
 const DAY = 86400000;
 const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
 let section = "upcoming";

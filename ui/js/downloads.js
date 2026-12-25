@@ -1,18 +1,14 @@
-import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
-import { searchText, onSearch } from "./search.js";
-import { openFilterSheet, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
+import { $, $$, icon, esc, size, snack, fail, empty } from "./core.js";
 import { call, rescanJellyfin, currentView } from "./state.js";
-import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
-import { qb, tick, onSync } from "./live.js";
+import { stack, pushOverlay, back, confirmDialog } from "./overlays.js";
 import { registerView, onLeaveView } from "./nav.js";
-
-export const isPaused = (t) => /paused|stopped/i.test(t.state);
-export const isDone = (t) => t.progress >= 1;
-export const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`) : "";
-export const speed = (b) => `${size(b || 0)}/s`;
+import { onSearch, searchText } from "./search.js";
+import { openFilterSheet, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
+import { qb, onSync, tick } from "./live.js";
+import { isPaused, isDone, speed, isError, dlLine, qbAction } from "./qbit.js";
+import { paintDetail, openTorrent } from "./torrent-page.js";
 export let dlKey = "";
 export const redrawDownloads = () => { dlKey = ""; };
-const isError = (t) => /error|missingFiles/i.test(t.state);
 const SORTS = {
   added: { label: "Date added", asc: false, cmp: (a, b) => (a.added_on || 0) - (b.added_on || 0) },
   progress: { label: "Progress", asc: true, cmp: (a, b) => a.progress - b.progress },
@@ -32,14 +28,6 @@ export const dlFiltered = () => isFiltered(dlView.filters);
 export function openDownloadsSheet() {
   openFilterSheet([filterTab(() => DL_FILTERS, () => dlView.filters), sortTab(() => SORTS, dlView)],
     () => { dlView.save(); dlKey = ""; renderDownloads(); });
-}
-
-export function dlLine(t) {
-  if (/error|missingFiles/i.test(t.state)) return "Error";
-  if (isPaused(t)) return isDone(t) ? "Done · paused" : `Paused · ${Math.round(t.progress * 100)}%`;
-  if (isDone(t)) return `Done · ↑ ${speed(t.upspeed)}`;
-  if (/stalled|meta/i.test(t.state)) return `${Math.round(t.progress * 100)}% · waiting for peers`;
-  return `${Math.round(t.progress * 100)}% · ${speed(t.dlspeed)}${fmtEta(t.eta) ? " · " + fmtEta(t.eta) : ""}`;
 }
 
 export function renderDownloads() {
@@ -171,12 +159,6 @@ $("#dl-view").addEventListener("pointermove", (e) => {
 ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => $("#dl-view").addEventListener(ev, cancelPress));
 $("#dl-view").addEventListener("contextmenu", (e) => e.preventDefault());
 
-// qBittorrent v5 renamed pause/resume to stop/start: try new, fall back to old.
-export async function qbAction(newName, oldName, hash, extra = []) {
-  const params = [["hashes", hash], ...extra];
-  try { await call("qbit", { method: "post", path: `/api/v2/torrents/${newName}`, params }); }
-  catch (e) { if (!oldName || !/404/.test(String(e))) throw e; await call("qbit", { method: "post", path: `/api/v2/torrents/${oldName}`, params }); }
-}
 
 $("#dl-view").addEventListener("click", (e) => {
   if (swallowClick) { swallowClick = false; return; }
@@ -185,84 +167,3 @@ $("#dl-view").addEventListener("click", (e) => {
   if (qb.t[row.dataset.h]) openTorrent(row.dataset.h);
 });
 
-const PRIOS = [[0, "Skip"], [1, "Normal"], [6, "High"], [7, "Maximum"]];
-const TRACKER_STATUS = ["Disabled", "Not contacted", "Working", "Updating", "Not working"];
-let detail = null;
-
-function paintDetail() {
-  if (!detail) return;
-  if (!document.body.contains(detail.el)) { detail = null; return; }
-  const t = qb.t[detail.hash]; if (!t) return;
-  $("[data-l]", detail.el).textContent = dlLine(t);
-  $("[data-p]", detail.el).value = t.progress;
-}
-
-function openTorrent(hash) {
-  const page = openPage(qb.t[hash].name, async (c) => {
-    c.innerHTML = spinner();
-    const get = (path) => call("qbit", { method: "get", path, params: [["hash", hash]] });
-    let p, files, trackers;
-    try { [p, files, trackers] = await Promise.all([get("/api/v2/torrents/properties"), get("/api/v2/torrents/files"), get("/api/v2/torrents/trackers")]); }
-    catch (err) { c.innerHTML = empty("download", esc(String(err))); return; }
-    const t = qb.t[hash] || {}, paused = isPaused(t);
-    const prio = (v) => PRIOS.some(([n]) => n === v) ? PRIOS : [...PRIOS, [v, `Priority ${v}`]];
-    const real = trackers.filter((x) => !String(x.url).startsWith("** ["));
-    const top = files[0]?.name.split("/")[0] + "/";
-    const cut = files.length > 1 && files.every((f) => f.name.startsWith(top)) ? top.length : 0;
-    const list = files.map((f, i) => ({ ...f, id: f.index ?? i, label: f.name.slice(cut) }))
-      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-    c.innerHTML = `
-      <div class="title-m" style="word-break:break-word">${esc(t.name)}</div>
-      <div class="body-s" data-l style="margin-top:4px">${esc(dlLine(t))}</div>
-      <mdui-linear-progress data-p max="1" value="${t.progress || 0}"></mdui-linear-progress>
-      <div class="meta">
-        <span class="tag">${size(p.total_size)}</span>
-        <span class="tag">Ratio ${Number(p.share_ratio || 0).toFixed(2)}</span>
-        <span class="tag">Seeds ${p.seeds ?? 0} (${p.seeds_total ?? "?"})</span>
-        <span class="tag">Peers ${p.peers ?? 0} (${p.peers_total ?? "?"})</span>
-        ${t.category ? `<span class="tag">${esc(t.category)}</span>` : ""}
-      </div>
-      <div class="btn-row" style="margin-top:16px">
-        <mdui-button variant="tonal" data-a="toggle">${icon(paused ? "play" : "pause")}${paused ? "Resume" : "Pause"}</mdui-button>
-        <mdui-button variant="outlined" data-a="recheck">Recheck</mdui-button>
-        <mdui-button variant="outlined" data-a="reannounce">Reannounce</mdui-button>
-        <mdui-button variant="outlined" data-a="delete">${slotIcon("del")}Delete</mdui-button>
-      </div>
-      <div class="section-title">Files (${files.length})</div>
-      <div class="list">${list.slice(0, 300).map((f) => `<div class="row" style="padding:8px 0">
-        <div class="grow"><div class="body-m" style="word-break:break-word">${esc(f.label)}</div>
-          <div class="body-s">${size(f.size)} · ${Math.round(f.progress * 100)}%</div></div>
-        <mdui-select class="mini-select" variant="outlined" data-file="${f.id}" value="${f.priority}">${prio(f.priority).map(([n, l]) => `<mdui-menu-item value="${n}">${l}</mdui-menu-item>`).join("")}</mdui-select>
-      </div>`).join("")}</div>
-      ${files.length > 300 ? `<p class="hint">${files.length - 300} more files not shown</p>` : ""}
-      <div class="section-title">Trackers</div>
-      ${real.length ? `<div class="list">${real.map((x) => `<div class="row" style="padding:8px 0"><div class="grow">
-        <div class="body-m ellipsis">${esc(x.url)}</div>
-        <div class="body-s">${TRACKER_STATUS[x.status] ?? x.status}${x.msg ? " · " + esc(x.msg) : ""} · ${x.num_seeds ?? 0} seeds</div></div></div>`).join("")}</div>` : `<p class="body-s">No trackers</p>`}
-      <div class="section-title">Location</div>
-      <p class="body-s" style="word-break:break-all;margin:0">${esc(p.save_path)}</p>`;
-    detail = { hash, el: c };
-    c.onchange = async (e) => {
-      const s = e.target.closest("[data-file]"); if (!s) return;
-      try { await call("qbit", { method: "post", path: "/api/v2/torrents/filePrio", params: [["hash", hash], ["id", s.dataset.file], ["priority", s.value]] }); snack("Priority set"); }
-      catch (err) { fail(err); page.refresh(); }
-    };
-    c.onclick = async (e) => {
-      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
-      try {
-        if (a === "toggle") { await (paused ? qbAction("start", "resume", hash) : qbAction("stop", "pause", hash)); snack(paused ? "Resumed" : "Paused"); }
-        if (a === "recheck") { await qbAction("recheck", null, hash); snack("Rechecking"); }
-        if (a === "reannounce") { await qbAction("reannounce", null, hash); snack("Reannounced"); }
-        if (a === "delete") {
-          const r = await confirmDialog("Delete torrent?", esc(t.name), "Delete", "Also delete downloaded files", true);
-          if (!r.ok) return;
-          await qbAction("delete", null, hash, [["deleteFiles", String(r.checked)]]);
-          if (r.checked) rescanJellyfin();
-          snack("Deleted"); qb.rid = 0; tick(); return back();
-        }
-        qb.rid = 0; await tick(); page.refresh();
-      } catch (err) { fail(err); }
-    };
-  }, `<mdui-button-icon data-a="refresh" aria-label="Refresh">${icon("refresh")}</mdui-button-icon>`);
-  $("[data-a=refresh]", page.el).onclick = () => page.refresh();
-}
