@@ -1,4 +1,5 @@
 import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
+import { searchText } from "./search.js";
 import { openFilterSheet, triRow, checkRow, nextTri, sortRow, choiceChips, sheetLabel } from "./filter-sheet.js";
 import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
@@ -159,7 +160,7 @@ function libTile(i) {
 }
 
 export function renderLibrary() {
-  const f = $("#lib-filter").value.trim().toLowerCase();
+  const f = searchText("library");
   const filters = libView.filters[libKind] || {};
   const tests = LIB_FILTERS[libKind].filter(([k]) => filters[k]).map(([k, , test]) => (i) => !!test(i) === (filters[k] === 1));
   const sort = (libKind === "shows" || !LIB_SORTS[libView.sort]?.shows) && LIB_SORTS[libView.sort] || LIB_SORTS.az;
@@ -172,11 +173,10 @@ export function renderLibrary() {
     : `<div class="lib-grid">${items.map(libTile).join("")}</div>`;
   $$(".tag svg", $("#lib-list")).forEach((s) => s.setAttribute("style", "width:14px;height:14px;margin-right:4px"));
 }
-segmented($('[data-seg="lib"]'), (v) => { libKind = v; $("#lib-filter").value = ""; loadLibrary(); });
+segmented($('[data-seg="lib"]'), (v) => { libKind = v; loadLibrary(); });
 export function libraryUseKinds(k) {
   if (!k.includes(libKind)) { libKind = k[0]; setSeg($('[data-seg="lib"]'), libKind); }
 }
-$("#lib-filter").addEventListener("input", renderLibrary);
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;
   libKind === "shows" ? openSeries(+r.dataset.id) : openMovie(+r.dataset.id);

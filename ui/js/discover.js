@@ -1,4 +1,5 @@
 import { $, $$, icon, esc, posterImg, snack, fail, spinner, empty, segmented, setSeg, slotIcon } from "./core.js";
+import { openSearch } from "./search.js";
 import { settings, arr, svcOf, cache, cached } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { openSeries, openMovie } from "./library.js";
@@ -25,18 +26,21 @@ $("#disc-trackers").addEventListener("click", (e) => {
   snack(discTracker ? `New additions: you'll pick a ${trackerName(discTracker)} release` : "New additions: best release, any tracker");
 });
 export function setDiscKind(v) {
-  discKind = v; discResults = []; $("#disc-list").innerHTML = "";
-  $("#disc-query").placeholder = v === "shows" ? "Search a new show" : "Search a new movie";
+  discKind = v; discResults = [];
+  discoverPrompt();
+}
+export function discoverPrompt() {
+  if (discResults.length) return;
+  $("#disc-list").innerHTML = `<div class="empty">${icon("search")}<div>Find a ${discKind === "shows" ? "show" : "movie"} to add</div>
+    <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
 }
 segmented($('[data-seg="disc"]'), (v) => { setDiscKind(v); loadTrackerChips(); });
 export function discoverUseKinds(k) {
   if (!k.includes(discKind)) { setSeg($('[data-seg="disc"]'), k[0]); setDiscKind(k[0]); }
 }
 
-$("#disc-query").addEventListener("keydown", async (e) => {
-  if (e.key !== "Enter") return;
-  const term = $("#disc-query").value.trim(); if (!term) return;
-  $("#disc-query").blur();
+export async function searchDiscover(term) {
+  if (!term) return;
   const list = $("#disc-list");
   list.innerHTML = spinner();
   try {
@@ -55,9 +59,10 @@ $("#disc-query").addEventListener("keydown", async (e) => {
       </button>`;
     }).join("")}</div>`;
   } catch (err) { list.innerHTML = empty("search", esc(String(err))); }
-});
+}
 
 $("#disc-list").addEventListener("click", (e) => {
+  if (e.target.closest("[data-a=open-search]")) return openSearch();
   const r = e.target.closest(".row[data-i]"); if (!r) return;
   const item = discResults[+r.dataset.i];
   if (item.id > 0) return discKind === "shows" ? openSeries(item.id) : openMovie(item.id);

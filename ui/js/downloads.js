@@ -1,4 +1,5 @@
 import { $, $$, icon, esc, size, snack, fail, empty, spinner, slotIcon } from "./core.js";
+import { searchText } from "./search.js";
 import { openFilterSheet, triRow, nextTri, sortRow } from "./filter-sheet.js";
 import { call, rescanJellyfin } from "./state.js";
 import { stack, pushOverlay, back, openPage, confirmDialog } from "./overlays.js";
@@ -62,7 +63,7 @@ export function renderDownloads() {
   const alt = !!qb.server.use_alt_speed_limits;
   $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
   $("#dl-alt").classList.toggle("on", alt);
-  const q = $("#dl-filter").value.trim().toLowerCase();
+  const q = searchText("downloads");
   const tests = DL_FILTERS.filter(([k]) => dlView.filters[k]).map(([k, , test]) => (t) => !!test(t) === (dlView.filters[k] === 1));
   const sort = SORTS[dlView.sort] || SORTS.added;
   const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q)) && tests.every((f) => f(t)))
@@ -102,7 +103,6 @@ $("#dl-alt").onclick = () => qbControl(() => call("qbit", { method: "post", path
 $("#dl-pause-all").onclick = () => qbControl(() => qbAction("stop", "pause", "all"), "Paused all");
 $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", "all"), "Resumed all");
 
-$("#dl-filter").addEventListener("input", () => renderDownloads());
 
 
 // Selection mode sits on the overlay stack, so the back gesture leaves it.

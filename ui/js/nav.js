@@ -1,7 +1,8 @@
 import { $, $$, pullToRefresh } from "./core.js";
 import { has, cache } from "./state.js";
 import { loadLibrary, libraryUseKinds, openLibrarySheet, libFiltered } from "./library.js";
-import { loadTrackerChips, discoverUseKinds } from "./discover.js";
+import { loadTrackerChips, discoverUseKinds, discoverPrompt } from "./discover.js";
+import { closeSearch, SEARCH_VIEWS } from "./search.js";
 import { uploadUseServices } from "./upload.js";
 import { tick } from "./live.js";
 import { loadActivity } from "./activity.js";
@@ -34,8 +35,10 @@ export function showView(v) {
   const views = visibleViews();
   if (!views.includes(v)) v = views[0] || "library";
   if (v !== "downloads") exitSelect();
+  closeSearch();
   currentView = v;
   $("#btn-select").hidden = v !== "downloads";
+  $("#btn-search").hidden = !SEARCH_VIEWS.includes(v);
   $("#btn-filter").hidden = v !== "library" && v !== "downloads";
   $("#btn-filter").classList.toggle("on", v === "library" ? libFiltered() : v === "downloads" && dlFiltered());
   $("#navbar").value = v;
@@ -43,7 +46,7 @@ export function showView(v) {
   $("#appbar-title").textContent = titles[v];
   window.scrollTo(0, 0);
   if (v === "library") loadLibrary();
-  if (v === "discover") loadTrackerChips();
+  if (v === "discover") { loadTrackerChips(); discoverPrompt(); }
   if (v === "activity") loadActivity();
   if (v === "downloads") { redrawDownloads(); tick(); }
 }
