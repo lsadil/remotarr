@@ -271,20 +271,43 @@ async function loadLibrary() {
     list.innerHTML = empty("settings", `Set up Sonarr or Radarr in Settings to see your library.<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
     return;
   }
-  list.innerHTML = spinner();
-  const service = svcOf(libKind);
+  // Show the last known list right away, then refresh it in the background.
+  const kind = libKind, service = svcOf(kind), shown = libCache[kind];
+  if (shown) { libItems = shown.items; queueMap = shown.queue; renderLibrary(); }
+  else list.innerHTML = spinner();
   try {
     const [items, q] = await Promise.all([
-      arr(service, "get", libKind === "shows" ? "/api/v3/series" : "/api/v3/movie"),
+      arr(service, "get", kind === "shows" ? "/api/v3/series" : "/api/v3/movie"),
       loadQueue(service),
     ]);
-    queueMap = q;
-    libItems = items.sort((a, b) => (a.sortTitle || a.title).localeCompare(b.sortTitle || b.title));
+    const fresh = { items: items.map(slimItem).sort((a, b) => (a.sortTitle || a.title).localeCompare(b.sortTitle || b.title)), queue: q };
+    const changed = JSON.stringify(fresh) !== JSON.stringify(shown);
+    libCache[kind] = fresh;
+    if (!changed) return;
+    saveLibCache();
+    if (kind !== libKind) return; // switched to the other kind meanwhile
+    libItems = fresh.items; queueMap = fresh.queue;
     renderLibrary();
   } catch (e) {
+    if (shown) return fail(e);
     list.innerHTML = empty("settings", esc(String(e)) + `<br><br><button class="btn tonal" onclick="openSettings()">Open settings</button>`);
   }
 }
+
+// Last library per kind, kept in localStorage (only the fields the list shows) so
+// even a cold start shows it at once.
+const LIB_KEY = "remotarr-library";
+let libCache = {};
+try { libCache = JSON.parse(localStorage.getItem(LIB_KEY) || "{}"); } catch {}
+const saveLibCache = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(libCache)); } catch {} };
+const clearLibCache = () => { libCache = {}; localStorage.removeItem(LIB_KEY); };
+const slimItem = (i) => ({
+  id: i.id, title: i.title, sortTitle: i.sortTitle, year: i.year, status: i.status, monitored: i.monitored,
+  statistics: i.statistics && { episodeFileCount: i.statistics.episodeFileCount, episodeCount: i.statistics.episodeCount, sizeOnDisk: i.statistics.sizeOnDisk },
+  images: (i.images || []).filter((x) => x.coverType === "poster").map((x) => ({ coverType: x.coverType, remoteUrl: x.remoteUrl })),
+  hasFile: i.hasFile, sizeOnDisk: i.sizeOnDisk, movieFile: i.movieFile && { quality: i.movieFile.quality },
+  digitalRelease: i.digitalRelease, physicalRelease: i.physicalRelease, inCinemas: i.inCinemas,
+});
 
 function renderLibrary() {
   const f = $("#lib-filter").value.trim().toLowerCase();
@@ -1025,7 +1048,7 @@ function openSettings() {
     };
     const read = () => {
       $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()));
-      saveSettings(); syncWatcher(); for (const k in cache) delete cache[k];
+      saveSettings(); syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k];
       applyServices(); showView(currentView); // tabs follow the services that are on
     };
     c.onchange = (e) => {
