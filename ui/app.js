@@ -1039,7 +1039,7 @@ function openSettings() {
       const checks = [
         ["Sonarr", "sonarrEnabled", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
         ["Radarr", "radarrEnabled", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
-        ["qBittorrent", "qbitEnabled", () => call("qbit_list").then((l) => `${l.length} torrent(s)`)],
+        ["qBittorrent", "qbitEnabled", () => call("qbit", { method: "get", path: "/api/v2/app/version" }).then((v) => String(v))],
         ["Jellyfin", "jellyfinEnabled", () => call("jellyfin_ping")],
       ];
       out.innerHTML = checks.map(([n, k]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>

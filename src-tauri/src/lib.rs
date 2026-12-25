@@ -1,6 +1,6 @@
 mod api;
 
-use api::{Config, Torrent};
+use api::Config;
 use serde_json::Value;
 
 fn err(e: anyhow::Error) -> String {
@@ -49,11 +49,6 @@ async fn qbit(
 }
 
 #[tauri::command]
-async fn qbit_list(cfg: Config) -> Result<Vec<Torrent>, String> {
-    api::qbit_list(&cfg).await.map_err(err)
-}
-
-#[tauri::command]
 async fn jellyfin_scan(cfg: Config) -> Result<(), String> {
     api::jellyfin_scan(&cfg).await.map_err(err)
 }
@@ -76,7 +71,6 @@ pub fn run() {
             arr,
             qbit,
             qbit_add,
-            qbit_list,
             jellyfin_scan,
             jellyfin_ping,
             discover
