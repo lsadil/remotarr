@@ -163,6 +163,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .dl.sel { background: var(--secondary-container); color: var(--on-secondary-container); }
 .dl.sel .dl-sel { background: var(--primary); border-color: var(--primary); }
 .dl.sel .dl-sel svg.i { visibility: visible; }
+.dl-head, .dl, .tag, .badge, [data-l] { font-variant-numeric: tabular-nums; }
 .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--outline); flex: none; }
 .status-dot.ok { background: var(--ok); }
 .status-dot.bad { background: var(--error); }
