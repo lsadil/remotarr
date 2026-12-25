@@ -9,6 +9,13 @@ export const fmtEta = (s) => (s > 0 && s < 8640000) ? (s >= 3600 ? `${Math.floor
 export const speed = (b) => `${size(b || 0)}/s`;
 export let dlFilter = "all", dlKey = "";
 export const redrawDownloads = () => { dlKey = ""; };
+const SORTS = {
+  added: (a, b) => (b.added_on || 0) - (a.added_on || 0),
+  progress: (a, b) => a.progress - b.progress,
+  speed: (a, b) => (b.dlspeed + b.upspeed) - (a.dlspeed + a.upspeed),
+  size: (a, b) => (b.size || 0) - (a.size || 0),
+  name: (a, b) => a.name.localeCompare(b.name),
+};
 
 export function dlLine(t) {
   if (/error|missingFiles/i.test(t.state)) return "Error";
@@ -24,7 +31,8 @@ export function renderDownloads() {
   const alt = !!qb.server.use_alt_speed_limits;
   $("#dl-speed").textContent = `↓ ${speed(qb.server.dl_info_speed)}   ↑ ${speed(qb.server.up_info_speed)}${alt ? "   · limited" : ""}`;
   $("#dl-alt").classList.toggle("on", alt);
-  const all = Object.values(qb.t).sort((a, b) => (b.added_on || 0) - (a.added_on || 0));
+  const q = $("#dl-filter").value.trim().toLowerCase(), sort = $("#dl-sort").value;
+  const all = Object.values(qb.t).filter((t) => !q || t.name.toLowerCase().includes(q)).sort(SORTS[sort] || SORTS.added);
   const list = all.filter((t) => dlFilter === "all" || (dlFilter === "active" ? !isDone(t) : isDone(t)));
   const key = dlFilter + "|" + list.map((t) => t.hash).join(",");
   if (key !== dlKey) {
@@ -62,6 +70,10 @@ $("#dl-alt").onclick = () => qbControl(() => call("qbit", { method: "post", path
   qb.server.use_alt_speed_limits ? "Full speed" : "Alternative speed limits on");
 $("#dl-pause-all").onclick = () => qbControl(() => qbAction("stop", "pause", "all"), "Paused all");
 $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", "all"), "Resumed all");
+
+$("#dl-sort").value = localStorage.getItem("remotarr-dl-sort") || "added";
+$("#dl-sort").addEventListener("change", (e) => { localStorage.setItem("remotarr-dl-sort", e.target.value); renderDownloads(); });
+$("#dl-filter").addEventListener("input", () => renderDownloads());
 
 $("#dl-chips").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;

@@ -55,6 +55,13 @@
         <button class="icon-btn" id="dl-alt" aria-label="Alternative speed limits"><svg class="i" data-icon="speed"></svg></button>
         <button class="icon-btn" id="dl-pause-all" aria-label="Pause all"><svg class="i" data-icon="pause"></svg></button>
         <button class="icon-btn" id="dl-resume-all" aria-label="Resume all"><svg class="i" data-icon="play"></svg></button></div>
+      <div class="searchbar">
+        <svg class="i" data-icon="search"></svg>
+        <input id="dl-filter" type="search" placeholder="Search downloads" autocomplete="off" />
+        <select id="dl-sort" class="bare-select" aria-label="Sort">
+          <option value="added">Newest</option><option value="progress">Progress</option><option value="speed">Speed</option>
+          <option value="size">Size</option><option value="name">Name</option></select>
+      </div>
       <div class="chips" id="dl-chips"></div>
       <div id="dl-view"></div>
     </section>
