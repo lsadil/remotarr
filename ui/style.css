@@ -62,6 +62,17 @@ img { display: block; }
 .appbar .title-l { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar.with-back { padding-left: 4px; }
 
+.icon-btn[hidden] { display: none; }
+
+/* contextual app bar for multi-select (Downloads) */
+.selbar {
+  position: fixed; left: 0; right: 0; z-index: 7; padding-left: 4px;
+  background: var(--surface-container); color: var(--on-surface);
+  transform: translateY(-100%); opacity: 0; pointer-events: none; transition: transform .2s, opacity .2s;
+}
+.selbar.in { transform: none; opacity: 1; pointer-events: auto; }
+.selbar .icon-btn { color: var(--on-surface); }
+
 .icon-btn {
   width: 48px; height: 48px; border: 0; background: none; border-radius: 50%;
   display: grid; place-items: center; color: var(--on-surface-variant); position: relative; flex: none;
@@ -289,6 +300,17 @@ body.page-open .snackbar { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 .drop svg.i { width: 32px; height: 32px; color: var(--primary); }
 .drop.has { border-style: solid; border-color: var(--primary); color: var(--on-surface); }
+/* download rows + multi-select */
+.dl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dl-sel {
+  display: none; width: 24px; height: 24px; border-radius: 50%; flex: none; place-items: center;
+  border: 2px solid var(--outline); color: var(--on-primary);
+}
+.dl-sel svg.i { width: 16px; height: 16px; visibility: hidden; }
+.selecting .dl-sel { display: grid; }
+.dl.sel { background: var(--secondary-container); color: var(--on-secondary-container); }
+.dl.sel .dl-sel { background: var(--primary); border-color: var(--primary); }
+.dl.sel .dl-sel svg.i { visibility: visible; }
 .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--outline); flex: none; }
 .status-dot.ok { background: var(--ok); }
 .status-dot.bad { background: var(--error); }

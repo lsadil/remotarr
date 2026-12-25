@@ -10,8 +10,19 @@
 <body>
   <header class="appbar" id="appbar">
     <div class="title-l" id="appbar-title">Library</div>
+    <button class="icon-btn" id="btn-select" aria-label="Select" hidden></button>
     <button class="icon-btn" id="btn-refresh" aria-label="Refresh"></button>
     <button class="icon-btn" id="btn-settings" aria-label="Settings"></button>
+  </header>
+
+  <!-- Downloads multi-select: contextual app bar shown over the normal one -->
+  <header class="appbar selbar" id="selbar">
+    <button class="icon-btn" id="sel-close" aria-label="Cancel selection"><svg class="i" data-icon="close"></svg></button>
+    <div class="title-l" id="sel-count">0 selected</div>
+    <button class="icon-btn" id="sel-all" aria-label="Select all"><svg class="i" data-icon="selectAll"></svg></button>
+    <button class="icon-btn" id="sel-pause" aria-label="Pause"><svg class="i" data-icon="pause"></svg></button>
+    <button class="icon-btn" id="sel-resume" aria-label="Resume"><svg class="i" data-icon="play"></svg></button>
+    <button class="icon-btn" id="sel-delete" aria-label="Delete"><svg class="i" data-icon="del"></svg></button>
   </header>
 
   <main>
