@@ -37,7 +37,8 @@ mdui-top-app-bar { box-sizing: border-box; height: var(--bar); padding-top: env(
 mdui-navigation-bar { box-sizing: border-box; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); }
 mdui-navigation-bar, mdui-navigation-rail { --mdui-typescale-label-medium-size: calc(.75rem / var(--font-scale, 1)); }
 .selbar { --z-index: 2001; background: rgb(var(--mdui-color-surface-container)); }
-main { padding: calc(var(--bar) + 8px) 16px calc(var(--nav) + 16px); }
+main { padding: calc(var(--bar) + 8px) 16px calc(var(--nav) + 16px); overflow-x: clip; }
+.view { touch-action: pan-y; }
 .view { display: none; }
 .view.active { display: block; }
 mdui-snackbar { bottom: calc(var(--nav) + 8px) !important; }
@@ -101,7 +102,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 
 .page {
   padding-top: var(--bar) !important;
-  position: fixed; inset: 0; z-index: 2050; background: var(--surface); overflow-y: auto;
+  position: fixed; inset: 0; z-index: 2050; background: var(--surface); overflow-y: auto; overflow-x: hidden;
   transform: translateX(100%); transition: transform var(--mdui-motion-duration-medium1) var(--mdui-motion-easing-emphasized);
   padding: var(--bar) 0 calc(32px + env(safe-area-inset-bottom));
 }

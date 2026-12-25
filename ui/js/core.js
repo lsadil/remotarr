@@ -161,6 +161,7 @@ function onSwipe(area, cb) {
     x0 = e.touches.length === 1 && !e.target.closest(".chips, mdui-tabs, .sheet, .page") ? e.touches[0].clientX : null;
     y0 = e.touches[0].clientY; t0 = Date.now();
   }, { passive: true });
+  area.addEventListener("touchcancel", () => { x0 = null; }, { passive: true });
   area.addEventListener("touchend", (e) => {
     if (x0 == null) return;
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
@@ -172,7 +173,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 export function animateIn(el, dir = 0) {
   el.getAnimations().forEach((a) => a.cancel());
   if (reducedMotion.matches) return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
-  const from = dir ? { opacity: 0, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
+  const from = dir ? { opacity: 0.35, transform: `translateX(${dir * 24}px)` } : { opacity: 0, transform: "scale(.98)" };
   return el.animate([from, { opacity: 1, transform: "none" }], { duration: dir ? 250 : 200, easing: "cubic-bezier(.2, 0, 0, 1)" });
 }
 export function pane(container, key) {
