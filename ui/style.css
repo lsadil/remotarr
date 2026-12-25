@@ -312,3 +312,4 @@ body.page-open .snackbar { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--outline); flex: none; }
 .status-dot.ok { background: var(--ok); }
 .status-dot.bad { background: var(--error); }
+.status-dot.warn { background: var(--tertiary); }

@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, posterImg, empty, spinner, segmented, fmtDate, snack, fail } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, empty, spinner, segmented, fmtDate, snack, fail } from "./core.js";
 import { confirmDialog } from "./overlays.js";
 import { arr, has } from "./state.js";
 import { openSeries, openMovie, loadQueue } from "./library.js";
@@ -13,6 +13,7 @@ export function loadActivity() {
   const shown = $$("button", seg).filter((b) => SECTIONS[b.dataset.v]);
   $$("button", seg).forEach((b) => (b.hidden = !SECTIONS[b.dataset.v]));
   seg.hidden = shown.length < 2;
+  loadHealth($("#act-health"));
   SECTIONS[section]($("#act-list"));
 }
 segmented($('[data-seg="act"]'), (v) => { section = v; loadActivity(); });
@@ -166,3 +167,36 @@ async function loadQueueSection(el) {
   el.innerHTML = (problems.length ? `<div class="section-title">Needs attention (${problems.length})</div><div class="list">${problems.map(queueRow).join("")}</div>` : "")
     + (rest.length ? `<div class="section-title">In progress (${rest.length})</div><div class="list">${rest.map(queueRow).join("")}</div>` : "");
 }
+
+async function loadHealth(el) {
+  const svcs = [has.sonarr() && ["sonarr", "Sonarr"], has.radarr() && ["radarr", "Radarr"]].filter(Boolean);
+  const res = await Promise.allSettled(svcs.map(([s]) => Promise.all([arr(s, "get", "/api/v3/health"), arr(s, "get", "/api/v3/rootfolder")])));
+  const issues = [], disks = new Map();
+  res.forEach((r, i) => {
+    const name = svcs[i][1];
+    if (r.status === "rejected") return issues.push({ type: "error", source: name, message: String(r.reason) });
+    const [health, roots] = r.value;
+    health.forEach((h) => issues.push({ ...h, source: name }));
+    roots.forEach((f) => disks.set(f.path, f));
+  });
+  const errors = issues.filter((x) => x.type === "error").length, warnings = issues.length - errors;
+  const roots = [...disks.values()];
+  const free = roots.length ? Math.min(...roots.map((f) => f.freeSpace ?? Infinity)) : null;
+  const title = errors ? `${errors} error${errors > 1 ? "s" : ""}${warnings ? `, ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}`
+    : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "All good";
+  el.innerHTML = `<div class="fold ${errors ? "open" : ""}"><div class="fold-head">
+      <span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>
+      <div class="grow"><div class="title-s">${title}</div><div class="body-s">${free != null && free !== Infinity ? `${size(free)} free` : "Server health"}</div></div>
+      <span class="chev">${icon("expand")}</span></div>
+    <div class="fold-body">
+      ${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
+        <div class="grow body-m">${esc(x.message)}</div></div>`).join("")}
+      ${roots.map((f) => {
+        const used = f.totalSpace ? 1 - f.freeSpace / f.totalSpace : 0;
+        return `<div style="margin-top:10px"><div class="body-s" style="display:flex;gap:8px"><span class="grow ellipsis" style="flex:1">${esc(f.path)}</span>
+          <span>${size(f.freeSpace)} free${f.totalSpace ? ` of ${size(f.totalSpace)}` : ""}</span></div>
+          ${f.totalSpace ? `<div class="progress"><span style="width:${Math.round(used * 100)}%;${used > 0.9 ? "background:var(--error)" : ""}"></span></div>` : ""}</div>`;
+      }).join("")}
+    </div></div>`;
+}
+$("#act-health").addEventListener("click", (e) => { if (e.target.closest(".fold-head")) e.target.closest(".fold").classList.toggle("open"); });
