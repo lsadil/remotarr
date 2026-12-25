@@ -1,5 +1,5 @@
 import { $, $$, icon, esc, size, snack, fail, empty } from "./core.js";
-import { call } from "./state.js";
+import { call, rescanJellyfin } from "./state.js";
 import { stack, pushOverlay, back, openSheet, confirmDialog } from "./overlays.js";
 import { qb, tick } from "./live.js";
 
@@ -112,7 +112,9 @@ $("#sel-delete").onclick = async () => {
   const list = names.slice(0, 5).map((n) => `• ${esc(n)}`).join("<br>") + (names.length > 5 ? `<br>…and ${names.length - 5} more` : "");
   const r = await confirmDialog(`Delete ${sel.size} torrent${sel.size > 1 ? "s" : ""}?`,
     `<div style="word-break:break-word">${list}</div>`, "Delete", "Also delete downloaded files", true);
-  if (r.ok) selAction((h) => qbAction("delete", null, h, [["deleteFiles", String(r.checked)]]), `Deleted ${names.length}`);
+  if (!r.ok) return;
+  await selAction((h) => qbAction("delete", null, h, [["deleteFiles", String(r.checked)]]), `Deleted ${names.length}`);
+  if (r.checked) rescanJellyfin();
 };
 
 export let pressTimer = null, pressXY = null, swallowClick = false;
@@ -164,7 +166,7 @@ $("#dl-view").addEventListener("click", (e) => {
         if (a === "delete") {
           await back();
           const r = await confirmDialog("Delete torrent?", esc(t.name), "Delete", "Also delete downloaded files", true);
-          if (r.ok) { await qbAction("delete", null, t.hash, [["deleteFiles", String(r.checked)]]); snack("Deleted"); }
+          if (r.ok) { await qbAction("delete", null, t.hash, [["deleteFiles", String(r.checked)]]); if (r.checked) rescanJellyfin(); snack("Deleted"); }
         }
         qb.rid = 0; tick();
       } catch (err) { fail(err); }

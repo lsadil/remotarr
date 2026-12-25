@@ -40,6 +40,7 @@ export function syncWatcher() {
 }
 
 export const call = (cmd, args = {}) => invoke(cmd, { cfg: cfg(), ...args });
+export const rescanJellyfin = () => { if (has.jellyfin()) call("jellyfin_scan").catch(() => {}); };
 export function arr(service, method, path, { query, body } = {}) {
   return call("arr", {
     service, method, path,

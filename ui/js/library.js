@@ -1,5 +1,5 @@
 import { $, $$, icon, esc, size, posterImg, fmtDate, isFuture, snack, fail, spinner, empty, segmented, setSeg } from "./core.js";
-import { settings, arr, svcOf } from "./state.js";
+import { settings, arr, svcOf, rescanJellyfin } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { kinds } from "./nav.js";
 import { openReleases } from "./releases.js";
@@ -152,6 +152,7 @@ export function openSeries(id, openSeason = null) {
             if (r.ok) {
               await arr("sonarr", "delete", `/api/v3/episodefile/${ep.episodeFileId}`);
               if (r.checked) await arr("sonarr", "put", "/api/v3/episode/monitor", { body: { episodeIds: [eid], monitored: false } });
+              rescanJellyfin();
               snack(r.checked ? "File deleted, episode unmonitored" : "File deleted"); page.refresh();
             }
           }
@@ -160,6 +161,7 @@ export function openSeries(id, openSeason = null) {
               ["Also delete files from disk", { label: "Keep import lists from adding it back", on: true }], true);
             if (r.ok) {
               await arr("sonarr", "delete", `/api/v3/series/${id}`, { query: { deleteFiles: r.switches[0], addImportListExclusion: r.switches[1] } });
+              if (r.switches[0]) rescanJellyfin();
               snack("Show deleted"); await back(); loadLibrary();
             }
           }
@@ -252,6 +254,7 @@ export function openMovie(id) {
             if (r.ok) {
               await arr("radarr", "delete", `/api/v3/moviefile/${f.id}`);
               if (r.checked) await arr("radarr", "put", "/api/v3/movie/editor", { body: { movieIds: [id], monitored: false } });
+              rescanJellyfin();
               snack(r.checked ? "File deleted, movie unmonitored" : "File deleted"); page.refresh();
             }
           }
@@ -260,6 +263,7 @@ export function openMovie(id) {
               ["Also delete files from disk", { label: "Keep import lists from adding it back", on: true }], true);
             if (r.ok) {
               await arr("radarr", "delete", `/api/v3/movie/${id}`, { query: { deleteFiles: r.switches[0], addImportExclusion: r.switches[1] } });
+              if (r.switches[0]) rescanJellyfin();
               snack("Movie deleted"); await back(); loadLibrary();
             }
           }
