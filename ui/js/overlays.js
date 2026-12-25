@@ -8,7 +8,6 @@ window.addEventListener("popstate", () => {
   document.body.classList.toggle("page-open", stack.some((s) => s.page));
   backWaiters.splice(0).forEach((r) => r());
 });
-/** Resolves once popstate has closed the top overlay. */
 export const back = () => new Promise((r) => { backWaiters.push(r); history.back(); });
 
 export function openPage(title, render, actions = "") {

@@ -1,7 +1,6 @@
 import { esc, slotIcon, load, save } from "./core.js";
 import { openSheet } from "./overlays.js";
 
-/** tabs: [{ id, label, render: () => html, click: (target) => void }]; re-renders and calls changed() after every click. */
 export function openFilterSheet(tabs, changed) {
   let active = tabs[0].id;
   openSheet(`<mdui-tabs class="fs-tabs" value="${active}" full-width>${tabs.map((t) => `<mdui-tab value="${t.id}">${esc(t.label)}</mdui-tab>`).join("")}</mdui-tabs>
@@ -24,19 +23,16 @@ export const choiceChips = (key, options, current) => `<div class="chips fs-chip
   `<mdui-chip variant="filter" ${v === current ? "selected" : ""} data-choice="${key}" data-v="${v}">${esc(label)}</mdui-chip>`).join("")}</div>`;
 export const sheetLabel = (text) => `<div class="fs-label">${esc(text)}</div>`;
 
-/** A saved filter/sort state ({ sort, asc, filters, … }) with a save() method. */
 export function viewState(key, defaults) {
   const view = { ...defaults, ...load(key, {}) };
   Object.defineProperty(view, "save", { value: () => save(key, view) });
   return view;
 }
-/** defs: [[key, label, test]], states: { key: 0 | 1 include | 2 exclude } */
 export function triFilter(defs, states) {
   const tests = defs.filter(([k]) => states[k]).map(([k, , test]) => (x) => !!test(x) === (states[k] === 1));
   return (x) => tests.every((t) => t(x));
 }
 export const isFiltered = (states) => Object.values(states || {}).some(Boolean);
-/** sorts: { key: { label, asc, cmp } } */
 export const sorter = (sorts, view, fallback) => {
   const s = sorts[view.sort] || sorts[fallback];
   return (a, b) => (view.asc ? 1 : -1) * s.cmp(a, b);

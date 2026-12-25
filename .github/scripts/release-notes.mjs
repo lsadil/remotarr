@@ -1,4 +1,3 @@
-// Usage: node .github/scripts/release-notes.mjs v0.3.0 > notes.md
 import { execFileSync } from "node:child_process";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();

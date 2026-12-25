@@ -1,4 +1,3 @@
-//! All network I/O happens here, not in the web view: no CORS, no Android cleartext-HTTP block.
 
 use anyhow::{anyhow, bail, Context, Result};
 use reqwest::{header, multipart, Client, Method, StatusCode};
@@ -29,13 +28,12 @@ fn base(url: &str) -> &str {
     url.trim_end_matches('/')
 }
 
-/// Shared so connections are pooled.
 fn client() -> Client {
     static CLIENT: OnceLock<Client> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
             Client::builder()
-                // Interactive release searches hit every tracker and can take a while.
+                // interactive release searches query every tracker
                 .timeout(Duration::from_secs(150))
                 .build()
                 .expect("HTTP client")
@@ -108,8 +106,7 @@ pub async fn arr(
     serde_json::from_str(&text).map_err(|e| anyhow!("{name}: bad response ({e})"))
 }
 
-/// Reused session: logging in on every poll was slow and risks qBittorrent's ban.
-/// Keyed by url|user|pass so a settings change starts a new one.
+// logging in on every poll risks qBittorrent's IP ban
 static QB: Mutex<Option<(String, Client)>> = Mutex::new(None);
 
 async fn qbit_login(cfg: &Config) -> Result<Client> {
@@ -213,7 +210,7 @@ pub async fn qbit_add(
     let category = category.filter(|c| !c.is_empty());
     let savepath = savepath.filter(|p| !p.is_empty());
     let url = format!("{}/api/v2/torrents/add", base(&cfg.qbit_url));
-    // multipart forms can't be cloned, so rebuild it for a possible retry
+    // multipart forms can't be cloned
     let body = qbit_send(cfg, |c| {
         let mut form = multipart::Form::new();
         if let Some(b) = &torrent {
@@ -277,16 +274,14 @@ pub async fn jellyfin_ping(cfg: &Config) -> Result<String> {
 
 #[derive(Debug, Serialize)]
 pub struct Found {
-    /// "sonarr" | "radarr" | "qbit" | "jellyfin"
     pub service: &'static str,
     pub url: String,
     pub name: String,
 }
 
-/// The services' default ports (8090: a common qBittorrent alternative).
 const SCAN_PORTS: [u16; 5] = [8989, 7878, 8080, 8090, 8096];
 
-/// Connecting a UDP socket picks the local address without sending anything.
+// connecting a UDP socket sends nothing
 fn local_ipv4s() -> Vec<Ipv4Addr> {
     let mut out = Vec::new();
     for dest in ["1.1.1.1:53", "192.168.1.1:9", "10.0.0.1:9", "172.16.0.1:9"] {
@@ -304,9 +299,7 @@ fn local_ipv4s() -> Vec<Ipv4Addr> {
     out
 }
 
-/// Jellyfin answers "who is JellyfinServer?" on UDP 7359, which also finds it on a
-/// non-default port. Its reply's address can be wrong (e.g. 127.0.0.1), so only the
-/// port is taken from it, with the sender's IP.
+// the reply's address can be wrong (e.g. 127.0.0.1): use the sender's IP
 async fn jellyfin_broadcast() -> Vec<String> {
     let mut urls = Vec::new();
     let Ok(sock) = tokio::net::UdpSocket::bind("0.0.0.0:0").await else { return urls };
@@ -320,7 +313,7 @@ async fn jellyfin_broadcast() -> Vec<String> {
     while let Ok(Ok((n, from))) = tokio::time::timeout_at(deadline, sock.recv_from(&mut buf)).await {
         if let std::net::IpAddr::V4(ip) = from.ip() {
             if ip.is_link_local() {
-                continue; // same server seen through a link-local interface
+                continue;
             }
         }
         let port = serde_json::from_slice::<Value>(&buf[..n])

@@ -23,7 +23,7 @@ const REL_SORTS = {
 };
 
 export function openReleases(service, query, title, tracker = null, parentPage = null, epCount = 0) {
-  // Tracker matches by substring so a preferred "C411" matches "C411 (Prowlarr)".
+  // "C411" must match "C411 (Prowlarr)".
   const f = { tracker: tracker ?? settings.preferredTracker ?? "", type: "", res: "" };
   const test = {
     tracker: (r, v) => r.indexer.toLowerCase().includes(v.toLowerCase()),
@@ -32,7 +32,6 @@ export function openReleases(service, query, title, tracker = null, parentPage =
   };
   let hideRejected = false, sort = load("remotarr-rel-sort", "seeders");
   let releases = null;
-  // Every filter except `skip`, so a row's counts reflect the other rows' choices.
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
     Object.keys(test).every((k) => k === skip || !f[k] || test[k](r, f[k])));
   function chipRow(key, allLabel, options, alwaysShow = false) {

@@ -93,7 +93,6 @@ async function autoDetect(name) {
   await fillShowPicker(kind === "show" ? match : null);
 }
 
-// guess a show folder name from a torrent name: "L.amour.est.dans.le.pre.2005.S21E19..." -> "L amour est dans le pre"
 const guessShow = (n) => n.replace(/\.torrent$/i, "").split(/[ ._](S\d{1,2}(E\d{1,3})?|(19|20)\d{2}|E\d{2}|\d{1,2}x\d{2}|season|saison|temporada|staffel|\d{3,4}p)\b/i)[0].replace(/[._]/g, " ").trim();
 
 function clearFile() {

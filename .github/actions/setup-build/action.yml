@@ -17,15 +17,13 @@ runs:
       with:
         targets: aarch64-linux-android
 
-    # One key for every workflow, saved only from main: caches saved on the default
-    # branch can be restored by runs on any branch or tag.
     - uses: Swatinem/rust-cache@v2
       with:
         workspaces: src-tauri
         shared-key: android-aarch64
         save-if: ${{ github.ref == 'refs/heads/main' }}
 
-    # Gradle's Rust task runs `cargo tauri`, so it must be the cargo subcommand.
+    # Gradle runs `cargo tauri`: the npm CLI won't do
     - name: Tauri CLI
       shell: bash
       run: |

@@ -38,10 +38,8 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     launchView = intent?.getStringExtra(WatchService.EXTRA_VIEW)
     shared = sharedTorrent(intent)
-    // Android 17+ blocks connections to the local network (where Sonarr, Radarr,
-    // qBittorrent and Jellyfin live) unless the user grants ACCESS_LOCAL_NETWORK.
-    // Android 13+ needs POST_NOTIFICATIONS for download/Jellyfin alerts.
-    // One request for both: a second launch while a dialog is open would be dropped.
+    // Android 17 drops LAN connections without ACCESS_LOCAL_NETWORK; one request for both
+    // permissions because a second launch while a dialog is open is dropped
     val wanted = buildList {
       if (Build.VERSION.SDK_INT >= 37) add(LOCAL_NETWORK)
       if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -65,7 +63,6 @@ class MainActivity : TauriActivity() {
     webView?.evaluateJavascript("window.remotarrOpen && remotarrOpen(${JSONObject.quote(view)})", null)
   }
 
-  /** {"magnet": …} or {"name": …, "data": base64} from a magnet link or .torrent opened or shared with the app. */
   private fun sharedTorrent(intent: Intent?): String? {
     when (intent?.action) {
       Intent.ACTION_VIEW -> {
@@ -93,7 +90,7 @@ class MainActivity : TauriActivity() {
     null
   }
 
-  /** `window.RemotarrAndroid`. Methods run on a binder thread, not the UI thread. */
+  // methods run on a binder thread, not the UI thread
   inner class Bridge {
     @JavascriptInterface
     fun configure(json: String) = WatchService.configure(applicationContext, json)

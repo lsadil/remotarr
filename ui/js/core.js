@@ -102,7 +102,6 @@ export const save = (key, value) => { try { localStorage.setItem(key, JSON.strin
 export const forget = (key) => { try { localStorage.removeItem(key); } catch {} };
 export const epCode = (season, episode) => `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
 
-/** Collapsible section; `extra` sits in the header (e.g. a switch, which doesn't toggle it). */
 export const fold = (title, sub, body, { id = "", open = false, extra = "", lead = "" } = {}) => `<div class="fold ${open ? "open" : ""}" ${id ? `data-fold="${id}"` : ""}>
   <div class="fold-head">${lead}<div class="grow"><div class="title-s">${title}</div><div class="body-s ellipsis" data-sum>${sub}</div></div>
     ${extra}<span class="chev">${icon("expand")}</span></div>

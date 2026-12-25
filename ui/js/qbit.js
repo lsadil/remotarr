@@ -15,7 +15,7 @@ export function dlLine(t) {
   return `${Math.round(t.progress * 100)}% · ${speed(t.dlspeed)}${fmtEta(t.eta) ? " · " + fmtEta(t.eta) : ""}`;
 }
 
-// qBittorrent v5 renamed pause/resume to stop/start: try new, fall back to old.
+// qBittorrent 5 renamed pause/resume to stop/start.
 export async function qbAction(newName, oldName, hash, extra = []) {
   const params = [["hashes", hash], ...extra];
   try { await call("qbit", { method: "post", path: `/api/v2/torrents/${newName}`, params }); }

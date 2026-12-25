@@ -3,7 +3,6 @@ import { cache, currentView, setCurrentView, kinds, visibleViews } from "./state
 
 const views = {};
 const leaveHooks = [];
-/** def: { title, show(), services(kinds)?, search?: true, select?: true, filter?: { open(), active() }, refresh?: false } */
 export const registerView = (name, def) => { views[name] = def; };
 export const onLeaveView = (fn) => leaveHooks.push(fn);
 export const hasView = (name) => !!views[name];

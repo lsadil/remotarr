@@ -6,7 +6,6 @@ const DEFAULTS = {
   qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
   preferredTracker: "C411", mediaPath: "/data/Media",
   notifyDownloads: true, notifyJellyfin: true, amoled: false,
-  // true so setups saved before these switches existed keep every service on.
   sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
 };
 export let settings = { ...DEFAULTS };
@@ -20,7 +19,6 @@ export const has = {
   qbit: () => !!(settings.qbitEnabled && settings.qbitUrl),
   jellyfin: () => !!(settings.jellyfinEnabled && settings.jellyfinUrl),
 };
-// A service that is turned off is sent blank, so Rust refuses any stray call to it.
 const cfg = () => ({
   sonarrUrl: settings.sonarrEnabled ? settings.sonarrUrl : "", sonarrKey: settings.sonarrKey,
   radarrUrl: settings.radarrEnabled ? settings.radarrUrl : "", radarrKey: settings.radarrKey,
@@ -28,7 +26,6 @@ const cfg = () => ({
   jellyfinUrl: settings.jellyfinEnabled ? settings.jellyfinUrl : "", jellyfinKey: settings.jellyfinKey,
 });
 
-// The Android notification watcher runs natively and keeps its own copy of these settings.
 export const androidApp = window.RemotarrAndroid || null;
 export function syncWatcher() {
   try {

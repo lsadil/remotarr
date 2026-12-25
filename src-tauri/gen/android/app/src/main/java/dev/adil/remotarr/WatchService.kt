@@ -24,10 +24,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/**
- * Foreground service: once the app is in the background Android freezes the web view and
- * Rust, so the watcher does its own HTTP and keeps its settings in SharedPreferences.
- */
 class WatchService : Service() {
   companion object {
     private const val TAG = "RemotarrWatch"
@@ -78,7 +74,7 @@ class WatchService : Service() {
   private var worker: Thread? = null
 
   @Volatile private var qbSession: Pair<String, String>? = null
-  /** Don't retry a rejected login: qBittorrent bans after repeated failures. */
+  // qBittorrent bans after repeated failed logins
   @Volatile private var qbRejected: String? = null
   @Volatile private var jfUser: Pair<String, String>? = null
 
@@ -86,7 +82,7 @@ class WatchService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     createChannels()
-    // Must happen within seconds of startForegroundService, even if we stop right after.
+    // required within seconds of startForegroundService, even when stopping
     ServiceCompat.startForeground(
       this, FG_ID, watchNotification(),
       if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
@@ -101,7 +97,7 @@ class WatchService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
-    qbRejected = null // settings may have been fixed: allow one new login attempt
+    qbRejected = null
     if (worker == null) {
       running = true
       worker = Thread(::loop, "remotarr-watch").apply { isDaemon = true; start() }
@@ -138,11 +134,9 @@ class WatchService : Service() {
       http("$base/api/v2/torrents/info", headers = mapOf("Referer" to base, "Cookie" to cookie))
     }
     var r = list(qbSession?.takeIf { it.first == key }?.second ?: qbLogin(p, base, key))
-    if (r.code == 403) r = list(qbLogin(p, base, key)) // session expired
+    if (r.code == 403) r = list(qbLogin(p, base, key))
     check(r.code == 200) { "HTTP ${r.code}" }
 
-    // Persisted, so a torrent that finished while the service was dead is still reported.
-    // The first check for a server only records the state.
     val pending = p.getStringSet("qbPending", null)
     val first = pending == null || p.getString("qbSeedFor", null) != base
     val torrents = JSONArray(r.body)
@@ -181,7 +175,7 @@ class WatchService : Service() {
       var cookie = qbSession?.takeIf { it.first == key }?.second ?: qbLogin(p, base, key)
       var r = post("stop", cookie)
       if (r.code == 403) { cookie = qbLogin(p, base, key); r = post("stop", cookie) }
-      if (r.code == 404) r = post("pause", cookie) // qBittorrent 4
+      if (r.code == 404) r = post("pause", cookie)
       check(r.code in 200..299) { "HTTP ${r.code}" }
       getSystemService(NotificationManager::class.java).cancel(id)
     } catch (e: Exception) {
@@ -196,9 +190,8 @@ class WatchService : Service() {
       qbRejected = key
       error(if (r.code == 403) "this device is banned after failed logins" else "wrong username or password")
     }
-    check(r.code in 200..299) { "login: HTTP ${r.code}" } // qBittorrent 5 answers 204
-    // The cookie is "SID" in older versions, "QBT_SID_<port>" in newer ones. None at all
-    // when qBittorrent skips authentication for this network: then send nothing.
+    check(r.code in 200..299) { "login: HTTP ${r.code}" }
+    // "SID" before qBittorrent 5, "QBT_SID_<port>" since; none when auth is bypassed
     val cookie = r.cookies.map { it.substringBefore(';').trim() }
       .firstOrNull { it.substringBefore('=').let { n -> n == "SID" || n.startsWith("QBT_SID") } }
       ?: r.cookies.firstOrNull()?.substringBefore(';')?.trim() ?: ""
@@ -219,7 +212,6 @@ class WatchService : Service() {
     check(r.code == 200) { "HTTP ${r.code}" }
     val items = JSONObject(r.body).getJSONArray("Items")
 
-    // The first check for a server only records the ids.
     val seen = p.getStringSet("jfSeen", null)
     val first = seen == null || p.getString("jfSeedFor", null) != key
     val ids = HashSet<String>()
@@ -235,7 +227,7 @@ class WatchService : Service() {
     else Log.d(TAG, "Jellyfin: ${ids.size} recent items, ${fresh.size} new")
     if (fresh.isEmpty()) return
 
-    if (fresh.size > 8) { // a big import or a new library: one summary instead of a flood
+    if (fresh.size > 8) {
       notify("jf-batch".hashCode(), CH_LIB, R.drawable.ic_stat_tv, "New on Jellyfin", "${fresh.size} new episodes and movies", "library", openInJellyfin(base, ""))
       return
     }
@@ -259,7 +251,7 @@ class WatchService : Service() {
     }
   }
 
-  /** Item queries need a user: use an administrator (sees every library). */
+  // item queries need a user; an admin sees every library
   private fun jellyfinUser(base: String, auth: Map<String, String>): String {
     val r = http("$base/Users", headers = auth)
     if (r.code == 401) error("API key rejected")
@@ -322,7 +314,7 @@ class WatchService : Service() {
     val i = Intent(this, MainActivity::class.java)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     if (view != null) i.putExtra(EXTRA_VIEW, view)
-    // A distinct request code per view, so the extras of one don't overwrite the other's.
+    // a shared request code would let one view's extras overwrite the other's
     return PendingIntent.getActivity(this, view?.hashCode() ?: 0, i,
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }

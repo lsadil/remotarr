@@ -1,7 +1,6 @@
 import { $, $$ } from "./core.js";
 import { has, call, currentView } from "./state.js";
 
-// /sync/maindata is incremental: only fields changed since `rid` come back.
 export const qb = { rid: 0, t: {}, server: {}, err: null };
 async function qbSync() {
   try {

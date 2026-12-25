@@ -14,7 +14,6 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// keystore.properties (gitignored): password, keyAlias, storeFile.
 val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
@@ -36,7 +35,7 @@ android {
     }
     namespace = "dev.adil.remotarr"
     defaultConfig {
-        // WatchService's HttpURLConnection is subject to this flag (Rust's HTTP isn't).
+        // WatchService's HttpURLConnection needs this; Rust's HTTP doesn't
         manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "dev.adil.remotarr"
         minSdk = 24

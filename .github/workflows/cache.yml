@@ -1,4 +1,3 @@
-# Started by the release workflow after merging: its GITHUB_TOKEN push to main triggers nothing.
 name: Warm build cache
 
 on:

@@ -76,7 +76,6 @@ $("#dl-resume-all").onclick = () => qbControl(() => qbAction("start", "resume", 
 
 
 
-// Selection mode sits on the overlay stack, so the back gesture leaves it.
 export const sel = new Set();
 let selecting = false, selEntry = null;
 
