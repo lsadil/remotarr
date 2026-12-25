@@ -72,3 +72,25 @@ export function segmented(el, onChange) {
 }
 
 export const setSeg = (el, v) => $$("button", el).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+export function pullToRefresh(target, scrollTop, refresh) {
+  const ind = document.createElement("div");
+  ind.className = "ptr"; ind.innerHTML = icon("refresh");
+  target.appendChild(ind);
+  let startY = null, pull = 0, busy = false;
+  const show = (d) => { ind.style.opacity = Math.min(d / 80, 1); ind.style.transform = `translate(-50%, ${Math.min(d, 160) / 2}px) rotate(${d * 2}deg)`; };
+  const reset = () => { ind.style.opacity = 0; ind.style.transform = "translate(-50%, 0)"; };
+  target.addEventListener("touchstart", (e) => { startY = !busy && scrollTop() <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; pull = 0; }, { passive: true });
+  target.addEventListener("touchmove", (e) => {
+    if (startY == null) return;
+    if (scrollTop() > 0) { startY = null; return reset(); }
+    pull = Math.max(0, e.touches[0].clientY - startY); show(pull);
+  }, { passive: true });
+  target.addEventListener("touchend", async () => {
+    if (startY == null) return;
+    startY = null;
+    if (pull < 80) return reset();
+    busy = true; ind.classList.add("spin");
+    try { await Promise.all([refresh(), new Promise((r) => setTimeout(r, 600))]); }
+    finally { busy = false; ind.classList.remove("spin"); reset(); }
+  });
+}

@@ -1,4 +1,4 @@
-import { $, icon, hydrateIcons, esc, spinner } from "./core.js";
+import { $, icon, hydrateIcons, esc, spinner, pullToRefresh } from "./core.js";
 
 export const stack = [];
 export function pushOverlay(entry) { stack.push(entry); history.pushState({ depth: stack.length }, ""); document.body.classList.toggle("page-open", stack.some((s) => s.page)); }
@@ -22,6 +22,7 @@ export function openPage(title, render, actions = "") {
   const page = { el, page: true, refresh: () => render($(".content", el), page), close() { el.classList.remove("in"); setTimeout(() => el.remove(), 260); } };
   pushOverlay(page);
   requestAnimationFrame(() => el.classList.add("in"));
+  pullToRefresh(el, () => el.scrollTop, () => page.refresh());
   page.refresh();
   return page;
 }

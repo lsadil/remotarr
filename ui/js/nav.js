@@ -1,4 +1,4 @@
-import { $, $$, icon } from "./core.js";
+import { $, $$, icon, pullToRefresh } from "./core.js";
 import { has, cache } from "./state.js";
 import { loadLibrary, libraryUseKinds } from "./library.js";
 import { loadTrackerChips, discoverUseKinds } from "./discover.js";
@@ -50,5 +50,7 @@ window.addEventListener("scroll", () => $("#appbar").classList.toggle("scrolled"
 $("#btn-refresh").innerHTML = icon("refresh");
 $("#btn-settings").innerHTML = icon("settings");
 $("#btn-select").innerHTML = icon("checklist");
-$("#btn-refresh").onclick = () => { for (const k in cache) delete cache[k]; showView(currentView); };
+const refreshView = () => { for (const k in cache) delete cache[k]; showView(currentView); };
+$("#btn-refresh").onclick = refreshView;
+pullToRefresh($("main"), () => window.scrollY, refreshView);
 $("#btn-settings").onclick = () => openSettings();
