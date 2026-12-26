@@ -57,6 +57,11 @@ async fn jellyfin_ping(cfg: Config) -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn sign_in(service: String, url: String, username: String, password: String) -> Result<String, String> {
+    api::sign_in(&service, &url, &username, &password).await.map_err(err)
+}
+
+#[tauri::command]
 async fn discover() -> Result<Vec<api::Found>, String> {
     api::discover().await.map_err(err)
 }
@@ -70,6 +75,7 @@ pub fn run() {
             qbit_add,
             jellyfin_scan,
             jellyfin_ping,
+            sign_in,
             discover
         ])
         .run(tauri::generate_context!())

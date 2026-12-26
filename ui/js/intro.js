@@ -2,7 +2,7 @@ import { invoke, $, $$, esc, slotIcon, icon } from "./core.js";
 import { settings, saveSettings, syncWatcher } from "./state.js";
 import { openPage, back } from "./overlays.js";
 import { applyServices } from "./nav.js";
-import { testConnections, openSettingsPage } from "./settings-page.js";
+import { testConnections, openSettingsPage, keyFields, bindSignIn } from "./settings-page.js";
 import { clearLibCache } from "./library.js";
 
 const SERVICES = [
@@ -81,14 +81,13 @@ export function openIntro() {
 
     keys(c) {
       const on = SERVICES.filter((s) => settings[s.id + "Enabled"]);
-      const f = (k, label, type = "text") => `<mdui-text-field variant="outlined" data-k="${k}" label="${label}" type="${type}" value="${esc(settings[k])}" autocomplete="off" autocapitalize="off" spellcheck="false" ${type === "password" ? "toggle-password" : ""}></mdui-text-field>`;
       c.innerHTML = `<div class="intro"><div class="title-l">Connect</div>
         <p class="body-s">Remotarr needs a key or login for each service. Keys stay on this phone.</p>
-        ${on.map((s) => `<div class="section-title">${s.name}</div>
-          ${s.key ? f(s.id + "Key", s.key, "password") + `<p class="hint" style="margin-left:4px">${s.hint}</p>` : f("qbitUser", "Username") + f("qbitPass", "Password", "password")}`).join("")}
+        ${on.map((s) => `<div class="section-title">${s.name}</div>${keyFields({ id: s.id, keyHint: s.hint && `API key: ${s.hint}` })}`).join("")}
         <div class="intro-actions"><mdui-button variant="filled" data-a="test">${slotIcon("check")}Test and finish</mdui-button>
           <mdui-button variant="text" data-a="back">Back</mdui-button></div>
         <div id="intro-test" class="list" style="margin-top:12px"></div></div>`;
+      bindSignIn(c, (id) => settings[id + "Url"], () => { $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.value.trim())); saveSettings(); });
       c.onclick = async (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "back") return go("search");

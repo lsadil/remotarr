@@ -275,6 +275,74 @@ pub async fn jellyfin_ping(cfg: &Config) -> Result<String> {
         .to_string())
 }
 
+fn key_after(text: &str, field: &str) -> Option<String> {
+    let rest = &text[text.find(field)? + field.len()..];
+    let rest = &rest[rest.find(':')? + 1..];
+    let start = rest.find('"')? + 1;
+    let key = &rest[start..start + rest[start..].find('"')?];
+    (!key.is_empty()).then(|| key.to_string())
+}
+
+pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result<String> {
+    let b = base(url);
+    if b.is_empty() {
+        bail!("enter the address first");
+    }
+    let c = Client::builder()
+        .cookie_store(true)
+        .timeout(Duration::from_secs(20))
+        .build()?;
+    match service {
+        "sonarr" | "radarr" => {
+            if !user.is_empty() {
+                let res = c
+                    .post(format!("{b}/login"))
+                    .form(&[("username", user), ("password", pass), ("rememberMe", "on")])
+                    .send()
+                    .await
+                    .context("server unreachable")?;
+                if res.url().query().unwrap_or("").contains("loginFailed") {
+                    bail!("wrong username or password");
+                }
+            }
+            let text = c.get(format!("{b}/initialize.json")).send().await?.text().await?;
+            key_after(&text, "apiKey").context("sign-in failed: check the address, username and password")
+        }
+        "bazarr" => {
+            if !user.is_empty() {
+                c.post(format!("{b}/api/system/account?action=login"))
+                    .form(&[("username", user), ("password", pass)])
+                    .send()
+                    .await
+                    .context("Bazarr unreachable")?;
+            }
+            let text = c.get(format!("{b}/")).send().await?.text().await?;
+            key_after(&text, "apiKey").context("sign-in failed: check the address, username and password")
+        }
+        "jellyfin" => {
+            let res = c
+                .post(format!("{b}/Users/AuthenticateByName"))
+                .header(
+                    "X-Emby-Authorization",
+                    r#"MediaBrowser Client="Remotarr", Device="Android", DeviceId="remotarr-android", Version="1""#,
+                )
+                .json(&serde_json::json!({ "Username": user, "Pw": pass }))
+                .send()
+                .await
+                .context("Jellyfin unreachable")?;
+            if res.status() == StatusCode::UNAUTHORIZED {
+                bail!("wrong username or password");
+            }
+            let v: Value = res.error_for_status()?.json().await?;
+            v.get("AccessToken")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .context("Jellyfin returned no token")
+        }
+        _ => bail!("unknown service {service}"),
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct Found {
     pub service: &'static str,

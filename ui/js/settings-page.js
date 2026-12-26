@@ -18,6 +18,33 @@ const field = (k, label, type = "text", ph = "") =>
 const toggle = (k, label) => `<label class="switch-row"><div class="grow label-l">${label}</div>
   <mdui-switch data-k="${k}" ${settings[k] ? "checked" : ""}></mdui-switch></label>`;
 const summary = (id, url = settings[id + "Url"], on = settings[id + "Enabled"]) => !on ? "Turned off" : url ? esc(url) : "Not set up";
+export const keyFields = (s) => s.id === "qbit" ? field("qbitUser", "Username") + field("qbitPass", "Password", "password")
+  : field(s.id + "Key", "API key", "password") + (s.keyHint ? `<p class="hint" style="margin-left:4px">${s.keyHint}</p>` : "")
+    + `<div class="sign-in" data-signin="${s.id}" hidden>
+        <mdui-text-field variant="outlined" data-u label="Username" autocomplete="off" autocapitalize="off" spellcheck="false"></mdui-text-field>
+        <mdui-text-field variant="outlined" data-p label="Password" type="password" toggle-password></mdui-text-field>
+        <mdui-button variant="tonal" data-get-key="${s.id}">Sign in</mdui-button></div>
+      <mdui-button variant="text" data-show-signin="${s.id}">Sign in with username and password instead</mdui-button>`;
+
+export function bindSignIn(c, urlOf, done) {
+  if (c._signIn) c.removeEventListener("click", c._signIn);
+  c.addEventListener("click", c._signIn = async (e) => {
+    const show = e.target.closest("[data-show-signin]");
+    if (show) { $(`[data-signin="${show.dataset.showSignin}"]`, c).hidden = false; show.hidden = true; return; }
+    const go = e.target.closest("[data-get-key]"); if (!go) return;
+    const id = go.dataset.getKey, box = $(`[data-signin="${id}"]`, c);
+    go.disabled = true;
+    try {
+      $(`[data-k="${id}Key"]`, c).value = await invoke("sign_in", { service: id, url: urlOf(id), username: $("[data-u]", box).value.trim(), password: $("[data-p]", box).value });
+      $("[data-p]", box).value = "";
+      box.hidden = true;
+      done(id);
+      snack("Signed in, key saved");
+    } catch (err) { fail(err); }
+    go.disabled = false;
+  });
+}
+
 export const openUrl = (url) => (androidApp ? androidApp.openUrl(url) : window.open(url, "_blank"));
 
 function store(c, after) {
@@ -41,9 +68,7 @@ function serversPage(c) {
           <mdui-button variant="tonal" id="fill">Fill</mdui-button></div></div>`, { id: "setup", open: !SERVICES.some((s) => settings[s.id + "Url"]) })}
     <div class="section-title">Services</div>
     ${SERVICES.map((s) => fold(s.name, summary(s.id),
-      `${field(s.id + "Url", "URL", "url", `http://192.168.1.23:${s.port}`)}
-       ${s.id === "qbit" ? field("qbitUser", "Username") + field("qbitPass", "Password", "password") : field(s.id + "Key", "API key", "password")}
-       ${s.keyHint ? `<p class="hint" style="margin-left:4px">${s.keyHint}</p>` : ""}`,
+      `${field(s.id + "Url", "URL", "url", `http://192.168.1.23:${s.port}`)}${keyFields(s)}`,
       { id: s.id, extra: `<mdui-switch data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch>` })).join("")}
     <div class="btn-row" style="margin-top:16px"><mdui-button variant="tonal" id="test">${slotIcon("check")}Test connections</mdui-button></div>
     <div id="test-out" class="list" style="margin-top:12px"></div>`;
@@ -65,6 +90,7 @@ function serversPage(c) {
     }
     storeServers(c);
   };
+  bindSignIn(c, (id) => $(`[data-k="${id}Url"]`, c).value.trim(), () => storeServers(c));
   segmented($("#setup-mode", c), (v) => $$("[data-mode]", c).forEach((el) => (el.hidden = el.dataset.mode !== v)));
 
   const set = (k, v) => { $(`[data-k="${k}"]`, c).value = v; };
