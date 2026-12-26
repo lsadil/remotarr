@@ -6,11 +6,11 @@ import { testConnections, openSettingsPage, keyFields, bindSignIn } from "./sett
 import { clearLibCache } from "./library.js";
 
 const SERVICES = [
-  { id: "sonarr", name: "Sonarr", port: 8989, key: "API key", hint: "Sonarr → Settings → General" },
-  { id: "radarr", name: "Radarr", port: 7878, key: "API key", hint: "Radarr → Settings → General" },
+  { id: "sonarr", name: "Sonarr", port: 8989, hint: "Sonarr → Settings → General" },
+  { id: "radarr", name: "Radarr", port: 7878, hint: "Radarr → Settings → General" },
   { id: "qbit", name: "qBittorrent", port: 8080 },
-  { id: "jellyfin", name: "Jellyfin", port: 8096, key: "API key", hint: "Jellyfin → Dashboard → API Keys" },
-  { id: "bazarr", name: "Bazarr", port: 6767, key: "API key", hint: "Bazarr → Settings → General" },
+  { id: "jellyfin", name: "Jellyfin", port: 8096, hint: "Jellyfin → Dashboard → API Keys" },
+  { id: "bazarr", name: "Bazarr", port: 6767, hint: "Bazarr → Settings → General" },
 ];
 
 function finish(then) {

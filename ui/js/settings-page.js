@@ -195,14 +195,14 @@ async function aboutPage(c) {
   const link = (url, title) => `<mdui-list-item rounded data-url="${url}">${title}${slotIcon("openNew", "end-icon")}</mdui-list-item>`;
   c.innerHTML = `
     <div class="about-head"><div class="title-l">Remotarr</div><div class="body-s">${version ? `Version ${esc(version)}` : ""}</div>
-      <p class="body-m">Control Sonarr, Radarr, qBittorrent and Jellyfin from your phone.</p></div>
+      <p class="body-m">Control Sonarr, Radarr, qBittorrent, Jellyfin and Bazarr from your phone.</p></div>
     <mdui-list>
       ${link(REPO, "Source code")}
       ${link(REPO + "/releases", "Release notes")}
       ${link(REPO + "/issues", "Report a problem")}
       ${link(REPO + "/blob/main/LICENSE", "Licence: GNU GPL v3 or later")}
     </mdui-list>
-    <p class="hint">Built with Tauri and mdui. Posters and artwork come from TMDB and TheTVDB through Sonarr and Radarr. Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, TMDB or TheTVDB.</p>`;
+    <p class="hint">Built with Tauri and mdui. Posters and artwork come from TMDB and TheTVDB through Sonarr and Radarr. Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, Bazarr, TMDB or TheTVDB.</p>`;
   c.onclick = (e) => { const l = e.target.closest("[data-url]"); if (l) openUrl(l.dataset.url); };
 }
 
