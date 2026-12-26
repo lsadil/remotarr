@@ -55,6 +55,8 @@ function store(c, after) {
 const storeServers = (c) => store(c, () => { syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k]; applyServices(); });
 
 function serversPage(c) {
+  const row = (s) => `<mdui-list-item rounded data-svc="${s.id}">${s.name}<span slot="description" data-sum="${s.id}">${summary(s.id)}</span>
+    <mdui-switch slot="end-icon" data-on="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch></mdui-list-item>`;
   c.innerHTML = `
     ${fold("Find servers", "", `
       <mdui-segmented-button-group id="setup-mode" selects="single" value="auto" full-width required>
@@ -66,48 +68,34 @@ function serversPage(c) {
       <div data-mode="manual" hidden>
         <div class="field-row"><mdui-text-field id="host" variant="outlined" label="PC address" placeholder="192.168.1.23" inputmode="decimal"></mdui-text-field>
           <mdui-button variant="tonal" id="fill">Fill</mdui-button></div></div>`, { id: "setup", open: !SERVICES.some((s) => settings[s.id + "Url"]) })}
-    <div class="section-title">Services</div>
-    ${SERVICES.map((s) => fold(s.name, summary(s.id),
-      `${field(s.id + "Url", "URL", "url", `http://192.168.1.23:${s.port}`)}${keyFields(s)}`,
-      { id: s.id, extra: `<mdui-switch data-k="${s.id}Enabled" data-svc="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch>` })).join("")}
+    <mdui-list>${SERVICES.map(row).join("")}</mdui-list>
     <div class="btn-row" style="margin-top:16px"><mdui-button variant="tonal" id="test">${slotIcon("check")}Test connections</mdui-button></div>
     <div id="test-out" class="list" style="margin-top:12px"></div>`;
 
-  const foldEl = (id) => $(`[data-fold="${id}"]`, c);
-  const refreshSummary = (id) => {
-    $("[data-sum]", foldEl(id)).innerHTML = summary(id, $(`[data-k="${id}Url"]`, c).value.trim(), $(`[data-k="${id}Enabled"]`, c).checked);
-  };
-  c.addEventListener("input", (e) => {
-    const id = /^(\w+)Url$/.exec(e.target.dataset.k || "")?.[1];
-    if (id && foldEl(id)) refreshSummary(id);
+  const refresh = () => SERVICES.forEach((s) => {
+    $(`[data-sum="${s.id}"]`, c).innerHTML = summary(s.id);
+    $(`[data-on="${s.id}"]`, c).checked = !!settings[s.id + "Enabled"];
   });
-  c.onchange = (e) => {
-    if (!e.target.dataset.k) return;
-    const id = e.target.dataset.svc;
-    if (id) {
-      refreshSummary(id);
-      foldEl(id).classList.toggle("open", e.target.checked && !$(`[data-k="${id}Url"]`, c).value.trim());
-    }
-    storeServers(c);
+  const apply = () => { storeServers(c); refresh(); };
+  const setUrl = (id, url) => { settings[id + "Url"] = url; settings[id + "Enabled"] = true; };
+
+  c.onclick = (e) => {
+    if (e.target.closest("mdui-switch")) return;
+    const r = e.target.closest("[data-svc]");
+    if (r) openPage(SERVICES.find((s) => s.id === r.dataset.svc).name, (pc) => servicePage(pc, r.dataset.svc, refresh));
   };
-  bindSignIn(c, (id) => $(`[data-k="${id}Url"]`, c).value.trim(), () => storeServers(c));
+  c.onchange = (e) => {
+    const id = e.target.dataset.on; if (!id) return;
+    settings[id + "Enabled"] = e.target.checked;
+    apply();
+  };
   segmented($("#setup-mode", c), (v) => $$("[data-mode]", c).forEach((el) => (el.hidden = el.dataset.mode !== v)));
 
-  const set = (k, v) => { $(`[data-k="${k}"]`, c).value = v; };
   $("#fill", c).onclick = () => {
     const h = $("#host", c).value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); if (!h) return;
-    SERVICES.forEach((s) => {
-      set(s.id + "Url", `http://${h}:${s.port}`); refreshSummary(s.id);
-      if ($(`[data-k="${s.id}Enabled"]`, c).checked) foldEl(s.id).classList.add("open");
-    });
-    storeServers(c);
-    snack("Filled. Add the API keys.");
-  };
-  const useFound = (s) => {
-    set(s.service + "Url", s.url);
-    $(`[data-k="${s.service}Enabled"]`, c).checked = true;
-    refreshSummary(s.service);
-    foldEl(s.service).classList.add("open");
+    SERVICES.forEach((s) => (settings[s.id + "Url"] = `http://${h}:${s.port}`));
+    apply();
+    snack("Filled. Open each service to add its key.");
   };
   $("#discover", c).onclick = async () => {
     const b = $("#discover", c), out = $("#found", c);
@@ -121,28 +109,43 @@ function serversPage(c) {
         <mdui-button variant="text" id="use-all" style="margin-top:4px">${slotIcon("check")}Use all</mdui-button>`
         : `<div class="body-s">Nothing found on this network. Check you're on the same Wi-Fi as your server, or switch to Manual.</div>`;
       out.onclick = (e) => {
+        e.stopPropagation();
         const one = e.target.closest("[data-use]");
         const picked = one ? [found[+one.dataset.use]]
           : e.target.closest("#use-all") ? found.filter((s, i) => found.findIndex((x) => x.service === s.service) === i) : [];
         if (!picked.length) return;
-        picked.forEach(useFound);
-        storeServers(c);
-        snack(`Filled ${picked.map((s) => s.name.split(" ")[0]).join(", ")}. Add the API keys.`);
+        picked.forEach((s) => setUrl(s.service, s.url));
+        apply();
+        snack(`Filled ${picked.map((s) => s.name.split(" ")[0]).join(", ")}. Open each to add its key.`);
       };
     } catch (err) { out.innerHTML = `<div class="body-s error-text">${esc(String(err).replace(/^Error: /, ""))}</div>`; }
     b.disabled = false;
   };
-  $("#test", c).onclick = () => { storeServers(c); testConnections($("#test-out", c)); };
+  $("#test", c).onclick = () => testConnections($("#test-out", c));
 }
 
-export async function testConnections(out) {
+function servicePage(c, id, changed) {
+  const s = SERVICES.find((x) => x.id === id);
+  c.innerHTML = `
+    <label class="switch-row"><div class="grow label-l">Use ${s.name}</div><mdui-switch data-k="${id}Enabled" ${settings[id + "Enabled"] ? "checked" : ""}></mdui-switch></label>
+    ${field(id + "Url", "URL", "url", `http://192.168.1.23:${s.port}`)}
+    ${keyFields(s)}
+    <div class="btn-row" style="margin-top:16px"><mdui-button variant="tonal" data-test>${slotIcon("check")}Test</mdui-button></div>
+    <div class="list" data-out style="margin-top:12px"></div>`;
+  const save = () => { storeServers(c); changed(); };
+  c.onchange = (e) => e.target.dataset.k && save();
+  bindSignIn(c, () => $(`[data-k="${id}Url"]`, c).value.trim(), save);
+  $("[data-test]", c).onclick = () => { save(); testConnections($("[data-out]", c), s.name); };
+}
+
+export async function testConnections(out, only) {
   const checks = [
     ["Sonarr", "sonarrEnabled", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
     ["Radarr", "radarrEnabled", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
     ["qBittorrent", "qbitEnabled", () => call("qbit", { method: "get", path: "/api/v2/app/version" }).then((v) => String(v))],
     ["Jellyfin", "jellyfinEnabled", () => call("jellyfin_ping")],
     ["Bazarr", "bazarrEnabled", () => arr("bazarr", "get", "/api/system/status").then((s) => "v" + s.data.bazarr_version)],
-  ];
+  ].filter(([n]) => !only || n === only);
   out.innerHTML = checks.map(([n, k]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>
     <div class="body-s">${settings[k] ? "Testing…" : "Turned off"}</div></div></div>`).join("");
   const results = await Promise.all(checks.filter(([, k]) => settings[k]).map(async ([n, , fn]) => {
