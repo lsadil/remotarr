@@ -22,6 +22,8 @@ pub struct Config {
     pub qbit_pass: String,
     pub jellyfin_url: String,
     pub jellyfin_key: String,
+    pub bazarr_url: String,
+    pub bazarr_key: String,
 }
 
 fn base(url: &str) -> &str {
@@ -70,12 +72,13 @@ pub async fn arr(
     let (url, key, name) = match service {
         "sonarr" => (&cfg.sonarr_url, &cfg.sonarr_key, "Sonarr"),
         "radarr" => (&cfg.radarr_url, &cfg.radarr_key, "Radarr"),
+        "bazarr" => (&cfg.bazarr_url, &cfg.bazarr_key, "Bazarr"),
         _ => bail!("unknown service {service}"),
     };
     if url.is_empty() || key.is_empty() {
         bail!("{name} is not set up in Settings");
     }
-    if !path.starts_with("/api/v3/") {
+    if !path.starts_with(if service == "bazarr" { "/api/" } else { "/api/v3/" }) {
         bail!("invalid path");
     }
     let method = Method::from_bytes(method.to_uppercase().as_bytes())?;
@@ -279,7 +282,7 @@ pub struct Found {
     pub name: String,
 }
 
-const SCAN_PORTS: [u16; 5] = [8989, 7878, 8080, 8090, 8096];
+const SCAN_PORTS: [u16; 6] = [8989, 7878, 8080, 8090, 8096, 6767];
 
 // connecting a UDP socket sends nothing
 fn local_ipv4s() -> Vec<Ipv4Addr> {
@@ -341,6 +344,8 @@ async fn identify(client: &Client, base: String) -> Option<Found> {
         ("qbit", "qBittorrent")
     } else if title.contains("jellyfin") {
         ("jellyfin", "Jellyfin")
+    } else if title.contains("bazarr") {
+        ("bazarr", "Bazarr")
     } else {
         return None;
     };

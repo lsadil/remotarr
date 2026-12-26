@@ -10,6 +10,7 @@ const SERVICES = [
   { id: "radarr", name: "Radarr", port: 7878, keyHint: "API key: Radarr → Settings → General" },
   { id: "qbit", name: "qBittorrent", port: 8080 },
   { id: "jellyfin", name: "Jellyfin", port: 8096, keyHint: "API key: Jellyfin → Dashboard → API Keys" },
+  { id: "bazarr", name: "Bazarr", port: 6767, keyHint: "API key: Bazarr → Settings → General" },
 ];
 
 const field = (k, label, type = "text", ph = "") =>
@@ -114,6 +115,7 @@ export async function testConnections(out) {
     ["Radarr", "radarrEnabled", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
     ["qBittorrent", "qbitEnabled", () => call("qbit", { method: "get", path: "/api/v2/app/version" }).then((v) => String(v))],
     ["Jellyfin", "jellyfinEnabled", () => call("jellyfin_ping")],
+    ["Bazarr", "bazarrEnabled", () => arr("bazarr", "get", "/api/system/status").then((s) => "v" + s.data.bazarr_version)],
   ];
   out.innerHTML = checks.map(([n, k]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>
     <div class="body-s">${settings[k] ? "Testing…" : "Turned off"}</div></div></div>`).join("");

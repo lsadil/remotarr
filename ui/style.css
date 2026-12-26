@@ -135,6 +135,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .ep { display: flex; align-items: center; gap: 4px; padding: 8px 0 8px 8px; border-top: 1px solid var(--outline-variant); }
 .ep .num { width: 28px; color: var(--on-surface-variant); font-weight: 500; flex: none; }
 .ep .grow { flex: 1; min-width: 0; }
+.subs { display: contents; }
 .ep mdui-button-icon + mdui-button-icon { margin-left: 4px; }
 
 .release { background: var(--surface-container-low); border-radius: var(--mdui-shape-corner-medium); padding: 12px 12px 12px 16px; margin-bottom: 8px; }

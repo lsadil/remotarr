@@ -1,5 +1,5 @@
 import { $, icon, slotIcon, esc, size, posterImg, poster, backdrop, tintFrom, fmtDate, isFuture, snack, fail, showError, epCode } from "./core.js";
-import { rescanJellyfin, arr } from "./state.js";
+import { rescanJellyfin, arr, has } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { livePct } from "./live.js";
 import { openReleases } from "./releases.js";
@@ -40,10 +40,12 @@ export function openSeries(id, openSeason = null) {
               <mdui-switch data-a="mon-series" ${s.monitored ? "checked" : ""}></mdui-switch></label>
           </div></div>
         <div class="btn-row"><mdui-button variant="tonal" data-a="search-all">${slotIcon("search")}Search missing</mdui-button>
+          <mdui-button variant="outlined" data-a="subs" hidden>${slotIcon("search")}Search subtitles</mdui-button>
           <mdui-button variant="outlined" data-a="delete-series">${slotIcon("del")}Delete</mdui-button></div>
         <p class="overview">${esc(s.overview || "")}</p>
         <div class="section-title">Seasons</div>
         ${seasons.map((se) => seasonHtml(se, eps.filter((e) => e.seasonNumber === se.seasonNumber), q, openSeasons.has(se.seasonNumber))).join("")}`;
+      if (has.bazarr()) loadSeriesSubs(c, id);
 
       c.onclick = async (e) => {
         const t = e.target.closest("[data-a]"); if (!t) return;
@@ -51,6 +53,7 @@ export function openSeries(id, openSeason = null) {
         try {
           if (a === "toggle-season") { t.closest(".season").classList.toggle("open"); openSeasons.has(sn) ? openSeasons.delete(sn) : openSeasons.add(sn); return; }
           if (a === "search-all") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "SeriesSearch", seriesId: id } }); snack("Searching all missing episodes"); }
+          if (a === "subs") { await arr("bazarr", "patch", "/api/series", { query: { seriesid: id, action: "search-missing" } }); snack("Searching subtitles"); }
           if (a === "search-season") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "SeasonSearch", seriesId: id, seasonNumber: sn } }); snack(`Searching season ${sn}`); }
           if (a === "pick-season") openReleases("sonarr", { seriesId: id, seasonNumber: sn }, `${s.title} · Season ${sn}`, null, page, eps.filter((x) => x.seasonNumber === sn).length);
           if (a === "search-ep") { await arr("sonarr", "post", "/api/v3/command", { body: { name: "EpisodeSearch", episodeIds: [eid] } }); snack("Searching episode"); }
@@ -96,6 +99,28 @@ export function openSeries(id, openSeason = null) {
   return page;
 }
 
+const subsMissing = (l) => `<span class="tag warn">${esc(l.name)} subtitles missing</span>`;
+async function loadSeriesSubs(c, id) {
+  try {
+    const eps = (await arr("bazarr", "get", "/api/episodes", { query: { "seriesid[]": id } })).data || [];
+    let any = false;
+    for (const e of eps) {
+      const el = $(`[data-subs="${e.sonarrEpisodeId}"]`, c);
+      if (el && e.missing_subtitles?.length) { el.innerHTML = e.missing_subtitles.map(subsMissing).join(""); any = true; }
+    }
+    const b = $('[data-a="subs"]', c); if (b) b.hidden = !any;
+  } catch {}
+}
+async function loadMovieSubs(c, id) {
+  try {
+    const s = (await arr("bazarr", "get", "/api/movies", { query: { "radarrid[]": id } })).data?.[0];
+    const el = $("[data-subs]", c); if (!s || !el) return;
+    const tags = [...(s.subtitles || []).map((l) => `<span class="tag">${esc(l.name)}</span>`), ...(s.missing_subtitles || []).map(subsMissing)];
+    el.innerHTML = `<div class="section-title">Subtitles</div><div class="meta">${tags.join("") || `<span class="body-s">None</span>`}</div>
+      ${s.missing_subtitles?.length ? `<div class="btn-row" style="margin-top:12px"><mdui-button variant="tonal" data-a="subs">${slotIcon("search")}Search subtitles</mdui-button></div>` : ""}`;
+  } catch {}
+}
+
 function seasonHtml(se, eps, q, open) {
   const st = se.statistics || {};
   const name = se.seasonNumber === 0 ? "Specials" : `Season ${se.seasonNumber}`;
@@ -120,7 +145,7 @@ function seasonHtml(se, eps, q, open) {
         else if (isFuture(ep.airDateUtc) || !ep.airDateUtc) tag = `<span class="tag">Upcoming</span>`;
         else tag = ep.monitored ? `<span class="tag warn">Missing</span>` : `<span class="tag">Not monitored</span>`;
         return `<div class="ep"><div class="num">${ep.episodeNumber}</div>
-          <div class="grow"><div class="ellipsis">${esc(ep.title || "TBA")}</div><div class="meta">${tag}<span class="body-s">${ep.airDateUtc ? fmtDate(ep.airDateUtc) : ""}</span></div></div>
+          <div class="grow"><div class="ellipsis">${esc(ep.title || "TBA")}</div><div class="meta">${tag}<span class="body-s">${ep.airDateUtc ? fmtDate(ep.airDateUtc) : ""}</span><span class="subs" data-subs="${ep.id}"></span></div></div>
           <mdui-button-icon class="${ep.monitored ? "on" : ""}" data-a="mon-ep" data-ep="${ep.id}" aria-label="${ep.monitored ? "Monitored" : "Not monitored"}">${icon(ep.monitored ? "bookmark" : "bookmarkOff")}</mdui-button-icon>
           ${ep.hasFile ? `<mdui-button-icon data-a="del-file" data-ep="${ep.id}" aria-label="Delete file">${icon("del")}</mdui-button-icon>`
                        : `<mdui-button-icon data-a="search-ep" data-ep="${ep.id}" aria-label="Search">${icon("search")}</mdui-button-icon>`}
@@ -157,13 +182,16 @@ export function openMovie(id) {
           <div class="meta"><span class="tag">${esc(f.quality?.quality?.name || "")}</span><span class="tag">${size(f.size)}</span>
             ${(f.languages || []).map((l) => `<span class="tag">${esc(l.name)}</span>`).join("")}</div>
           <div class="btn-row" style="margin-top:12px"><mdui-button variant="text" data-a="del-file">${slotIcon("del")}Delete file</mdui-button></div></mdui-card>` : ""}
+        <div data-subs></div>
         <div class="section-title">Danger zone</div>
         <mdui-button variant="outlined" data-a="delete">${slotIcon("del")}Delete movie</mdui-button>`;
+      if (has.bazarr() && f) loadMovieSubs(c, id);
       c.onclick = async (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a; if (!a || a === "mon") return;
         try {
           if (a === "search") { await arr("radarr", "post", "/api/v3/command", { body: { name: "MoviesSearch", movieIds: [id] } }); snack("Searching"); }
           if (a === "pick") openReleases("radarr", { movieId: id }, m.title, null, page);
+          if (a === "subs") { await arr("bazarr", "patch", "/api/movies", { query: { radarrid: id, action: "search-missing" } }); snack("Searching subtitles"); }
           if (a === "del-file") {
             const r = await confirmDialog("Delete file?", esc(f.relativePath), "Delete",
               [{ label: "Stop monitoring it (or Radarr downloads it again)", on: m.monitored }], true);

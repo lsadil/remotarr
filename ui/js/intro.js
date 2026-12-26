@@ -10,6 +10,7 @@ const SERVICES = [
   { id: "radarr", name: "Radarr", port: 7878, key: "API key", hint: "Radarr → Settings → General" },
   { id: "qbit", name: "qBittorrent", port: 8080 },
   { id: "jellyfin", name: "Jellyfin", port: 8096, key: "API key", hint: "Jellyfin → Dashboard → API Keys" },
+  { id: "bazarr", name: "Bazarr", port: 6767, key: "API key", hint: "Bazarr → Settings → General" },
 ];
 
 function finish(then) {
@@ -31,7 +32,7 @@ export function openIntro() {
       c.innerHTML = `<div class="intro">${icon("library", "i intro-icon")}
         <div class="title-l">Welcome to Remotarr</div>
         <p class="body-m">Browse and add shows and movies, follow downloads and get alerts, all from your home server.</p>
-        <p class="body-s">It works with Sonarr, Radarr, qBittorrent and Jellyfin on your network. Let's find them.</p>
+        <p class="body-s">It works with Sonarr, Radarr, qBittorrent, Jellyfin and Bazarr on your network. Let's find them.</p>
         <div class="intro-actions"><mdui-button variant="filled" data-a="start">Get started</mdui-button>
           <mdui-button variant="text" data-a="manual">I'll set it up myself</mdui-button></div></div>`;
       c.onclick = (e) => {

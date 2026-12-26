@@ -3,10 +3,10 @@ import { invoke, load, save, CUSTOM_COLORS } from "./core.js";
 const KEY = "remotarr-settings";
 const DEFAULTS = {
   sonarrUrl: "", sonarrKey: "", radarrUrl: "", radarrKey: "",
-  qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "",
+  qbitUrl: "", qbitUser: "admin", qbitPass: "", jellyfinUrl: "", jellyfinKey: "", bazarrUrl: "", bazarrKey: "",
   preferredTracker: "", mediaPath: "",
   notifyDownloads: true, notifyJellyfin: true, amoled: false,
-  sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true,
+  sonarrEnabled: true, radarrEnabled: true, qbitEnabled: true, jellyfinEnabled: true, bazarrEnabled: true,
 };
 export let settings = { ...DEFAULTS };
 const saved = load(KEY, null);
@@ -23,12 +23,14 @@ export const has = {
   radarr: () => !!(settings.radarrEnabled && settings.radarrUrl),
   qbit: () => !!(settings.qbitEnabled && settings.qbitUrl),
   jellyfin: () => !!(settings.jellyfinEnabled && settings.jellyfinUrl),
+  bazarr: () => !!(settings.bazarrEnabled && settings.bazarrUrl),
 };
 const cfg = () => ({
   sonarrUrl: settings.sonarrEnabled ? settings.sonarrUrl : "", sonarrKey: settings.sonarrKey,
   radarrUrl: settings.radarrEnabled ? settings.radarrUrl : "", radarrKey: settings.radarrKey,
   qbitUrl: settings.qbitEnabled ? settings.qbitUrl : "", qbitUser: settings.qbitUser, qbitPass: settings.qbitPass,
   jellyfinUrl: settings.jellyfinEnabled ? settings.jellyfinUrl : "", jellyfinKey: settings.jellyfinKey,
+  bazarrUrl: settings.bazarrEnabled ? settings.bazarrUrl : "", bazarrKey: settings.bazarrKey,
 });
 
 export const androidApp = window.RemotarrAndroid || null;
