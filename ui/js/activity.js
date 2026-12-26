@@ -1,8 +1,9 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, fold, pager, paint, loading } from "./core.js";
+import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, pager, paint, loading } from "./core.js";
 import { arr, kinds } from "./state.js";
 import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
+import { fetchHealth, openHealth } from "./health.js";
 import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 const DAY = 86400000;
@@ -151,28 +152,11 @@ async function loadQueueSection(el) {
 }
 
 async function loadHealth(el) {
-  const svcs = [...new Set(cats().map((c) => c.service))].map((s) => [s, s[0].toUpperCase() + s.slice(1)]);
-  const res = await Promise.allSettled(svcs.map(([s]) => Promise.all([arr(s, "get", "/api/v3/health"), arr(s, "get", "/api/v3/rootfolder")])));
-  const issues = [], disks = new Map();
-  res.forEach((r, i) => {
-    const name = svcs[i][1];
-    if (r.status === "rejected") return issues.push({ type: "error", source: name, message: String(r.reason) });
-    const [health, roots] = r.value;
-    health.forEach((h) => issues.push({ ...h, source: name }));
-    roots.forEach((f) => disks.set(f.path, f));
-  });
+  const { issues, media } = await fetchHealth();
   const errors = issues.filter((x) => x.type === "error").length, warnings = issues.length - errors;
-  const roots = [...disks.values()];
-  const free = roots.length ? Math.min(...roots.map((f) => f.freeSpace ?? Infinity)) : null;
-  const title = errors ? `${errors} error${errors > 1 ? "s" : ""}${warnings ? `, ${warnings} warning${warnings > 1 ? "s" : ""}` : ""}`
-    : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "All good";
-  paint(el, fold(title, free != null && free !== Infinity ? `${size(free)} free` : "Server health", `${issues.map((x) => `<div class="row" style="padding:6px 0;align-items:flex-start"><span class="tag ${x.type === "error" ? "warn" : ""}">${esc(x.source)}</span>
-        <div class="grow body-m">${esc(x.message)}</div></div>`).join("")}
-      ${roots.map((f) => {
-        const used = f.totalSpace ? 1 - f.freeSpace / f.totalSpace : 0;
-        return `<div style="margin-top:10px"><div class="body-s" style="display:flex;gap:8px"><span class="grow ellipsis" style="flex:1">${esc(f.path)}</span>
-          <span>${size(f.freeSpace)} free${f.totalSpace ? ` of ${size(f.totalSpace)}` : ""}</span></div>
-          ${f.totalSpace ? `<mdui-linear-progress value="${used}" max="1" class="${used > 0.9 ? "full" : ""}"></mdui-linear-progress>` : ""}</div>`;
-      }).join("")}`,
-    { open: !!errors, lead: `<span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>` }));
+  const count = (n, word) => (n ? `${n} ${word}${n > 1 ? "s" : ""}` : "");
+  const title = [count(errors, "error"), count(warnings, "warning")].filter(Boolean).join(", ") || "All good";
+  paint(el, `<mdui-card variant="filled" clickable class="card switch-row"><span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>
+    <div class="grow"><div class="title-s">${title}</div><div class="body-s">${media.length ? `${size(Math.min(...media.map((m) => m.free)))} free` : "Server health"}</div></div>${icon("next")}</mdui-card>`);
+  el.onclick = openHealth;
 }

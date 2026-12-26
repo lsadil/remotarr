@@ -3,6 +3,7 @@ import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, appl
 import { applyServices, showView, registerView } from "./nav.js";
 import { openPage } from "./overlays.js";
 import { clearLibCache } from "./library.js";
+import { healthPage } from "./health.js";
 
 const REPO = "https://github.com/lsadil/remotarr";
 const SERVICES = [
@@ -140,15 +141,15 @@ function servicePage(c, id, changed) {
 
 export async function testConnections(out, only) {
   const checks = [
-    ["Sonarr", "sonarrEnabled", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
-    ["Radarr", "radarrEnabled", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
-    ["qBittorrent", "qbitEnabled", () => call("qbit", { method: "get", path: "/api/v2/app/version" }).then((v) => String(v))],
-    ["Jellyfin", "jellyfinEnabled", () => call("jellyfin_ping")],
-    ["Bazarr", "bazarrEnabled", () => arr("bazarr", "get", "/api/system/status").then((s) => "v" + s.data.bazarr_version)],
+    ["Sonarr", "sonarr", () => arr("sonarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
+    ["Radarr", "radarr", () => arr("radarr", "get", "/api/v3/system/status").then((s) => "v" + s.version)],
+    ["qBittorrent", "qbit", () => call("qbit", { method: "get", path: "/api/v2/app/version" }).then((v) => String(v))],
+    ["Jellyfin", "jellyfin", () => call("jellyfin_ping")],
+    ["Bazarr", "bazarr", () => arr("bazarr", "get", "/api/system/status").then((s) => "v" + s.data.bazarr_version)],
   ].filter(([n]) => !only || n === only);
-  out.innerHTML = checks.map(([n, k]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>
-    <div class="body-s">${settings[k] ? "Testing…" : "Turned off"}</div></div></div>`).join("");
-  const results = await Promise.all(checks.filter(([, k]) => settings[k]).map(async ([n, , fn]) => {
+  out.innerHTML = checks.map(([n, id]) => `<div class="row" data-n="${n}"><span class="status-dot"></span><div class="grow"><div class="title-s">${n}</div>
+    <div class="body-s">${has[id]() ? "Testing…" : settings[id + "Enabled"] ? "Not set up" : "Turned off"}</div></div></div>`).join("");
+  const results = await Promise.all(checks.filter(([, id]) => has[id]()).map(async ([n, , fn]) => {
     const row = $(`[data-n="${n}"]`, out);
     try { const r = await fn(); $(".status-dot", row).classList.add("ok"); $(".body-s", row).textContent = r; return true; }
     catch (err) { $(".status-dot", row).classList.add("bad"); $(".body-s", row).textContent = String(err); return false; }
@@ -207,6 +208,7 @@ async function aboutPage(c) {
 
 const SECTIONS = [
   { id: "servers", icon: "dns", title: "Servers", page: serversPage },
+  { id: "health", icon: "speed", title: "Server health", page: healthPage },
   { id: "library", icon: "folder", title: "Library and downloads", page: libraryPage },
   { id: "notifications", icon: "bell", title: "Notifications", page: notificationsPage },
   { id: "appearance", icon: "palette", title: "Appearance", page: appearancePage },
