@@ -47,7 +47,7 @@ mdui-snackbar { bottom: calc(var(--nav) + 8px) !important; }
 body.page-open mdui-snackbar { bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
 
 mdui-segmented-button-group { margin: 0 0 12px; }
-mdui-text-field, mdui-select { display: block; margin: 8px 0 4px; }
+mdui-text-field, mdui-select { display: block; margin: 16px 0; }
 .field-row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
 .field-row mdui-text-field { flex: 1; min-width: 0; margin: 0; }
 .field-row mdui-select { width: 150px; flex: none; margin: 0; }
@@ -102,7 +102,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .empty > svg.i { width: 48px; height: 48px; margin: 0 auto 12px; opacity: .6; }
 .error-text { color: var(--error); }
 .about-head { padding: 8px 0 16px; }
-.sign-in { padding: 4px 0 8px; }
+.sign-in { padding-bottom: 8px; }
 .intro { padding: 8px 0 24px; }
 .intro .title-l { margin: 8px 0; }
 .intro p { margin: 8px 0; }
