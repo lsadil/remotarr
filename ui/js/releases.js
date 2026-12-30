@@ -1,8 +1,8 @@
 import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
+import { trackerName, trackersDown, retestTrackers, downText } from "./trackers.js";
 
-export const trackerName = (n) => n.replace(/ \(Prowlarr\)$/, "");
 const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
 function resKey(r) {
   const n = r.quality?.quality?.resolution || 0;
@@ -31,7 +31,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     res: (r, v) => resKey(r) === v,
   };
   let hideRejected = false, sort = load("remotarr-rel-sort", "seeders");
-  let releases = null;
+  let releases = null, down = null, retest = false;
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
     Object.keys(test).every((k) => k === skip || !f[k] || test[k](r, f[k])));
   function chipRow(key, allLabel, options, alwaysShow = false) {
@@ -43,13 +43,29 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     const chip = (v, label, on) => `<mdui-chip class="chip" variant="filter" ${on ? "selected" : ""} data-k="${key}" data-v="${esc(v)}">${esc(label)}</mdui-chip>`;
     return `<div class="chips">${chip("", `${allLabel} (${base.length})`, !f[key])}${items.map(([v, label, n]) => chip(v, `${label} (${n})`, isOn(v))).join("")}</div>`;
   }
+  const retry = () => { releases = null; retest = true; page.refresh(); };
   const page = openPage(title, async (c) => {
     if (!releases) {
-      c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
-        <p class="body-s" style="text-align:center;margin-top:16px">Searching every tracker… this can take up to a minute.</p>`;
-      try { releases = await arr(service, "get", "/api/v3/release", { query }); }
+      const progress = (text) => { c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
+        <p class="body-s" style="text-align:center;margin-top:16px">${esc(text)}</p>`; };
+      if (retest) {
+        retest = false;
+        if (down.length) {
+          progress(`Checking ${down.map((d) => d.name).join(", ")}… this can take up to a minute.`);
+          down = await retestTrackers(service, down);
+        } else down = null;
+      }
+      progress("Searching every tracker… this can take up to a minute.");
+      try { [releases, down] = await Promise.all([arr(service, "get", "/api/v3/release", { query }), down ?? trackersDown(service)]); }
       catch (e) { showError(c, "search", e, () => page.refresh(), { settings: false }); return; }
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
+      down = down.filter((d) => !releases.some((r) => r.indexer === d.indexer.name));
+    }
+    if (!releases.length) {
+      c.innerHTML = `${empty("search", `No releases found${down.length ? `<p class="body-s">${esc(downText(down))}</p>` : ""}`)}
+        <div class="btn-row err-actions"><mdui-button variant="tonal" data-retry>Try again</mdui-button></div>`;
+      c.onclick = (e) => { if (e.target.closest("[data-retry]")) retry(); };
+      return;
     }
     const indexers = [...new Set(releases.map((r) => r.indexer))].sort();
     const shown = matching(null).sort((a, b) => (a.rejected - b.rejected) || (REL_SORTS[sort] || REL_SORTS.seeders)(a, b));
@@ -58,6 +74,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       return n > 1 ? `<span class="tag">≈ ${size(r.size / n)}/ep</span>` : "";
     };
     c.innerHTML = `
+      ${down.length ? `<div class="switch-row"><span class="grow body-s">${esc(downText(down))}</span><mdui-button variant="text" data-retry>Try again</mdui-button></div>` : ""}
       ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
       ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
       ${chipRow("res", "Any quality", RESOLUTIONS)}
@@ -81,6 +98,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
           <div class="actions"><mdui-button variant="${r.rejected ? "outlined" : "tonal"}" data-i="${releases.indexOf(r)}">${slotIcon("download")}${r.rejected ? "Download anyway" : "Download"}</mdui-button></div>
         </div>`).join("") : empty("search", "No release for this filter")}`;
     c.onclick = async (e) => {
+      if (e.target.closest("[data-retry]")) { retry(); return; }
       const chip = e.target.closest(".chip");
       if (chip) { f[chip.dataset.k] = chip.dataset.v; page.refresh(); return; }
       const b = e.target.closest("[data-i]"); if (!b) return;

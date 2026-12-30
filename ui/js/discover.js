@@ -3,7 +3,7 @@ import { settings, arr, cache, cached, kinds } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
 import { onSearch, openSearch } from "./search.js";
-import { trackerName } from "./releases.js";
+import { trackerName } from "./trackers.js";
 import { category, addToArr } from "./categories.js";
 let discKind = null;
 let discTracker = null;
