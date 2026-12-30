@@ -2,7 +2,7 @@ import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, s
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 import { findPicked, askReplace, removePicked } from "./picks.js";
-import { trackerName, trackersDown, retestTrackers, downText } from "./trackers.js";
+import { trackerName, trackersDown, retestTrackers, downText, stillDownText } from "./trackers.js";
 
 const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
 function resKey(r) {
@@ -47,6 +47,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
   const retry = () => { releases = null; retest = true; page.refresh(); };
   const page = openPage(title, async (c) => {
     if (!releases) {
+      const wasDown = retest && down.length > 0;
       const progress = (text) => { c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
         <p class="body-s" style="text-align:center;margin-top:16px">${esc(text)}</p>`; };
       if (retest) {
@@ -61,6 +62,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       catch (e) { showError(c, "search", e, () => page.refresh(), { settings: false }); return; }
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
       down = down.filter((d) => !releases.some((r) => r.indexer === d.indexer.name));
+      if (wasDown && down.length && c.isConnected) snack(stillDownText(down));
     }
     if (!releases.length) {
       c.innerHTML = `${empty("search", `No releases found${down.length ? `<p class="body-s">${esc(downText(down))}</p>` : ""}`)}

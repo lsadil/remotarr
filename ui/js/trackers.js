@@ -37,3 +37,4 @@ export async function retestTrackers(service, down) {
   return down.map((d, i) => res[i].status === "rejected" && { ...d, reason: reasonIn(String(res[i].reason)) || "still failing" }).filter(Boolean);
 }
 export const downText = (down) => `Unavailable: ${down.map((d) => `${d.name} (${d.reason})`).join(", ")}`;
+export const stillDownText = (down) => `${down.map((d) => d.name).join(", ")} ${down.length > 1 ? "are" : "is"} still unavailable`;
