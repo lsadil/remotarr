@@ -1,6 +1,7 @@
 import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
+import { findPicked, askReplace, removePicked } from "./picks.js";
 import { trackerName, trackersDown, retestTrackers, downText } from "./trackers.js";
 
 const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
@@ -105,8 +106,16 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       const r = releases[+b.dataset.i];
       b.disabled = true;
       try {
+        const picked = await findPicked(service, query, r);
+        const isFirst = !picked.downloads.length && !picked.files.length;
+        const choice = isFirst ? null : await askReplace(service, picked, r);
+        if (!isFirst && !choice) { b.disabled = false; return; }
         await arr(service, "post", "/api/v3/release", { body: { guid: r.guid, indexerId: r.indexerId } });
-        b.innerHTML = `${slotIcon("check")}Sent`; snack("Sent to qBittorrent. It will appear in Jellyfin once downloaded.");
+        b.innerHTML = `${slotIcon("check")}Sent`;
+        try {
+          snack(isFirst ? "Sent to qBittorrent. It will appear in Jellyfin once downloaded."
+            : choice === "add" ? "Sent to qBittorrent. Both releases are downloading." : await removePicked(service, picked, r));
+        } catch (err) { fail(err); }
         parentPage?.refresh();
       } catch (err) { b.disabled = false; fail(err); }
     };

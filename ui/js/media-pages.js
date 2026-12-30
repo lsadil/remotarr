@@ -175,7 +175,7 @@ export function openMovie(id) {
               <mdui-switch data-a="mon" ${m.monitored ? "checked" : ""}></mdui-switch></label>
           </div></div>
         <div class="btn-row"><mdui-button variant="tonal" data-a="search">${slotIcon("search")}Auto search</mdui-button>
-          <mdui-button variant="outlined" data-a="pick">${slotIcon("list")}Pick release</mdui-button></div>
+          <mdui-button variant="outlined" data-a="pick">${slotIcon("list")}${dl || f ? "Change release" : "Pick release"}</mdui-button></div>
         <p class="overview">${esc(m.overview || "")}</p>
         ${f ? `<div class="section-title">File</div><mdui-card variant="filled" class="card">
           <div class="title-s" style="word-break:break-all">${esc(f.relativePath)}</div>
