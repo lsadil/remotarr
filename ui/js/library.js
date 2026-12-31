@@ -1,5 +1,5 @@
-import { $, $$, icon, esc, size, posterImg, fail, spinner, empty, showError, load, save, forget, renderTabs, paint, pager } from "./core.js";
-import { settings, arr, currentView, kinds } from "./state.js";
+import { $, $$, icon, esc, size, posterImg, snack, fail, spinner, empty, showError, load, save, forget, renderTabs, paint, pager } from "./core.js";
+import { settings, arr, call, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
 import { openFilterSheet, checkRow, choiceChips, sheetLabel, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
@@ -126,7 +126,14 @@ function libraryUseKinds(k) {
   renderTabs($("#lib-tabs"), k.map((id) => [id, category(id).label]), libKind);
   libTabs.set(libKind);
 }
-registerView("library", { title: "Library", show: loadAll, refresh: () => { for (const k in fetchedAt) fetchedAt[k] = 0; loadAll(); }, services: libraryUseKinds, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+registerView("library", { title: "Library", show: loadAll, refresh: () => { for (const k in fetchedAt) fetchedAt[k] = 0; loadAll(); }, services: libraryUseKinds, scan: true, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+export async function scanJellyfin(button) {
+  button.disabled = true;
+  try { await call("jellyfin_scan"); snack("Jellyfin is scanning"); return true; }
+  catch (e) { fail(e); return false; }
+  finally { button.disabled = false; }
+}
+$("#btn-scan-library").onclick = (e) => scanJellyfin(e.currentTarget);
 onSearch("library", { placeholder: () => "Search your library", input: () => kinds().forEach((k) => renderLibrary(k)) });
 $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;

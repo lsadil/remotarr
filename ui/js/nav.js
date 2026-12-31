@@ -1,5 +1,5 @@
 import { $, $$, pullToRefresh, animateIn } from "./core.js";
-import { cache, currentView, setCurrentView, kinds, visibleViews } from "./state.js";
+import { cache, currentView, setCurrentView, kinds, visibleViews, has } from "./state.js";
 
 const views = {};
 const leaveHooks = [];
@@ -33,6 +33,7 @@ export function showView(v) {
   const def = views[v];
   $("#btn-select").hidden = !def.select;
   $("#btn-search").hidden = !def.search;
+  $("#btn-scan-library").hidden = !(def.scan && has.jellyfin());
   $("#btn-filter").hidden = !def.filter;
   $("#add-fab").hidden = !def.fab;
   $("#btn-filter").classList.toggle("on", !!def.filter?.active());

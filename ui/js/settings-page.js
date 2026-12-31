@@ -2,7 +2,7 @@ import { invoke, $, $$, esc, snack, segmented, slotIcon, fold, fail, load, save,
 import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, has } from "./state.js";
 import { applyServices, showView, registerView } from "./nav.js";
 import { openPage } from "./overlays.js";
-import { clearLibCache } from "./library.js";
+import { clearLibCache, scanJellyfin } from "./library.js";
 import { healthPage } from "./health.js";
 
 const REPO = "https://github.com/lsadil/remotarr";
@@ -175,10 +175,7 @@ function libraryPage(c) {
       <mdui-button id="btn-scan" variant="tonal">Scan</mdui-button></mdui-card>` : ""}`;
   c.onchange = (e) => e.target.dataset.k && store(c);
   $("#btn-scan", c)?.addEventListener("click", async (e) => {
-    const b = e.currentTarget; b.disabled = true;
-    try { await call("jellyfin_scan"); $("#scan-status", c).textContent = `Scan started at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`; snack("Jellyfin is scanning"); }
-    catch (err) { fail(err); }
-    b.disabled = false;
+    if (await scanJellyfin(e.currentTarget)) $("#scan-status", c).textContent = `Scan started at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   });
 }
 
