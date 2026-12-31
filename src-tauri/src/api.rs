@@ -297,7 +297,7 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result
             if !user.is_empty() {
                 let res = c
                     .post(format!("{b}/login"))
-                    .form(&[("username", user), ("password", pass), ("rememberMe", "on")])
+                    .form(&[("username", user), ("password", pass), ("rememberMe", "true")])
                     .send()
                     .await
                     .context("server unreachable")?;
@@ -310,11 +310,15 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result
         }
         "bazarr" => {
             if !user.is_empty() {
-                c.post(format!("{b}/api/system/account?action=login"))
+                let res = c
+                    .post(format!("{b}/api/system/account?action=login"))
                     .form(&[("username", user), ("password", pass)])
                     .send()
                     .await
                     .context("Bazarr unreachable")?;
+                if matches!(res.status(), StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
+                    bail!("wrong username or password");
+                }
             }
             let text = c.get(format!("{b}/")).send().await?.text().await?;
             key_after(&text, "apiKey").context("sign-in failed: check the address, username and password")
@@ -323,7 +327,7 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result
             let res = c
                 .post(format!("{b}/Users/AuthenticateByName"))
                 .header(
-                    "X-Emby-Authorization",
+                    header::AUTHORIZATION,
                     r#"MediaBrowser Client="Remotarr", Device="Android", DeviceId="remotarr-android", Version="1""#,
                 )
                 .json(&serde_json::json!({ "Username": user, "Pw": pass }))
