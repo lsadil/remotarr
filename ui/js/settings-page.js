@@ -202,7 +202,7 @@ async function aboutPage(c) {
     <div class="about-head"><div class="title-l">Remotarr</div><div class="body-s">${version ? `Version ${esc(version)}` : ""}</div>
       <p class="body-m">Control Sonarr, Radarr, qBittorrent, Jellyfin and Bazarr from your phone.</p></div>
     <mdui-list>
-      ${link(REPO, "Source code")}
+      ${link(REPO, "Source code on GitHub")}
       ${link(REPO + "/releases", "Release notes")}
       ${link(REPO + "/issues", "Report a problem")}
       ${link(REPO + "/blob/main/LICENSE", "Licence: GNU GPL v3 or later")}
