@@ -85,15 +85,15 @@ async function openAddSheet(kind, item) {
   const trackerLabel = discTracker ? trackerName(discTracker) : null;
   const sheet = openSheet(`
     <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${item.year || ""}</div></div></div>
-    <mdui-select id="add-q" variant="outlined" label="Quality profile" value="${esc(profiles.some((p) => String(p.id) === prefQ) ? prefQ : String(profiles[0]?.id ?? ""))}">
+    <mdui-select id="add-q" variant="outlined" label="Quality profile" value="${esc(profiles.some((p) => String(p.id) === prefQ) ? prefQ : String(profiles[0]?.id ?? ""))}">${slotIcon("expand", "end-icon")}
       ${profiles.map((p) => `<mdui-menu-item value="${p.id}">${esc(p.name)}</mdui-menu-item>`).join("")}</mdui-select>
-    <mdui-select id="add-root" variant="outlined" label="Folder" value="${esc(roots[0]?.path ?? "")}">
+    <mdui-select id="add-root" variant="outlined" label="Folder" value="${esc(roots[0]?.path ?? "")}">${slotIcon("expand", "end-icon")}
       ${roots.map((r) => `<mdui-menu-item value="${esc(r.path)}">${esc(r.path)}</mdui-menu-item>`).join("")}</mdui-select>
     ${cat.addFields}
     <div class="section-title" style="margin-top:16px">Download</div>
     <mdui-radio-group id="add-mode" value="${trackerLabel ? "pick" : "auto"}">
-      <mdui-radio value="auto"><div class="label-l">Automatic</div><div class="body-s">Best release from any tracker, now and for new episodes</div></mdui-radio>
-      <mdui-radio value="pick"><div class="label-l">Let me pick the release</div><div class="body-s">${trackerLabel ? `Filtered on ${esc(trackerLabel)}` : "Choose the tracker and file yourself"}</div></mdui-radio>
+      <mdui-radio value="auto"><div><div class="label-l">Automatic</div><div class="body-s">${cat.autoHint}</div></div></mdui-radio>
+      <mdui-radio value="pick"><div><div class="label-l">Let me pick the release</div><div class="body-s">${trackerLabel ? `Filtered on ${esc(trackerLabel)}` : "Choose the tracker and file yourself"}</div></div></mdui-radio>
     </mdui-radio-group>
     <mdui-button variant="filled" full-width id="add-go" style="margin-top:16px">${slotIcon("add")}Add ${cat.noun}</mdui-button>`,
     (el) => {

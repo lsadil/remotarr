@@ -50,7 +50,7 @@ export function openTorrent(hash) {
       <div class="list files">${list.slice(0, 300).map((f) => `<div class="row">
         <div class="grow"><div class="body-m" style="word-break:break-word">${esc(f.label)}</div>
           <div class="body-s">${size(f.size)} · ${Math.round(f.progress * 100)}%</div></div>
-        <mdui-select class="mini-select" variant="outlined" data-file="${f.id}" value="${f.priority}">${prio(f.priority).map(([n, l]) => `<mdui-menu-item value="${n}">${l}</mdui-menu-item>`).join("")}</mdui-select>
+        <mdui-select class="mini-select" variant="outlined" data-file="${f.id}" value="${f.priority}">${slotIcon("expand", "end-icon")}${prio(f.priority).map(([n, l]) => `<mdui-menu-item value="${n}">${l}</mdui-menu-item>`).join("")}</mdui-select>
       </div>`).join("")}</div>
       ${files.length > 300 ? `<p class="hint">${files.length - 300} more files not shown</p>` : ""}
       <div class="section-title">Trackers</div>

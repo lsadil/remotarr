@@ -1,4 +1,4 @@
-import { $, $$, icon, esc, size, posterImg, snack, fail, spinner, empty, showError, load, save, forget, renderTabs, paint, pager } from "./core.js";
+import { $, $$, icon, esc, size, posterImg, snack, fail, spinner, empty, showError, dots, load, save, forget, renderTabs, paint, pager } from "./core.js";
 import { settings, arr, call, currentView, kinds } from "./state.js";
 import { registerView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
@@ -93,7 +93,7 @@ function libRow(i, cat) {
   return `<div class="row click" data-id="${i.id}">
     ${posterImg(i)}
     <div class="grow"><div class="title-m ellipsis">${esc(i.title)}</div>
-      <div class="body-s">${i.year || ""} · ${line}</div>
+      <div class="body-s">${dots(i.year, line)}</div>
       ${tags ? `<div class="meta">${tags}</div>` : ""}
       <mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress></div>
   </div>`;

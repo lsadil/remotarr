@@ -100,7 +100,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
       ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
       ${chipRow("res", "Any quality", RESOLUTIONS)}
-      <div class="switch-row"><mdui-select id="rel-sort" class="mini-select" variant="outlined" value="${sort}">
+      <div class="switch-row"><mdui-select id="rel-sort" class="mini-select" variant="outlined" value="${sort}">${slotIcon("expand", "end-icon")}
           ${[["seeders", "Most seeders"], ["size", "Largest"], ["smallest", "Smallest"], ["age", "Newest"]].map(([v, l]) => `<mdui-menu-item value="${v}">${l}</mdui-menu-item>`).join("")}</mdui-select>
         <span class="grow body-s" style="text-align:right">Hide rejected</span>
         <mdui-switch id="hide-rej" ${hideRejected ? "checked" : ""}></mdui-switch></div>

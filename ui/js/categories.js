@@ -1,4 +1,4 @@
-import { esc, size, isFuture, epCode, fmtDate } from "./core.js";
+import { esc, size, isFuture, epCode, fmtDate, slotIcon, dots, plural } from "./core.js";
 import { arr, categories } from "./state.js";
 import { openSeries, openMovie } from "./media-pages.js";
 import { openReleases } from "./releases.js";
@@ -15,13 +15,14 @@ const CATEGORIES = [
     open: (id, season) => openSeries(id, season),
     missing: missingOf,
     progress: (i) => (i.statistics?.episodeCount ? (i.statistics.episodeFileCount ?? 0) / i.statistics.episodeCount : 0),
-    line: (i) => `${i.statistics?.episodeFileCount ?? 0}/${i.statistics?.episodeCount ?? 0} episodes · ${size(i.statistics?.sizeOnDisk)}`,
+    line: (i) => dots(`${i.statistics?.episodeFileCount ?? 0}/${plural(i.statistics?.episodeCount ?? 0, "episode")}`, i.statistics?.sizeOnDisk && size(i.statistics.sizeOnDisk)),
     tags: (i) => (i.status === "continuing" ? `<span class="tag">Continuing</span>` : ""),
     filters: [["missing", "Missing episodes", (i) => missingOf(i) > 0], ["continuing", "Continuing", (i) => i.status === "continuing"]],
     sorts: { missing: { label: "Missing episodes", asc: false, cmp: (a, b) => missingOf(a) - missingOf(b) } },
     badges: "Missing episodes and downloads",
-    lookupLine: (r) => `${r.year || ""} · ${esc(r.network || "")} · ${r.statistics?.seasonCount ?? r.seasons?.filter((s) => s.seasonNumber > 0).length ?? 0} seasons`,
-    addFields: `<mdui-select id="add-mon" variant="outlined" label="Monitor" value="latestSeason">
+    autoHint: "Best release from any tracker, now and for new episodes",
+    lookupLine: (r) => dots(r.year, esc(r.network || ""), plural(r.statistics?.seasonCount ?? r.seasons?.filter((s) => s.seasonNumber > 0).length ?? 0, "season")),
+    addFields: `<mdui-select id="add-mon" variant="outlined" label="Monitor" value="latestSeason">${slotIcon("expand", "end-icon")}
       <mdui-menu-item value="all">All episodes</mdui-menu-item><mdui-menu-item value="future">Future episodes only</mdui-menu-item>
       <mdui-menu-item value="latestSeason">Latest season</mdui-menu-item><mdui-menu-item value="firstSeason">First season</mdui-menu-item>
       <mdui-menu-item value="missing">Missing episodes</mdui-menu-item><mdui-menu-item value="none">Nothing (just add)</mdui-menu-item></mdui-select>`,
@@ -56,12 +57,13 @@ const CATEGORIES = [
     list: "/api/v3/movie", lookup: "/api/v3/movie/lookup", add: "/api/v3/movie",
     open: (id) => openMovie(id),
     progress: (i) => (i.hasFile ? 1 : 0),
-    line: (i) => (i.hasFile ? `${size(i.sizeOnDisk)} · ${esc(i.movieFile?.quality?.quality?.name || "")}` : released(i) ? "Missing" : "Not released"),
+    line: (i) => (i.hasFile ? dots(size(i.sizeOnDisk), esc(i.movieFile?.quality?.quality?.name || "")) : released(i) ? "Missing" : "Not released"),
     tags: () => "",
     filters: [["downloaded", "Downloaded", (i) => i.hasFile], ["released", "Released", released]],
     sorts: {},
     badges: "Downloads",
-    lookupLine: (r) => `${r.year || ""} · ${r.runtime ? r.runtime + " min" : ""} · ${esc(r.studio || "")}`,
+    autoHint: "Best release from any tracker, as soon as there is one",
+    lookupLine: (r) => dots(r.year, r.runtime && `${r.runtime} min`, esc(r.studio || "")),
     addFields: "",
     addBody: (body, el, auto) => { body.minimumAvailability = "announced"; body.addOptions = { searchForMovie: auto, monitor: "movieOnly" }; },
     afterAdd: (added, auto, tracker) => {

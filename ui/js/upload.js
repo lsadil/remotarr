@@ -1,4 +1,4 @@
-import { $, $$, esc, size, snack, fail, segmented, setSeg } from "./core.js";
+import { $, $$, slotIcon, esc, size, snack, fail, segmented, setSeg } from "./core.js";
 import { parseTorrent, parseMagnet } from "./torrent.js";
 import { settings, has, call, arr, cached } from "./state.js";
 import { showView, onServices } from "./nav.js";
@@ -64,7 +64,7 @@ async function fillShowPicker(match) {
   const series = (await libraryList("sonarr")).map((s) => ({ title: s.title, folder: folderOf(s.path) }))
     .filter((s) => s.folder).sort((a, b) => a.title.localeCompare(b.title));
   const sel = $("#direct-show");
-  sel.innerHTML = series.length ? series.map((s) => `<mdui-menu-item value="${esc(s.folder)}">${esc(s.title)}</mdui-menu-item>`).join("") + `<mdui-menu-item value="${OTHER}">Other folder…</mdui-menu-item>` : "";
+  sel.innerHTML = series.length ? slotIcon("expand", "end-icon") + series.map((s) => `<mdui-menu-item value="${esc(s.folder)}">${esc(s.title)}</mdui-menu-item>`).join("") + `<mdui-menu-item value="${OTHER}">Other folder…</mdui-menu-item>` : "";
   if (series.length) sel.value = (match && folderOf(match.path)) || OTHER;
   updateDest();
 }
