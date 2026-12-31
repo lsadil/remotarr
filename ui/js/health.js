@@ -24,7 +24,8 @@ export async function fetchHealth() {
 export async function healthPage(c) {
   c.innerHTML = `<div class="section-title">Services</div><div class="list" data-out></div><div data-rest>${spinner()}</div>`;
   testConnections($("[data-out]", c));
-  const { issues, media, system } = await fetchHealth();
+  const { issues: all, media, system } = await fetchHealth();
+  const issues = all.filter((x) => !/unreachable|rejected the API key/.test(x.message)); // already shown under Services
   const used = system && 1 - system.freeSpace / system.totalSpace;
   $("[data-rest]", c).innerHTML = `
     ${issues.length ? `<div class="section-title">Warnings</div><div class="list">${issues.map((x) => `<div class="row" style="align-items:flex-start">

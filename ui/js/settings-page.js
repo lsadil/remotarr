@@ -1,4 +1,4 @@
-import { invoke, $, $$, esc, snack, segmented, slotIcon, fold, fail, load, save } from "./core.js";
+import { invoke, $, $$, esc, snack, segmented, slotIcon, fold, fail, load, save, briefError } from "./core.js";
 import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, has } from "./state.js";
 import { applyServices, showView, registerView } from "./nav.js";
 import { openPage } from "./overlays.js";
@@ -160,7 +160,7 @@ export async function testConnections(out, only) {
   const results = await Promise.all(checks.filter(([, id]) => has[id]()).map(async ([n, , fn]) => {
     const row = $(`[data-n="${n}"]`, out);
     try { const r = await fn(); $(".status-dot", row).classList.add("ok"); $(".body-s", row).textContent = r; return true; }
-    catch (err) { $(".status-dot", row).classList.add("bad"); $(".body-s", row).textContent = String(err); return false; }
+    catch (err) { $(".status-dot", row).classList.add("bad"); $(".body-s", row).textContent = briefError(err); return false; }
   }));
   return results.every(Boolean);
 }

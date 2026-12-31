@@ -99,6 +99,8 @@ export function snack(text, error = false) {
   mdui.snackbar({ message: text, closeable: error, autoCloseDelay: error ? 6000 : 3000, messageLine: 2 });
 }
 export const fail = (e) => snack(String(e).replace(/^Error: /, ""), true);
+// reqwest errors carry the URL and every nested cause; keep who failed and the last reason
+export const briefError = (e) => String(e).replace(/: error sending request.*?(: ([^:(]+) \(os error \d+\))?$/s, (_, __, why) => (why ? `: ${why.toLowerCase()}` : ""));
 export const spinner = () => `<div class="spinner"><mdui-circular-progress></mdui-circular-progress></div>`;
 export const empty = (ic, text) => `<div class="empty">${icon(ic)}<div>${text}</div></div>`;
 
