@@ -13,13 +13,13 @@ const SERVICES = [
   { id: "bazarr", name: "Bazarr", port: 6767, hint: "Bazarr → Settings → General" },
 ];
 
-function finish(then) {
+async function finish(then) {
   settings.onboarded = true;
   saveSettings();
   syncWatcher();
   clearLibCache();
   applyServices();
-  back();
+  await back();
   then?.();
 }
 
