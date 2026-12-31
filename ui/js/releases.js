@@ -44,6 +44,16 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     const chip = (v, label, on) => `<mdui-chip class="chip" variant="filter" ${on ? "selected" : ""} data-k="${key}" data-v="${esc(v)}">${esc(label)}</mdui-chip>`;
     return `<div class="chips">${chip("", `${allLabel} (${base.length})`, !f[key])}${items.map(([v, label, n]) => chip(v, `${label} (${n})`, isOn(v))).join("")}</div>`;
   }
+  const downNote = () => (!down.length ? "" : releases.length
+    ? `<div class="switch-row"><span class="grow body-s">${esc(downText(down))}</span><mdui-button variant="text" data-retry>Try again</mdui-button></div>`
+    : `<p class="body-s">${esc(downText(down))}</p>`);
+  // Sonarr/Radarr report a tracker 5 s after it failed, so one that failed in this search shows up late
+  const recheck = (c, search) => setTimeout(async () => {
+    const late = (await trackersDown(service)).filter((d) => !down.some((x) => x.name === d.name) && !search.some((r) => r.indexer === d.indexer.name));
+    if (!late.length || releases !== search || !c.isConnected) return;
+    down = [...down, ...late];
+    $("[data-down]", c).innerHTML = downNote();
+  }, 7000);
   const retry = () => { releases = null; retest = true; page.refresh(); };
   const page = openPage(title, async (c) => {
     if (!releases) {
@@ -58,14 +68,19 @@ export function openReleases(service, query, title, tracker = null, parentPage =
         } else down = null;
       }
       progress("Searching every tracker… this can take up to a minute.");
-      try { [releases, down] = await Promise.all([arr(service, "get", "/api/v3/release", { query }), down ?? trackersDown(service)]); }
+      try {
+        const found = await arr(service, "get", "/api/v3/release", { query });
+        down ??= await trackersDown(service);
+        releases = found;
+      }
       catch (e) { showError(c, "search", e, () => page.refresh(), { settings: false }); return; }
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
       down = down.filter((d) => !releases.some((r) => r.indexer === d.indexer.name));
       if (wasDown && down.length && c.isConnected) snack(stillDownText(down));
+      recheck(c, releases);
     }
     if (!releases.length) {
-      c.innerHTML = `${empty("search", `No releases found${down.length ? `<p class="body-s">${esc(downText(down))}</p>` : ""}`)}
+      c.innerHTML = `${empty("search", `No releases found<div data-down>${downNote()}</div>`)}
         <div class="btn-row err-actions"><mdui-button variant="tonal" data-retry>Try again</mdui-button></div>`;
       c.onclick = (e) => { if (e.target.closest("[data-retry]")) retry(); };
       return;
@@ -77,7 +92,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       return n > 1 ? `<span class="tag">≈ ${size(r.size / n)}/ep</span>` : "";
     };
     c.innerHTML = `
-      ${down.length ? `<div class="switch-row"><span class="grow body-s">${esc(downText(down))}</span><mdui-button variant="text" data-retry>Try again</mdui-button></div>` : ""}
+      <div data-down>${downNote()}</div>
       ${chipRow("tracker", "All trackers", indexers.map((n) => [n, trackerName(n)]), true)}
       ${chipRow("type", "Packs & episodes", [["pack", "Season packs"], ["ep", "Episodes"]])}
       ${chipRow("res", "Any quality", RESOLUTIONS)}
