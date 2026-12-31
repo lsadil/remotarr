@@ -3,6 +3,7 @@ package dev.adil.remotarr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -46,6 +47,12 @@ class MainActivity : TauriActivity() {
       if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
     }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
     if (wanted.isNotEmpty()) askPermissions.launch(wanted.toTypedArray())
+  }
+
+  // uiMode is in configChanges, so nothing else recolors the status bar icons when dark mode switches
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    enableEdgeToEdge()
   }
 
   override fun onWebViewCreate(webView: WebView) {
