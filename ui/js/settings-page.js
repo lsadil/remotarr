@@ -3,6 +3,7 @@ import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, appl
 import { applyServices, showView, registerView } from "./nav.js";
 import { openPage } from "./overlays.js";
 import { clearLibCache, scanJellyfin } from "./library.js";
+import { clearMatches } from "./matches.js";
 import { healthPage } from "./health.js";
 
 const REPO = "https://github.com/lsadil/remotarr";
@@ -61,7 +62,7 @@ function store(c, after) {
   saveSettings();
   after?.();
 }
-const storeServers = (c) => store(c, () => { syncWatcher(); clearLibCache(); for (const k in cache) delete cache[k]; applyServices(); });
+const storeServers = (c) => store(c, () => { syncWatcher(); clearLibCache(); clearMatches(); for (const k in cache) delete cache[k]; applyServices(); });
 
 function serversPage(c) {
   const row = (s) => `<mdui-list-item rounded data-svc="${s.id}">${s.name}<span slot="description" data-sum="${s.id}">${summary(s.id)}</span>

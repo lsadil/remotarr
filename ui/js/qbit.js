@@ -1,4 +1,4 @@
-import { size } from "./core.js";
+import { size, dots } from "./core.js";
 import { call } from "./state.js";
 export const isPaused = (t) => /paused|stopped/i.test(t.state);
 export const isDone = (t) => t.progress >= 1;
@@ -14,6 +14,9 @@ export function dlLine(t) {
   if (/stalled|meta/i.test(t.state)) return `${Math.round(t.progress * 100)}% · waiting for peers`;
   return `${Math.round(t.progress * 100)}% · ${speed(t.dlspeed)}${fmtEta(t.eta) ? " · " + fmtEta(t.eta) : ""}`;
 }
+
+export const resolution = (name) => name.match(/\b(\d{3,4}p|4K)\b/i)?.[1] || "";
+export const dlSummary = (t) => dots(resolution(t.name), dlLine(t));
 
 // qBittorrent 5 renamed pause/resume to stop/start.
 export async function qbAction(newName, oldName, hash, extra = []) {

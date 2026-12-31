@@ -1,11 +1,12 @@
-import { $, $$, icon, esc, size, snack, fail, empty, showError } from "./core.js";
+import { $, $$, icon, esc, posterImg, size, snack, fail, empty, showError } from "./core.js";
 import { call, rescanJellyfin, currentView } from "./state.js";
 import { stack, pushOverlay, back, confirmDialog } from "./overlays.js";
 import { registerView, onLeaveView } from "./nav.js";
 import { onSearch, searchText } from "./search.js";
 import { openFilterSheet, viewState, triFilter, isFiltered, sorter, filterTab, sortTab } from "./filter-sheet.js";
 import { qb, onSync, tick } from "./live.js";
-import { isPaused, isDone, speed, isError, dlLine, qbAction } from "./qbit.js";
+import { isPaused, isDone, speed, isError, dlSummary, qbAction } from "./qbit.js";
+import { matchOf, matchTorrents } from "./matches.js";
 import { paintDetail, openTorrent } from "./torrent-page.js";
 let dlKey = "";
 const redrawDownloads = () => { dlKey = ""; };
@@ -38,20 +39,21 @@ function renderDownloads() {
   $("#dl-alt").classList.toggle("on", alt);
   const q = searchText("downloads");
   const passes = triFilter(DL_FILTERS, dlView.filters);
-  const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q)) && passes(t)).sort(sorter(SORTS, dlView, "added"));
+  const list = Object.values(qb.t).filter((t) => (!q || t.name.toLowerCase().includes(q) || matchOf(t.hash)?.item.title.toLowerCase().includes(q)) && passes(t)).sort(sorter(SORTS, dlView, "added"));
   $("#btn-filter").classList.toggle("on", dlFiltered());
-  const key = list.map((t) => t.hash).join(",");
+  const key = list.map((t) => t.hash + (matchOf(t.hash)?.title || "")).join(",");
   if (key !== dlKey) {
     dlKey = key;
-    el.innerHTML = list.length ? `<div class="list">${list.map((t) => `
+    el.innerHTML = list.length ? `<div class="list">${list.map((t) => { const m = matchOf(t.hash); return `
       <div class="row click dl" data-h="${t.hash}">
         <span class="dl-sel">${icon("check")}</span>
+        ${m ? posterImg(m.item, "poster sm") : `<div class="poster sm blank">${icon("download")}</div>`}
         <div class="grow">
-          <div class="title-s ellipsis">${esc(t.name)}</div>
+          ${m ? `<div class="title-m ellipsis">${esc(m.title)}</div>` : `<div class="title-s raw">${esc(t.name)}</div>`}
           <div class="body-s" data-l></div>
           <mdui-linear-progress data-p max="1"></mdui-linear-progress>
         </div>
-      </div>`).join("")}</div>` : empty("download", dlFiltered() || q ? "No match" : "No torrents yet");
+      </div>`; }).join("")}</div>` : empty("download", dlFiltered() || q ? "No match" : "No torrents yet");
     const shown = new Set(list.map((t) => t.hash));
     for (const h of sel) if (!shown.has(h)) sel.delete(h);
     if (selecting && !sel.size && stack[stack.length - 1] === selEntry) exitSelect();
@@ -59,7 +61,7 @@ function renderDownloads() {
   }
   for (const t of list) {
     const row = $(`.dl[data-h="${t.hash}"]`, el); if (!row) continue;
-    $("[data-l]", row).textContent = dlLine(t);
+    $("[data-l]", row).textContent = dlSummary(t);
     const bar = $("[data-p]", row);
     bar.value = t.progress;
     bar.hidden = t.progress >= 1;
@@ -116,7 +118,11 @@ function paintSelBar() {
 $("#btn-select").onclick = () => enterSelect(null);
 registerView("downloads", { title: "Downloads", show: () => { renderDownloads(); tick(); }, search: true, select: true, fab: true, filter: { open: openDownloadsSheet, active: dlFiltered } });
 onLeaveView((v) => { if (v !== "downloads") exitSelect(); });
-onSync(() => { if (currentView === "downloads") renderDownloads(); });
+onSync(() => {
+  if (currentView !== "downloads") return;
+  renderDownloads();
+  matchTorrents(Object.values(qb.t)).then((found) => found && renderDownloads());
+});
 onSearch("downloads", { placeholder: () => "Search downloads", input: () => { redrawDownloads(); renderDownloads(); } });
 $("#sel-close").onclick = exitSelect;
 $("#sel-all").onclick = () => {
