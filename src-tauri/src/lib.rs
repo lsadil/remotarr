@@ -57,8 +57,8 @@ async fn jellyfin_ping(cfg: Config) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn sign_in(service: String, url: String, username: String, password: String) -> Result<String, String> {
-    api::sign_in(&service, &url, &username, &password).await.map_err(err)
+async fn sign_in(service: String, url: String, username: String, password: String, device: String) -> Result<String, String> {
+    api::sign_in(&service, &url, &username, &password, &device).await.map_err(err)
 }
 
 #[tauri::command]

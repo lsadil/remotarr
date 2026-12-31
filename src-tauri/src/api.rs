@@ -283,7 +283,7 @@ fn key_after(text: &str, field: &str) -> Option<String> {
     (!key.is_empty()).then(|| key.to_string())
 }
 
-pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result<String> {
+pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str, device: &str) -> Result<String> {
     let b = base(url);
     if b.is_empty() {
         bail!("enter the address first");
@@ -328,7 +328,8 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str) -> Result
                 .post(format!("{b}/Users/AuthenticateByName"))
                 .header(
                     header::AUTHORIZATION,
-                    r#"MediaBrowser Client="Remotarr", Device="Android", DeviceId="remotarr-android", Version="1""#,
+                    // Jellyfin signs out the previous session of the same user and DeviceId
+                    format!(r#"MediaBrowser Client="Remotarr", Device="Android", DeviceId="{device}", Version="1""#),
                 )
                 .json(&serde_json::json!({ "Username": user, "Pw": pass }))
                 .send()

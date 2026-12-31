@@ -1,4 +1,4 @@
-import { invoke, $, $$, esc, snack, segmented, slotIcon, fold, fail } from "./core.js";
+import { invoke, $, $$, esc, snack, segmented, slotIcon, fold, fail, load, save } from "./core.js";
 import { settings, saveSettings, androidApp, syncWatcher, call, arr, cache, applyTheme, has } from "./state.js";
 import { applyServices, showView, registerView } from "./nav.js";
 import { openPage } from "./overlays.js";
@@ -27,6 +27,12 @@ export const keyFields = (s) => s.id === "qbit" ? field("qbitUser", "Username") 
         <mdui-button variant="tonal" data-get-key="${s.id}">Sign in</mdui-button></div>
       <mdui-button variant="text" data-show-signin="${s.id}">Sign in with username and password instead</mdui-button>`;
 
+function deviceId() {
+  const id = load("remotarr-device", null) || `remotarr-${crypto.randomUUID()}`;
+  save("remotarr-device", id);
+  return id;
+}
+
 export function bindSignIn(c, urlOf, done) {
   if (c._signIn) c.removeEventListener("click", c._signIn);
   c.addEventListener("click", c._signIn = async (e) => {
@@ -36,7 +42,7 @@ export function bindSignIn(c, urlOf, done) {
     const id = go.dataset.getKey, box = $(`[data-signin="${id}"]`, c);
     go.disabled = true;
     try {
-      $(`[data-k="${id}Key"]`, c).value = await invoke("sign_in", { service: id, url: urlOf(id), username: $("[data-u]", box).value.trim(), password: $("[data-p]", box).value });
+      $(`[data-k="${id}Key"]`, c).value = await invoke("sign_in", { service: id, url: urlOf(id), username: $("[data-u]", box).value.trim(), password: $("[data-p]", box).value, device: deviceId() });
       $("[data-p]", box).value = "";
       box.hidden = true;
       done(id);
