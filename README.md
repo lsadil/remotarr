@@ -6,7 +6,7 @@ Control your home media server from your Android phone: Sonarr, Radarr, qBittorr
 
 - **Library**: your shows and movies as a poster grid or list, with filters, sorting and search. Show and movie pages take their colors from the poster; toggle monitoring, search for missing episodes, pick a release from a specific tracker, delete files.
 - **Discover**: find a show or movie and add it, either letting Sonarr or Radarr pick the best release or choosing one yourself.
-- **Activity**: what airs or releases in the next three weeks, what is missing and the download queue with stuck imports.
+- **Activity**: the download queue with stuck imports, what airs or releases in the next three weeks and what is missing.
 - **Server health**: the status of every service, Sonarr and Radarr warnings, and free disk space.
 - **Subtitles**: with Bazarr, see which subtitles a movie or episode is missing and search for them.
 - **Downloads**: live qBittorrent speeds and progress, pause or resume one or many, alternative speed limits, per-torrent files, priorities and trackers.

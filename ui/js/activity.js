@@ -8,8 +8,8 @@ import { isDismissed, onDismissChange } from "./dismissed.js";
 import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 const DAY = 86400000;
-const SECTIONS = { upcoming: loadUpcoming, wanted: loadWanted, queue: loadQueueSection };
-let section = "upcoming";
+const SECTIONS = { queue: loadQueueSection, upcoming: loadUpcoming, wanted: loadWanted };
+let section = "queue";
 
 const fetchedAt = {};
 function run(key, el, load, force) {
