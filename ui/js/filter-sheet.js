@@ -5,7 +5,7 @@ export function openFilterSheet(tabs, changed) {
   openSheet(`<mdui-tabs class="fs-tabs" value="${tabs[0].id}" full-width>${tabs.map((t) => `<mdui-tab value="${t.id}">${esc(t.label)}</mdui-tab>`).join("")}</mdui-tabs>
     <div class="fs-body"></div>`, (el) => {
     const body = el.querySelector(".fs-body");
-    const pages = pager(el.querySelector("mdui-tabs"), body, () => {});
+    const pages = pager(el.querySelector("mdui-tabs"), body, () => {}, { windowScroll: false });
     pages.set(tabs[0].id);
     const paint = () => tabs.forEach((t) => { pages.page(t.id).innerHTML = t.render(); });
     body.addEventListener("click", (e) => {

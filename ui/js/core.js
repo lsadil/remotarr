@@ -94,6 +94,8 @@ export const posterImg = (item, cls = "poster") => {
 };
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "TBA";
 export const ageText = (hours) => hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
+export const dots = (...parts) => parts.filter(Boolean).join(" · ");
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const isFuture = (d) => d && new Date(d) > new Date();
 
 export function snack(text, error = false, action = null) {
@@ -181,9 +183,19 @@ export function paint(el, html) {
 export function loading(el) {
   if (!el.childElementCount || el.querySelector(".err-actions")) paint(el, spinner());
 }
-export function pager(tabs, list, onChange) {
+// Each page keeps its own place in the window's scroll, unless windowScroll is false
+export function pager(tabs, list, onChange, { windowScroll = true } = {}) {
   list.classList.add("pager");
-  let current = tabs.value;
+  let current = tabs.value, moving = false;
+  const tops = {};
+  const fit = () => {
+    const active = windowScroll && [...list.children].find((c) => c.dataset.pane === current);
+    if (!active || !list.clientWidth) return;
+    for (const p of list.children) p.style.transform = p === active || !moving ? "" : `translateY(${scrollY - (tops[p.dataset.pane] || 0)}px)`;
+    const room = moving ? innerHeight - list.getBoundingClientRect().top : 0;
+    list.style.height = `${Math.max(active.offsetHeight, room)}px`;
+  };
+  const resized = new ResizeObserver(fit);
   const values = () => $$("mdui-tab", tabs).filter((t) => !t.hidden).map((t) => t.value);
   const page = (key) => {
     let p = [...list.children].find((c) => c.dataset.pane === key);
@@ -191,25 +203,43 @@ export function pager(tabs, list, onChange) {
       p = document.createElement("div");
       p.dataset.pane = key;
       list.append(p);
+      resized.observe(p);
     }
     return p;
   };
   const scrollTo = (v, behavior) => list.scrollTo({ left: values().indexOf(v) * list.clientWidth, behavior });
   const select = (v) => {
     if (!v || v === current) return;
+    tops[current] = scrollY;
     current = v;
     tabs.value = v;
+    if (windowScroll) {
+      fit();
+      window.scrollTo(0, tops[v] || 0);
+      fit();
+    }
     onChange(v);
   };
   const under = () => values()[Math.round(list.scrollLeft / list.clientWidth)];
   let tapped = false;
-  list.addEventListener("scroll", () => { if (!tapped && under() && tabs.value !== under()) tabs.value = under(); }, { passive: true });
-  list.addEventListener("scrollend", () => { tapped = false; select(under()); });
-  new ResizeObserver(() => scrollTo(current, "instant")).observe(list);
+  list.addEventListener("scroll", () => {
+    if (list.scrollTop) list.scrollTop = 0; // focusing something in a taller page can move it
+    moving = true;
+    fit();
+    if (!tapped && under() && tabs.value !== under()) tabs.value = under();
+  }, { passive: true });
+  list.addEventListener("scrollend", () => { tapped = moving = false; select(under()); fit(); });
+  let width = 0;
+  new ResizeObserver(() => {
+    if (list.clientWidth === width) return;
+    width = list.clientWidth;
+    scrollTo(current, "instant");
+    fit();
+  }).observe(list);
   tabs.addEventListener("change", () => {
     const v = tabs.value;
     if (v === under()) return select(v);
-    tapped = true;
+    tapped = moving = true;
     select(v);
     scrollTo(v, "smooth");
   });
@@ -222,6 +252,7 @@ export function pager(tabs, list, onChange) {
       current = v;
       tabs.value = v;
       scrollTo(v, "instant");
+      fit();
     },
   };
 }

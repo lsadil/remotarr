@@ -1,7 +1,7 @@
 import { $, $$, pullToRefresh, animateIn } from "./core.js";
 import { cache, currentView, setCurrentView, kinds, visibleViews, has } from "./state.js";
 
-const views = {};
+const views = {}, tops = {};
 const leaveHooks = [];
 export const registerView = (name, def) => { views[name] = def; };
 export const onLeaveView = (fn) => leaveHooks.push(fn);
@@ -28,7 +28,7 @@ export function showView(v) {
   const visible = visibleViews();
   if (!visible.includes(v)) v = visible[0] || "library";
   leaveHooks.forEach((fn) => fn(v));
-  const dir = Math.sign(visible.indexOf(v) - visible.indexOf(currentView));
+  tops[currentView] = window.scrollY;
   setCurrentView(v);
   const def = views[v];
   $("#btn-select").hidden = !def.select;
@@ -42,13 +42,21 @@ export function showView(v) {
   const view = $("#view-" + v), seen = view.dataset.seen;
   view.dataset.seen = "1";
   $("#appbar-title").textContent = def.title;
-  window.scrollTo(0, 0);
+  window.scrollTo(0, tops[v] || 0);
   const anim = animateIn(view);
   if (seen && def.show) anim.finished.then(() => currentView === v && def.show(), () => {});
   else def.show?.();
 }
 
-for (const nav of [$("#navbar"), $("#navrail")]) nav.addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
+for (const nav of [$("#navbar"), $("#navrail")]) {
+  let from = null;
+  nav.addEventListener("pointerdown", () => { from = currentView; });
+  nav.addEventListener("change", (e) => { if (e.target.value && e.target.value !== currentView) showView(e.target.value); });
+  nav.addEventListener("click", (e) => {
+    const v = e.target.closest("mdui-navigation-bar-item, mdui-navigation-rail-item")?.value;
+    if (v && v === from) window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
 const refreshView = () => {
   const { refresh } = views[currentView];
   if (refresh === false) return;

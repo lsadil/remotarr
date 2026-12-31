@@ -33,12 +33,13 @@ img { display: block; }
 .body-s { font-size: var(--mdui-typescale-body-small-size); font-weight: var(--mdui-typescale-body-small-weight); letter-spacing: var(--mdui-typescale-body-small-tracking); line-height: 1.33; color: var(--on-surface-variant); }
 .label-l { font-size: var(--mdui-typescale-label-large-size); font-weight: var(--mdui-typescale-label-large-weight); letter-spacing: var(--mdui-typescale-label-large-tracking); }
 
-mdui-top-app-bar { box-sizing: border-box; height: var(--bar); padding-top: env(safe-area-inset-top); align-items: center; }
+mdui-top-app-bar { box-sizing: border-box; height: var(--bar); padding-top: env(safe-area-inset-top); padding-bottom: 0; align-items: center; }
+#appbar-title { margin-left: 8px; }
 mdui-navigation-bar { box-sizing: border-box; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); }
 mdui-navigation-bar, mdui-navigation-rail { --mdui-typescale-label-medium-size: calc(.75rem / var(--font-scale, 1)); }
 .selbar { --z-index: 2001; background: rgb(var(--mdui-color-surface-container)); }
 main { padding: calc(var(--bar) + 8px) 16px calc(var(--nav) + 16px); overflow-x: clip; }
-.pager { display: flex; align-items: flex-start; margin: 0 -16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pager { display: flex; align-items: flex-start; margin: 0 -16px; min-height: calc(100vh - var(--bar) - var(--nav) - 150px); overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pager::-webkit-scrollbar { display: none; }
 .pager > * { flex: 0 0 100%; min-width: 0; padding: 0 16px; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; }
 .view { display: none; }
@@ -66,6 +67,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
   display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: var(--mdui-shape-corner-small);
   background: var(--surface-container-highest); color: var(--on-surface-variant); font-size: var(--mdui-typescale-label-medium-size); font-weight: var(--mdui-typescale-label-medium-weight); letter-spacing: var(--mdui-typescale-label-medium-tracking);
 }
+mdui-card .tag { background: var(--surface); }
 .tag.ok { color: var(--ok); }
 .tag.warn { background: var(--error-container); color: var(--on-error-container); }
 .tag.accent { background: var(--primary-container); color: var(--on-primary-container); }
@@ -165,7 +167,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .drop.has { border-style: solid; border-color: var(--primary); color: var(--on-surface); }
 .preview { background: var(--surface-container); border-radius: var(--mdui-shape-corner-medium); padding: 12px; margin: 8px 0 4px; }
 .preview .files { margin-top: 8px; font-size: var(--mdui-typescale-body-small-size); font-weight: var(--mdui-typescale-body-small-weight); letter-spacing: var(--mdui-typescale-body-small-tracking); line-height: 1.5; color: var(--on-surface-variant); word-break: break-word; }
-.mini-select { width: 140px; flex: none; margin: 0; }
+.mini-select { width: 172px; flex: none; margin: 0; }
 .files .row { padding: 16px 0; border-radius: 0; }
 .files .row + .row { border-top: 1px solid var(--outline-variant); }
 .ptr { position: fixed; top: calc(var(--bar) + 8px); left: 50%; z-index: 2040; width: 40px; height: 40px; border-radius: var(--mdui-shape-corner-full); display: grid; place-items: center;
