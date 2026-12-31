@@ -69,6 +69,13 @@ const CATEGORIES = [
     sorts: {},
     badges: "Downloads",
     autoHint: "Best release from any tracker, as soon as there is one",
+    // Sonarr has no equivalent
+    suggest: async () => {
+      const list = (await arr("radarr", "get", "/api/v3/importlist/movie", { query: { includeRecommendations: true, includeTrending: true, includePopular: true } }))
+        .filter((m) => !m.isExisting && !m.isExcluded);
+      const now = list.filter((m) => m.isTrending || m.isPopular).sort((a, b) => b.popularity - a.popularity);
+      return [["Popular now", now.slice(0, 18)], ["Similar to your library", list.filter((m) => !now.includes(m)).slice(0, 30)]].filter(([, l]) => l.length);
+    },
     lookupLine: (r) => dots(r.year, r.runtime && `${r.runtime} min`, esc(r.studio || "")),
     addFields: "",
     addBody: (body, el, auto) => { body.minimumAvailability = "announced"; body.addOptions = { searchForMovie: auto, monitor: "movieOnly" }; },

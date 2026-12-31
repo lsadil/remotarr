@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, pager } from "./core.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, pager, paint } from "./core.js";
 import { settings, arr, cache, cached, kinds } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
@@ -29,11 +29,24 @@ function setDiscKind(v) {
   discKind = v;
   discoverPrompt();
 }
-function discoverPrompt(kind = discKind) {
-  const list = discTabs.page(kind);
-  if (results[kind] || list.childElementCount) return;
-  list.innerHTML = `<div class="empty">${icon("search")}<div>Find a ${category(kind).noun} to add</div>
-    <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`;
+const nouns = () => kinds().map((k) => category(k).noun + "s").join(" and ");
+const tile = (m, i) => `<div class="tile comfortable" data-suggested="${i}">${posterImg(m, "cover-img")}<div class="t-title"><span>${esc(m.title)}</span></div></div>`;
+const suggested = {};
+async function discoverPrompt(kind = discKind) {
+  if (!kind || results[kind]) return;
+  const list = discTabs.page(kind), cat = category(kind);
+  if (!suggested[kind]) paint(list, `<div class="empty">${icon("search")}<div>Find a ${cat.noun} to add</div>
+    <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`);
+  if (!cat.suggest) return;
+  const groups = await cached("suggest-" + kind, cat.suggest).catch(() => []);
+  if (results[kind]) return;
+  if (!groups.length) {
+    if (suggested[kind]) { delete suggested[kind]; discoverPrompt(kind); }
+    return;
+  }
+  suggested[kind] = groups.flatMap(([, l]) => l);
+  paint(list, `<mdui-button variant="tonal" full-width data-a="open-search">${slotIcon("search")}Search ${nouns()}</mdui-button>`
+    + groups.map(([title, l]) => `<div class="section-title">${title}</div><div class="lib-grid">${l.map((m) => tile(m, suggested[kind].indexOf(m))).join("")}</div>`).join(""));
 }
 const discTabs = pager($("#disc-tabs"), $("#disc-list"), (v) => { setDiscKind(v); loadTrackerChips(); });
 function discoverUseKinds(k) {
@@ -42,17 +55,26 @@ function discoverUseKinds(k) {
   discTabs.set(discKind);
 }
 registerView("discover", { title: "Discover", show: () => { loadTrackerChips(); kinds().forEach((k) => discoverPrompt(k)); }, services: discoverUseKinds, search: true });
-onSearch("discover", { placeholder: () => `Search a new ${category(discKind).noun}`, submit: (term) => searchDiscover(term) });
+onSearch("discover", {
+  placeholder: () => `Search ${nouns()}`,
+  submit: (term) => { if (term) kinds().forEach((k) => searchDiscover(k, term)); },
+  cleared: () => kinds().forEach((k) => { if (results[k]) { delete results[k]; discoverPrompt(k); } }),
+});
 
-async function searchDiscover(term) {
-  if (!term) return;
-  const list = discTabs.page(discKind);
-  list.innerHTML = spinner();
+async function searchDiscover(kind, term) {
+  const list = discTabs.page(kind), cat = category(kind), search = results[kind] = [];
+  paint(list, spinner());
   try {
-    const cat = category(discKind);
-    const found = results[cat.id] = await arr(cat.service, "get", cat.lookup, { query: { term } });
-    if (!found.length) { list.innerHTML = empty("search", "No results"); return; }
-    list.innerHTML = `<div class="list">${found.slice(0, 30).map((r, i) => {
+    const found = await arr(cat.service, "get", cat.lookup, { query: { term } });
+    if (results[kind] !== search) return;
+    results[kind] = found;
+    drawResults(kind);
+  } catch (err) { if (results[kind] === search) showError(list, "search", err, () => searchDiscover(kind, term)); }
+}
+function drawResults(kind) {
+  const list = discTabs.page(kind), cat = category(kind), found = results[kind];
+  if (!found.length) { paint(list, empty("search", `No ${cat.noun}s found`)); return; }
+  paint(list, `<div class="list">${found.slice(0, 30).map((r, i) => {
       const inLib = r.id > 0;
       const sub = cat.lookupLine(r);
       return `<button class="row click" data-i="${i}">${posterImg(r)}
@@ -60,14 +82,13 @@ async function searchDiscover(term) {
         <div class="meta">${inLib ? `<span class="tag ok">In library</span>` : `<span class="tag accent">${icon("add").replace('class="i"', 'class="i" style="width:14px;height:14px;margin-right:2px"')}Add</span>`}</div>
         <div class="body-s" style="margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.overview || "")}</div></div>
       </button>`;
-    }).join("")}</div>`;
-  } catch (err) { showError(list, "search", err, () => searchDiscover(term)); }
+    }).join("")}</div>`);
 }
 
 $("#disc-list").addEventListener("click", (e) => {
   if (e.target.closest("[data-a=open-search]")) return openSearch();
-  const r = e.target.closest(".row[data-i]"); if (!r) return;
-  const kind = r.closest("[data-pane]").dataset.pane, item = results[kind][+r.dataset.i];
+  const r = e.target.closest("[data-i], [data-suggested]"); if (!r) return;
+  const kind = r.closest("[data-pane]").dataset.pane, item = r.dataset.i ? results[kind][+r.dataset.i] : suggested[kind][+r.dataset.suggested];
   if (item.id > 0) return category(kind).open(item.id);
   openAddSheet(kind, item);
 });
@@ -84,7 +105,8 @@ async function openAddSheet(kind, item) {
   const prefQ = String(load("qp-" + service, ""));
   const trackerLabel = discTracker ? trackerName(discTracker) : null;
   const sheet = openSheet(`
-    <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${item.year || ""}</div></div></div>
+    <div class="hero">${posterImg(item)}<div class="grow"><div class="title-l">${esc(item.title)}</div><div class="body-s">${cat.lookupLine(item)}</div></div></div>
+    ${item.overview ? `<p class="overview body-m">${esc(item.overview)}</p>` : ""}
     <mdui-select id="add-q" variant="outlined" label="Quality profile" value="${esc(profiles.some((p) => String(p.id) === prefQ) ? prefQ : String(profiles[0]?.id ?? ""))}">${slotIcon("expand", "end-icon")}
       ${profiles.map((p) => `<mdui-menu-item value="${p.id}">${esc(p.name)}</mdui-menu-item>`).join("")}</mdui-select>
     <mdui-select id="add-root" variant="outlined" label="Folder" value="${esc(roots[0]?.path ?? "")}">${slotIcon("expand", "end-icon")}
@@ -107,7 +129,10 @@ async function openAddSheet(kind, item) {
           const added = await addToArr(cat, body);
           await back();
           snack(auto ? `${item.title} added. Downloading the best release.` : `${item.title} added. Pick a release.`);
-          for (const k in cache) if (k.startsWith("lib")) delete cache[k];
+          item.id = added.id;
+          if (results[kind]) drawResults(kind);
+          else { delete cache["suggest-" + kind]; discoverPrompt(kind); }
+          window.dispatchEvent(new Event("remotarr:library-changed"));
           cat.afterAdd(added, auto, discTracker);
         } catch (err) { btn.disabled = false; fail(err); }
       };
