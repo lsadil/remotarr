@@ -101,7 +101,7 @@ function serversPage(c) {
   segmented($("#setup-mode", c), (v) => $$("[data-mode]", c).forEach((el) => (el.hidden = el.dataset.mode !== v)));
 
   $("#fill", c).onclick = () => {
-    const h = $("#host", c).value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); if (!h) return;
+    const h = $("#host", c).value.trim().replace(/^https?:\/\//, "").replace(/[:/].*$/, ""); if (!h) return;
     SERVICES.forEach((s) => (settings[s.id + "Url"] = `http://${h}:${s.port}`));
     apply();
     snack("Filled. Open each service to add its key.");

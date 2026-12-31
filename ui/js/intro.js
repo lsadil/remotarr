@@ -56,7 +56,7 @@ export function openIntro() {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "again") { found = null; go("search"); }
         if (a === "fill") {
-          const h = $("#intro-host", c).value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); if (!h) return;
+          const h = $("#intro-host", c).value.trim().replace(/^https?:\/\//, "").replace(/[:/].*$/, ""); if (!h) return;
           found = SERVICES.map((s) => ({ service: s.id, name: s.name, url: `http://${h}:${s.port}` }));
           go("search");
         }
