@@ -1,5 +1,5 @@
 import { esc, size, snack } from "./core.js";
-import { arr } from "./state.js";
+import { arr, rescanJellyfin } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 
 const appName = (service) => (service === "sonarr" ? "Sonarr" : "Radarr");
@@ -39,6 +39,16 @@ export async function sendPick(service, picked, r) {
   catch (e) { sent = sent.filter((x) => x !== s); throw e; }
 }
 
+// Whether the import would refuse r over file f, by the same rules: profile order, then custom formats
+function rating(profile, r, f) {
+  const rank = (q) => (profile?.items || []).findIndex((i) => (i.items?.length ? i.items : [i]).some((x) => x.quality?.id === q?.quality?.id));
+  const a = rank(r.quality), b = rank(f.quality);
+  if (a < 0 || b < 0) return "unknown";
+  if (a !== b) return a < b ? "lower" : "ok";
+  if ((r.customFormatScore ?? 0) < (f.customFormatScore ?? 0)) return "lower";
+  return (r.quality.revision?.version ?? 1) < (f.quality.revision?.version ?? 1) ? "unknown" : "ok";
+}
+
 async function coveredEpisodes(query, r) {
   const one = query.episodeId ? await arr("sonarr", "get", `/api/v3/episode/${query.episodeId}`) : null;
   const seriesId = query.seriesId ?? one.seriesId;
@@ -52,7 +62,7 @@ async function coveredEpisodes(query, r) {
 // Downloads in progress and files on disk for what release r contains
 export async function findPicked(service, query, r) {
   const queue = arr(service, "get", "/api/v3/queue", { query: { pageSize: 1000 } });
-  let mediaId, records, mine, files, ids = null;
+  let mediaId, records, mine, files, media, ids = null;
   if (service === "sonarr") {
     const [{ seriesId, covered }, q] = await Promise.all([coveredEpisodes(query, r), queue]);
     mediaId = seriesId;
@@ -60,9 +70,11 @@ export async function findPicked(service, query, r) {
     ids = new Set(covered.map((e) => e.id));
     mine = records.filter((x) => x.seriesId === seriesId);
     files = [...new Map(covered.filter((e) => e.hasFile && e.episodeFile).map((e) => [e.episodeFile.id, e.episodeFile])).values()];
+    if (files.length) media = await arr("sonarr", "get", `/api/v3/series/${seriesId}`).catch(() => null);
   } else {
     const [m, q] = await Promise.all([arr("radarr", "get", `/api/v3/movie/${query.movieId}`), queue]);
     mediaId = query.movieId;
+    media = m;
     records = q.records || [];
     mine = records.filter((x) => x.movieId === mediaId);
     files = m.hasFile && m.movieFile ? [m.movieFile] : [];
@@ -78,10 +90,14 @@ export async function findPicked(service, query, r) {
   }
   for (const s of (await sentDownloads(service, records)).filter((x) => x.mediaId === mediaId))
     byDownload.set(s, { sent: s, hash: s.hash, title: s.title, hit: !ids || s.episodeIds.some((id) => ids.has(id)), others: ids ? s.episodeIds.filter((id) => !ids.has(id)).length : 0 });
+  if (files.length) {
+    const profile = media?.qualityProfileId ? await arr(service, "get", `/api/v3/qualityprofile/${media.qualityProfileId}`).catch(() => null) : null;
+    files = files.map((f) => ({ ...f, rating: rating(profile, r, f) }));
+  }
   return { mediaId, episodeIds: ids ? [...ids] : [], files, downloads: [...byDownload.values()].filter((d) => d.hit) };
 }
 
-// Resolves to "replace", "add" or null (cancelled)
+// Resolves to "replace", "add", "delete" (the files on disk) or null (cancelled)
 export function askReplace(service, { downloads, files }, r) {
   const app = appName(service), active = downloads.length > 0;
   const list = active
@@ -89,8 +105,14 @@ export function askReplace(service, { downloads, files }, r) {
     : files.map((f) => [f.relativePath, `On disk · ${f.quality?.quality?.name || "?"} · ${size(f.size)}`]);
   const others = downloads.reduce((n, d) => n + d.others, 0);
   const s = list.length > 1 ? "s" : "";
+  const better = files.filter((f) => f.rating === "lower").length, unsure = files.some((f) => f.rating === "unknown");
+  const what = service === "sonarr" ? ((better || files.length) > 1 ? "those episodes are" : "the episode is") : "the movie is";
+  const current = `the current file${files.length > 1 ? "s" : ""}`;
+  const kept = better && better < files.length ? `${better} of the ${files.length} current files` : current;
+  const keeps = better ? `${app} won't replace ${kept}: ${better > 1 ? "they're" : "it's"} rated better than the new pick.`
+    : unsure ? `${app} may keep ${current} if ${files.length > 1 ? "they're" : "it's"} rated better than the new pick.` : "";
   const item = ([title, sub]) => `<div class="title-s" style="word-break:break-word">${esc(title)}</div><div class="body-s">${esc(sub)}</div>`;
-  const button = (mode, variant, label) => `<mdui-button full-width variant="${variant}" data-m="${mode}" style="margin-top:8px">${label}</mdui-button>`;
+  const button = (mode, variant, label, danger) => `<mdui-button full-width variant="${variant}" data-m="${mode}" style="margin-top:8px${danger ? ";color:var(--error)" : ""}">${label}</mdui-button>`;
   return new Promise((resolve) => {
     let result = null;
     const sheet = openSheet(`
@@ -98,11 +120,14 @@ export function askReplace(service, { downloads, files }, r) {
       <div class="preview">${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<div class="body-s">and ${list.length - 3} more</div>` : ""}</div>
       <div class="section-title">New pick</div>
       <div class="preview">${item([r.title, `${r.quality?.quality?.name || "?"} · ${size(r.size)}`])}</div>
-      ${active ? `<p class="body-s">Replacing deletes the first download${s} and ${s ? "their" : "its"} data. If you download both, ${app} still keeps only one file: the last to finish replaces the other.</p>
+      ${active ? `<p class="body-s">Replacing deletes the first download${s} and ${s ? "their" : "its"} data. If you download both, ${app} keeps only one file: the better one, or the last to finish if they're rated the same.</p>
+        ${keeps ? `<p class="reasons">${keeps} To use the new pick, delete ${kept} first.</p>` : ""}
         ${others ? `<p class="reasons">Replacing also stops ${others} other episode${others > 1 ? "s" : ""} in the first download${s}.</p>` : ""}
         ${button("replace", "filled", `Replace the first download${s}`)}${button("add", "tonal", "Download both")}`
-      : `<p class="body-s">${app} replaces the current file${s} when the new release finishes downloading.</p>
-        ${button("replace", "filled", "Download and replace")}`}
+      : `<p class="body-s">${keeps || `${app} replaces ${current} when the new release finishes downloading.`}</p>
+        ${keeps ? `<p class="reasons">If you delete ${kept} now, ${what} unavailable until the download finishes.</p>` : ""}
+        ${better < files.length ? button("replace", "filled", "Download and replace") : ""}
+        ${keeps ? button("delete", "outlined", `Delete ${kept} and download`, true) : ""}`}
       ${button("", "text", "Cancel")}`, (el) => {
       el.onclick = (e) => {
         const b = e.target.closest("[data-m]"); if (!b || result) return;
@@ -137,6 +162,17 @@ async function listedDownload(service, s) {
     if (x) return { id: x.id, hash: s.hash };
   }
   throw new Error(`${appName(service)} doesn't list it. Check Activity`);
+}
+
+/** Call once the new release was sent. Returns the message to show. */
+export async function deleteFiles(service, picked) {
+  const path = service === "sonarr" ? "episodefile" : "moviefile";
+  const lower = picked.files.filter((f) => f.rating === "lower");
+  const files = lower.length ? lower : picked.files.filter((f) => f.rating === "unknown");
+  try { for (const f of files) await arr(service, "delete", `/api/v3/${path}/${f.id}`); }
+  catch (e) { throw new Error(`New release sent, but the current file wasn't deleted: ${text(e)}`); }
+  finally { rescanJellyfin(); }
+  return `Current file${files.length > 1 ? "s" : ""} deleted. The new release is downloading.`;
 }
 
 // Call once the new release was sent. Returns the message to show.
