@@ -134,15 +134,15 @@ async function loadQueueSection(el) {
     const pct = x.size ? Math.round((1 - x.sizeleft / x.size) * 100) : 0;
     const hash = (x.downloadId || "").toLowerCase();
     const state = STATES[x.trackedDownloadState] || STATES[x.status] || x.status || "";
+    const live = !problem && x.trackedDownloadState === "downloading" && hash;
     const tag = problem ? `<span class="tag warn">${esc(state || "Problem")}</span>`
-      : x.trackedDownloadState === "downloading" && hash ? `<span class="tag accent" data-hash="${hash}" data-short>${pct}%</span>`
       : `<span class="tag">${esc(state)}</span>`;
     return `<div class="row click" ${target({ cat: x.cat.id, id, season })} style="align-items:flex-start">
       ${posterImg(media)}
       <div class="grow"><div class="title-m ellipsis">${esc(media.title || x.title)}</div>
         <div class="body-s">${what}</div>
         <div class="body-s ellipsis" style="opacity:.8">${esc(x.title || "")}</div>
-        <div class="meta">${tag}</div>
+        ${live ? `<div data-live="${hash}"><div class="body-s" data-l>${pct}%</div><mdui-linear-progress data-p max="1" value="${pct / 100}"></mdui-linear-progress></div>` : `<div class="meta">${tag}</div>`}
         ${problem && msgs.length ? `<div class="reasons">${msgs.slice(0, 4).map(esc).join("<br>")}</div>` : ""}</div>
       <mdui-button-icon data-act="remove" data-svc="${x.cat.service}" data-id="${x.id}" data-problem="${problem ? 1 : 0}" data-title="${esc(x.title || "")}" aria-label="Remove">${icon("del")}</mdui-button-icon>
     </div>`;

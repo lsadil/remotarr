@@ -1,4 +1,5 @@
 import { $, $$ } from "./core.js";
+import { dlLine } from "./qbit.js";
 import { has, call, currentView } from "./state.js";
 
 export const qb = { rid: 0, t: {}, server: {}, err: null };
@@ -19,13 +20,18 @@ function updateLive() {
     const pct = Math.round(t.progress * 100);
     el.textContent = el.hasAttribute("data-short") ? `${pct}%` : t.progress >= 1 ? "Importing…" : `Downloading ${pct}%`;
   });
+  $$("[data-live]").forEach((el) => {
+    const t = qb.t[el.dataset.live]; if (!t) return;
+    $("[data-l]", el).textContent = t.progress >= 1 ? "Waiting to import" : dlLine(t);
+    $("[data-p]", el).value = t.progress;
+  });
 }
 const syncListeners = [];
 export const onSync = (fn) => syncListeners.push(fn);
 let ticking = false;
 export async function tick() {
   if (ticking || document.hidden || !has.qbit()) return;
-  if (currentView !== "downloads" && !$("[data-hash]")) return;
+  if (currentView !== "downloads" && !$("[data-hash], [data-live]")) return;
   ticking = true;
   await qbSync();
   ticking = false;
