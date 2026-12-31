@@ -43,8 +43,8 @@ export function openIntro() {
     },
 
     async search(c) {
-      const list = () => found?.length ? `<div class="list">${found.map((s, i) => `<label class="fs-row" data-i="${i}">
-          <mdui-checkbox checked data-pick="${i}"></mdui-checkbox><div class="grow"><div class="title-s">${esc(s.name)}</div><div class="body-s">${esc(s.url)}</div></div></label>`).join("")}</div>`
+      const list = () => found?.length ? `<div class="list">${found.map((s, i) => `<div class="fs-row" data-i="${i}">
+          <mdui-checkbox checked data-pick="${i}"></mdui-checkbox><div class="grow"><div class="title-s">${esc(s.name)}</div><div class="body-s">${esc(s.url)}</div></div></div>`).join("")}</div>`
         : `<p class="body-s">Nothing found. Make sure the phone is on the same Wi-Fi as your server, or enter its address below.</p>`;
       c.innerHTML = `<div class="intro"><div class="title-l">Find your servers</div>
         <div id="intro-found">${found ? list() : `<mdui-linear-progress></mdui-linear-progress><p class="body-s">Searching your network… about 10 seconds.</p>`}</div>
@@ -53,6 +53,8 @@ export function openIntro() {
         <div class="intro-actions"><mdui-button variant="filled" data-a="next" ${found?.length ? "" : "disabled"}>Continue</mdui-button>
           <mdui-button variant="text" data-a="again">Search again</mdui-button></div></div>`;
       c.onclick = (e) => {
+        const row = e.target.closest(".fs-row");
+        if (row) { const b = $("[data-pick]", row); b.checked = !b.checked; return; }
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "again") { found = null; go("search"); }
         if (a === "fill") {
