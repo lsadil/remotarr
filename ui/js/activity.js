@@ -1,4 +1,4 @@
-import { $, $$, icon, slotIcon, esc, size, posterImg, snack, fail, empty, showError, pager, paint, loading } from "./core.js";
+import { $, $$, icon, slotIcon, esc, plural, size, posterImg, snack, fail, empty, showError, pager, paint, loading } from "./core.js";
 import { arr, kinds } from "./state.js";
 import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
@@ -40,7 +40,7 @@ const time = (d) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute
 function statusTag(hasFile, dl, date) {
   if (hasFile) return `<span class="tag ok">Downloaded</span>`;
   if (dl) return `<span class="tag accent" data-hash="${dl.hash}" data-short>${Math.round(livePct(dl) * 100)}%</span>`;
-  if (new Date(date) <= new Date()) return `<span class="tag warn">Missing</span>`;
+  if (new Date(date) <= new Date()) return `<span class="tag miss">Missing</span>`;
   return `<span class="tag">${time(date)}</span>`;
 }
 
@@ -86,16 +86,20 @@ async function loadWanted(el) {
   const { err, ok } = settled(await Promise.allSettled(list.map((c) => c.wanted())));
   const groups = ok.map((g, i) => g && { ...g, cat: list[i] }).filter((g) => g?.items.length);
   if (!groups.length) { err ? showError(el, "check", err, () => loadWanted(el)) : paint(el, empty("check", "Nothing missing")); return; }
-  const search = (c, body) => `<mdui-button-icon data-act="search" data-svc="${c.service}" data-body="${esc(JSON.stringify(body))}" aria-label="Search">${icon("search")}</mdui-button-icon>`;
+  const search = (c, x) => `<mdui-button-icon data-act="search" data-svc="${c.service}" data-body="${esc(JSON.stringify(x.search))}" data-count="${x.count || 1}" data-title="${esc(x.title || "")}" aria-label="Search">${icon("search")}</mdui-button-icon>`;
   paint(el, `<mdui-button variant="tonal" data-act="search-all" style="margin:4px 0 8px">${slotIcon("search")}Search all missing</mdui-button>`
-    + groups.map((g) => `<div class="section-title">${g.label} (${g.total})</div>
-      <div class="list">${g.items.map((x) => row({ ...x, cat: g.cat.id }, "", search(g.cat, x.search))).join("")}</div>
-      ${g.total > g.items.length ? `<p class="hint">Showing the ${g.items.length} most recent</p>` : ""}`).join(""));
+    + groups.map((g) => `<div class="section-title">${plural(g.total, `missing ${g.cat.unit}`)}</div>
+      <div class="list">${g.items.map((x) => row({ ...x, cat: g.cat.id }, "", search(g.cat, x))).join("")}</div>
+      ${g.total > g.loaded ? `<p class="hint">Only the ${g.loaded} most recent are listed</p>` : ""}`).join(""));
 }
 
 async function activityAction(b) {
   try {
     if (b.dataset.act === "search") {
+      if (+b.dataset.count > 10) {
+        const r = await confirmDialog(`Search ${b.dataset.count} episodes?`, `Every tracker will be searched for each missing episode of ${esc(b.dataset.title)}. This can start many downloads.`, "Search");
+        if (!r.ok) return;
+      }
       await arr(b.dataset.svc, "post", "/api/v3/command", { body: JSON.parse(b.dataset.body) });
       b.disabled = true; snack("Searching");
     }
