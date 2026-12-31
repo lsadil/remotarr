@@ -3,6 +3,7 @@ import { rescanJellyfin, arr, has } from "./state.js";
 import { back, openPage, confirmDialog } from "./overlays.js";
 import { livePct } from "./live.js";
 import { openReleases } from "./releases.js";
+import { sentDownloads } from "./picks.js";
 export async function loadQueue(service) {
   try {
     const q = await arr(service, "get", "/api/v3/queue", { query: { pageSize: 200 } });
@@ -13,6 +14,8 @@ export async function loadQueue(service) {
       if (id != null && (!map[id] || e.p > map[id].p)) map[id] = e;
       if (r.episodeId != null) map["ep" + r.episodeId] = e;
     }
+    for (const s of await sentDownloads(service, q.records || []))
+      for (const k of [s.mediaId, ...s.episodeIds.map((id) => "ep" + id)]) map[k] ??= { p: 0, hash: s.hash };
     return map;
   } catch { return {}; }
 }

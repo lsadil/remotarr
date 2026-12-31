@@ -1,7 +1,7 @@
 import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
-import { findPicked, askReplace, removePicked } from "./picks.js";
+import { findPicked, askReplace, sendPick, removePicked } from "./picks.js";
 import { trackerName, trackersDown, retestTrackers, downText, stillDownText } from "./trackers.js";
 
 const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
@@ -127,7 +127,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
         const isFirst = !picked.downloads.length && !picked.files.length;
         const choice = isFirst ? null : await askReplace(service, picked, r);
         if (!isFirst && !choice) { b.disabled = false; return; }
-        await arr(service, "post", "/api/v3/release", { body: { guid: r.guid, indexerId: r.indexerId } });
+        await sendPick(service, picked, r);
         b.innerHTML = `${slotIcon("check")}Sent`;
         try {
           snack(isFirst ? "Sent to qBittorrent. It will appear in Jellyfin once downloaded."
