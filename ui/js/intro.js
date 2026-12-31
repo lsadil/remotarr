@@ -24,7 +24,7 @@ function finish(then) {
 }
 
 export function openIntro() {
-  let step = "welcome", found = null, page;
+  let step = "welcome", found = null, searches = 0, page;
   const go = (s) => { step = s; page.refresh(); page.el.scrollTop = 0; };
 
   const STEPS = {
@@ -72,10 +72,12 @@ export function openIntro() {
         }
       };
       if (found) return;
+      const search = ++searches, stale = () => found || search !== searches;
       try {
         const all = await invoke("discover");
+        if (stale()) return;
         found = all.filter((s, i) => all.findIndex((x) => x.service === s.service) === i);
-      } catch { found = []; }
+      } catch { if (stale()) return; found = []; }
       if (step === "search") go("search");
     },
 
