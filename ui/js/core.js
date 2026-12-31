@@ -95,8 +95,8 @@ export const fmtDate = (d) => d ? new Date(d).toLocaleDateString(undefined, { da
 export const ageText = (hours) => hours < 24 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} d`;
 export const isFuture = (d) => d && new Date(d) > new Date();
 
-export function snack(text, error = false) {
-  mdui.snackbar({ message: text, closeable: error, autoCloseDelay: error ? 6000 : 3000, messageLine: 2 });
+export function snack(text, error = false, action = null) {
+  mdui.snackbar({ message: text, closeable: error, autoCloseDelay: error || action ? 6000 : 3000, messageLine: 2, ...(action && { action: action.label, onActionClick: action.run }) });
 }
 export const fail = (e) => snack(String(e).replace(/^Error: /, ""), true);
 // reqwest errors carry the URL and every nested cause; keep who failed and the last reason

@@ -4,6 +4,7 @@ import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
 import { fetchHealth, openHealth } from "./health.js";
+import { isDismissed, onDismissChange } from "./dismissed.js";
 import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 const DAY = 86400000;
@@ -151,11 +152,17 @@ async function loadQueueSection(el) {
     + (rest.length ? `<div class="section-title">In progress (${rest.length})</div><div class="list">${rest.map(queueRow).join("")}</div>` : ""));
 }
 
+let health = null;
 async function loadHealth(el) {
-  const { issues, media } = await fetchHealth();
+  health = await fetchHealth();
+  drawHealth(el);
+}
+onDismissChange(() => health && drawHealth($("#act-health")));
+function drawHealth(el) {
+  const { media } = health, issues = health.issues.filter((x) => !isDismissed(x.keys));
   const errors = issues.filter((x) => x.type === "error").length, warnings = issues.length - errors;
   const count = (n, word) => (n ? `${n} ${word}${n > 1 ? "s" : ""}` : "");
-  const title = [count(errors, "error"), count(warnings, "warning")].filter(Boolean).join(", ") || "All good";
+  const title = [count(errors, "error"), count(warnings, "warning")].filter(Boolean).join(", ") || (health.issues.length ? "No new warnings" : "All good");
   paint(el, `<mdui-card variant="filled" clickable class="card switch-row"><span class="status-dot ${errors ? "bad" : warnings ? "warn" : "ok"}"></span>
     <div class="grow"><div class="title-s">${title}</div><div class="body-s">${media.length ? `${size(Math.min(...media.map((m) => m.free)))} free` : "Server health"}</div></div>${icon("next")}</mdui-card>`);
   el.onclick = openHealth;

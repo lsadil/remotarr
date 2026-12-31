@@ -89,6 +89,7 @@ mdui-dialog .dlg-body { color: var(--on-surface-variant); word-break: break-word
 .row.click { cursor: pointer; }
 .row.click:active { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 .row .grow { flex: 1; min-width: 0; }
+.row-action { flex: none; margin: -8px -8px -8px -12px; }
 .row .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .poster { width: 56px; aspect-ratio: 2/3; border-radius: var(--mdui-shape-corner-small); object-fit: cover; flex: none; background: var(--surface-container-highest); }
 .poster.lg { width: 112px; border-radius: var(--mdui-shape-corner-medium); }

@@ -1,8 +1,9 @@
-import { $, esc, size, ageText, snack, fail, empty, showError, slotIcon, load, save } from "./core.js";
+import { $, esc, size, ageText, snack, fail, empty, showError, icon, slotIcon, load, save } from "./core.js";
 import { settings, arr } from "./state.js";
 import { openPage } from "./overlays.js";
 import { findPicked, askReplace, sendPick, removePicked, deleteFiles } from "./picks.js";
 import { trackerName, trackersDown, retestTrackers, downText, stillDownText } from "./trackers.js";
+import { dismiss, isDismissed, trackerKey } from "./dismissed.js";
 
 const RESOLUTIONS = [["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["sd", "SD"], ["0", "Unknown quality"]];
 function resKey(r) {
@@ -32,7 +33,7 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     res: (r, v) => resKey(r) === v,
   };
   let hideRejected = false, sort = load("remotarr-rel-sort", "seeders");
-  let releases = null, down = null, retest = false;
+  let releases = null, down = null, retest = null;
   const matching = (skip) => releases.filter((r) => (!hideRejected || !r.rejected) &&
     Object.keys(test).every((k) => k === skip || !f[k] || test[k](r, f[k])));
   function chipRow(key, allLabel, options, alwaysShow = false) {
@@ -44,8 +45,12 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     const chip = (v, label, on) => `<mdui-chip class="chip" variant="filter" ${on ? "selected" : ""} data-k="${key}" data-v="${esc(v)}">${esc(label)}</mdui-chip>`;
     return `<div class="chips">${chip("", `${allLabel} (${base.length})`, !f[key])}${items.map(([v, label, n]) => chip(v, `${label} (${n})`, isOn(v))).join("")}</div>`;
   }
-  const downNote = () => (!down.length ? "" : releases.length
-    ? `<div class="switch-row"><span class="grow body-s">${esc(downText(down))}</span><mdui-button variant="text" data-retry>Try again</mdui-button></div>`
+  const keyOf = (d) => trackerKey(d.indexer.name);
+  // With no results, a tracker that's down may be the reason: name it even if dismissed
+  const noted = () => (releases.length ? down.filter((d) => !isDismissed([keyOf(d)])) : down);
+  const downNote = () => (!noted().length ? "" : releases.length
+    ? `<div class="switch-row"><span class="grow body-s">${esc(downText(noted()))}</span><mdui-button variant="text" data-retry>Try again</mdui-button>
+      <mdui-button-icon class="row-action" data-dismiss aria-label="Dismiss">${icon("close")}</mdui-button-icon></div>`
     : `<p class="body-s">${esc(downText(down))}</p>`);
   // Sonarr/Radarr report a tracker 5 s after it failed, so one that failed in this search shows up late
   const recheck = (c, search) => setTimeout(async () => {
@@ -54,19 +59,17 @@ export function openReleases(service, query, title, tracker = null, parentPage =
     down = [...down, ...late];
     $("[data-down]", c).innerHTML = downNote();
   }, 7000);
-  const retry = () => { releases = null; retest = true; page.refresh(); };
+  const retry = () => { retest = noted(); releases = null; page.refresh(); };
   const page = openPage(title, async (c) => {
     if (!releases) {
-      const wasDown = retest && down.length > 0;
+      const tested = retest || [];
+      retest = null;
       const progress = (text) => { c.innerHTML = `<mdui-linear-progress></mdui-linear-progress>
         <p class="body-s" style="text-align:center;margin-top:16px">${esc(text)}</p>`; };
-      if (retest) {
-        retest = false;
-        if (down.length) {
-          progress(`Checking ${down.map((d) => d.name).join(", ")}… this can take up to a minute.`);
-          down = await retestTrackers(service, down);
-        } else down = null;
-      }
+      if (tested.length) {
+        progress(`Checking ${tested.map((d) => d.name).join(", ")}… this can take up to a minute.`);
+        down = [...down.filter((d) => !tested.includes(d)), ...await retestTrackers(service, tested)];
+      } else down = null;
       progress("Searching every tracker… this can take up to a minute.");
       try {
         const found = await arr(service, "get", "/api/v3/release", { query });
@@ -76,7 +79,8 @@ export function openReleases(service, query, title, tracker = null, parentPage =
       catch (e) { showError(c, "search", e, () => page.refresh(), { settings: false }); return; }
       if (f.tracker && !releases.some((r) => test.tracker(r, f.tracker))) f.tracker = "";
       down = down.filter((d) => !releases.some((r) => r.indexer === d.indexer.name));
-      if (wasDown && down.length && c.isConnected) snack(stillDownText(down));
+      const still = down.filter((d) => tested.some((t) => t.name === d.name));
+      if (still.length && c.isConnected) snack(stillDownText(still));
       recheck(c, releases);
     }
     if (!releases.length) {
@@ -117,6 +121,12 @@ export function openReleases(service, query, title, tracker = null, parentPage =
         </div>`).join("") : empty("search", "No release for this filter")}`;
     c.onclick = async (e) => {
       if (e.target.closest("[data-retry]")) { retry(); return; }
+      if (e.target.closest("[data-dismiss]")) {
+        const drawNote = () => { const el = $("[data-down]", c); if (el) el.innerHTML = downNote(); };
+        dismiss(noted().map(keyOf), drawNote);
+        drawNote();
+        return;
+      }
       const chip = e.target.closest(".chip");
       if (chip) { f[chip.dataset.k] = chip.dataset.v; page.refresh(); return; }
       const b = e.target.closest("[data-i]"); if (!b) return;
