@@ -1,7 +1,7 @@
 import { invoke, $, $$, esc, slotIcon, icon } from "./core.js";
 import { settings, saveSettings, syncWatcher } from "./state.js";
 import { openPage, back } from "./overlays.js";
-import { applyServices } from "./nav.js";
+import { applyServices, showView } from "./nav.js";
 import { testConnections, openSettingsPage, keyFields, bindSignIn } from "./settings-page.js";
 import { clearLibCache } from "./library.js";
 
@@ -95,7 +95,7 @@ export function openIntro() {
       c.onclick = async (e) => {
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a === "back") return go("search");
-        if (a === "done") return finish();
+        if (a === "done") return finish(() => showView("library"));
         if (a !== "test") return;
         $$("[data-k]", c).forEach((i) => (settings[i.dataset.k] = i.value.trim()));
         saveSettings();
