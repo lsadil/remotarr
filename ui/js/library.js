@@ -10,6 +10,7 @@ let libKind = null;
 let queueMap = {};
 const fetchedAt = {};
 const loadAll = () => kinds().forEach((k) => loadLibrary(k));
+function reloadAll() { for (const k in fetchedAt) fetchedAt[k] = 0; loadAll(); }
 
 async function loadLibrary(kind = libKind) {
   if (!kinds().length) {
@@ -42,11 +43,19 @@ async function loadLibrary(kind = libKind) {
 const LIB_KEY = "remotarr-library";
 let libCache = load(LIB_KEY, {});
 const saveLibCache = () => save(LIB_KEY, libCache);
+export const libItem = (kind, id) => libCache[kind]?.items.find((i) => i.id === id);
+export async function libItems(kind, needed = []) {
+  if (!libCache[kind] || needed.some((id) => !libItem(kind, id))) {
+    fetchedAt[kind] = 0;
+    await loadLibrary(kind);
+  }
+  return libCache[kind]?.items || [];
+}
 export const clearLibCache = () => { libCache = {}; forget(LIB_KEY); };
 const slimItem = (i) => ({
   id: i.id, title: i.title, sortTitle: i.sortTitle, year: i.year, status: i.status, monitored: i.monitored,
   statistics: i.statistics && { episodeFileCount: i.statistics.episodeFileCount, episodeCount: i.statistics.episodeCount, sizeOnDisk: i.statistics.sizeOnDisk },
-  images: (i.images || []).filter((x) => x.coverType === "poster").map((x) => ({ coverType: x.coverType, remoteUrl: x.remoteUrl })),
+  images: (i.images || []).filter((x) => x.coverType === "poster" || x.coverType === "fanart").map((x) => ({ coverType: x.coverType, remoteUrl: x.remoteUrl })),
   hasFile: i.hasFile, sizeOnDisk: i.sizeOnDisk, movieFile: i.movieFile && { quality: i.movieFile.quality },
   digitalRelease: i.digitalRelease, physicalRelease: i.physicalRelease, inCinemas: i.inCinemas, added: i.added,
 });
@@ -95,7 +104,7 @@ function libRow(i, cat) {
     <div class="grow"><div class="title-m ellipsis">${esc(i.title)}</div>
       <div class="body-s">${dots(i.year, line)}</div>
       ${tags ? `<div class="meta">${tags}</div>` : ""}
-      <mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress></div>
+      ${pct > 0 && pct < 1 ? `<mdui-linear-progress value="${pct}" max="1"></mdui-linear-progress>` : ""}</div>
   </div>`;
 }
 
@@ -126,7 +135,7 @@ function libraryUseKinds(k) {
   renderTabs($("#lib-tabs"), k.map((id) => [id, category(id).label]), libKind);
   libTabs.set(libKind);
 }
-registerView("library", { title: "Library", show: loadAll, refresh: () => { for (const k in fetchedAt) fetchedAt[k] = 0; loadAll(); }, services: libraryUseKinds, scan: true, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
+registerView("library", { title: "Library", show: loadAll, refresh: reloadAll, services: libraryUseKinds, scan: true, search: true, filter: { open: openLibrarySheet, active: libFiltered } });
 export async function scanJellyfin(button) {
   button.disabled = true;
   try { await call("jellyfin_scan"); snack("Jellyfin is scanning"); return true; }
@@ -139,4 +148,4 @@ $("#lib-list").addEventListener("click", (e) => {
   const r = e.target.closest("[data-id]"); if (!r) return;
   category(r.closest("[data-pane]").dataset.pane).open(+r.dataset.id);
 });
-window.addEventListener("remotarr:library-changed", () => loadLibrary());
+window.addEventListener("remotarr:library-changed", reloadAll);
