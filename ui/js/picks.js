@@ -62,12 +62,13 @@ async function coveredEpisodes(query, r) {
 // Downloads in progress and files on disk for what release r contains
 export async function findPicked(service, query, r) {
   const queue = arr(service, "get", "/api/v3/queue", { query: { pageSize: 1000 } });
-  let mediaId, records, mine, files, media, ids = null;
+  let mediaId, records, mine, files, media, ids = null, missing = 0;
   if (service === "sonarr") {
     const [{ seriesId, covered }, q] = await Promise.all([coveredEpisodes(query, r), queue]);
     mediaId = seriesId;
     records = q.records || [];
     ids = new Set(covered.map((e) => e.id));
+    missing = covered.filter((e) => !e.hasFile).length;
     mine = records.filter((x) => x.seriesId === seriesId);
     files = [...new Map(covered.filter((e) => e.hasFile && e.episodeFile).map((e) => [e.episodeFile.id, e.episodeFile])).values()];
     if (files.length) media = await arr("sonarr", "get", `/api/v3/series/${seriesId}`).catch(() => null);
@@ -94,11 +95,11 @@ export async function findPicked(service, query, r) {
     const profile = media?.qualityProfileId ? await arr(service, "get", `/api/v3/qualityprofile/${media.qualityProfileId}`).catch(() => null) : null;
     files = files.map((f) => ({ ...f, rating: rating(profile, r, f) }));
   }
-  return { mediaId, episodeIds: ids ? [...ids] : [], files, downloads: [...byDownload.values()].filter((d) => d.hit) };
+  return { mediaId, episodeIds: ids ? [...ids] : [], missing, files, downloads: [...byDownload.values()].filter((d) => d.hit) };
 }
 
 // Resolves to "replace", "add", "delete" (the files on disk) or null (cancelled)
-export function askReplace(service, { downloads, files }, r) {
+export function askReplace(service, { downloads, files, missing }, r) {
   const app = appName(service), active = downloads.length > 0;
   const list = active
     ? downloads.map((d) => [d.title, d.size ? `Downloading · ${Math.round((1 - d.left / d.size) * 100)}%` : "Waiting"])
@@ -126,7 +127,7 @@ export function askReplace(service, { downloads, files }, r) {
         ${button("replace", "filled", `Replace the first download${s}`)}${button("add", "tonal", "Download both")}`
       : `<p class="body-s">${keeps || `${app} replaces ${current} when the new release finishes downloading.`}</p>
         ${keeps ? `<p class="reasons">If you delete ${kept} now, ${what} unavailable until the download finishes.</p>` : ""}
-        ${better < files.length ? button("replace", "filled", "Download and replace") : ""}
+        ${better < files.length || missing ? button("replace", "filled", better ? `Download, keep the better file${better > 1 ? "s" : ""}` : "Download and replace") : ""}
         ${keeps ? button("delete", "outlined", `Delete ${kept} and download`, true) : ""}`}
       ${button("", "text", "Cancel")}`, (el) => {
       el.onclick = (e) => {
@@ -177,7 +178,9 @@ export async function deleteFiles(service, picked) {
 
 // Call once the new release was sent. Returns the message to show.
 export async function removePicked(service, picked, r) {
-  if (!picked.downloads.length) return `Sent to qBittorrent. ${appName(service)} replaces the current file once it's downloaded.`;
+  if (!picked.downloads.length) return picked.files.some((f) => f.rating === "lower")
+    ? `Sent to qBittorrent. ${appName(service)} only keeps what's rated better than your files.`
+    : `Sent to qBittorrent. ${appName(service)} replaces the current file once it's downloaded.`;
   try {
     const hash = await grabbedHash(service, picked.mediaId, r.guid);
     let removed = 0;
