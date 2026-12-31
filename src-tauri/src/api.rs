@@ -259,6 +259,9 @@ async fn jellyfin(cfg: &Config, method: Method, path: &str) -> Result<reqwest::R
     if res.status() == StatusCode::UNAUTHORIZED {
         bail!("Jellyfin rejected the API key");
     }
+    if res.status() == StatusCode::FORBIDDEN {
+        bail!("this needs a Jellyfin admin account");
+    }
     Ok(res.error_for_status()?)
 }
 
@@ -283,7 +286,13 @@ fn key_after(text: &str, field: &str) -> Option<String> {
     (!key.is_empty()).then(|| key.to_string())
 }
 
-pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str, device: &str) -> Result<String> {
+#[derive(Debug, Serialize)]
+pub struct SignedIn {
+    pub key: String,
+    pub admin: bool,
+}
+
+pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str, device: &str) -> Result<SignedIn> {
     let b = base(url);
     if b.is_empty() {
         bail!("enter the address first");
@@ -292,7 +301,8 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str, device: &
         .cookie_store(true)
         .timeout(Duration::from_secs(20))
         .build()?;
-    match service {
+    let mut admin = true;
+    let key = match service {
         "sonarr" | "radarr" => {
             if !user.is_empty() {
                 let res = c
@@ -339,13 +349,15 @@ pub async fn sign_in(service: &str, url: &str, user: &str, pass: &str, device: &
                 bail!("wrong username or password");
             }
             let v: Value = res.error_for_status()?.json().await?;
+            admin = v.pointer("/User/Policy/IsAdministrator").and_then(Value::as_bool).unwrap_or(true);
             v.get("AccessToken")
                 .and_then(Value::as_str)
                 .map(str::to_string)
                 .context("Jellyfin returned no token")
         }
         _ => bail!("unknown service {service}"),
-    }
+    }?;
+    Ok(SignedIn { key, admin })
 }
 
 #[derive(Debug, Serialize)]

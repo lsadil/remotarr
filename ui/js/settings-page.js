@@ -42,11 +42,13 @@ export function bindSignIn(c, urlOf, done) {
     const id = go.dataset.getKey, box = $(`[data-signin="${id}"]`, c);
     go.disabled = true;
     try {
-      $(`[data-k="${id}Key"]`, c).value = await invoke("sign_in", { service: id, url: urlOf(id), username: $("[data-u]", box).value.trim(), password: $("[data-p]", box).value, device: deviceId() });
+      const { key, admin } = await invoke("sign_in", { service: id, url: urlOf(id), username: $("[data-u]", box).value.trim(), password: $("[data-p]", box).value, device: deviceId() });
+      $(`[data-k="${id}Key"]`, c).value = key;
       $("[data-p]", box).value = "";
       box.hidden = true;
       done(id);
-      snack("Signed in, key saved");
+      if (admin) snack("Signed in, key saved");
+      else snack("Signed in. Library scans and new-item notifications need a Jellyfin admin account.", true);
     } catch (err) { fail(err); }
     go.disabled = false;
   });
