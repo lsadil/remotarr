@@ -106,5 +106,5 @@ export function openIntro() {
       };
     },
   };
-  page = openPage("", (c) => STEPS[step](c));
+  page = openPage("", (c) => STEPS[step](c), "", { pull: false });
 }

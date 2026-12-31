@@ -10,7 +10,7 @@ window.addEventListener("popstate", () => {
 });
 export const back = () => new Promise((r) => { backWaiters.push(r); history.back(); });
 
-export function openPage(title, render, actions = "") {
+export function openPage(title, render, actions = "", { pull = true } = {}) {
   const el = document.createElement("section");
   el.className = "page";
   el.innerHTML = `<mdui-top-app-bar scroll-behavior="elevate"><mdui-button-icon data-a="back" aria-label="Back">${icon("back")}</mdui-button-icon>
@@ -21,7 +21,7 @@ export function openPage(title, render, actions = "") {
   const page = { el, page: true, refresh: () => render($(".content", el), page), close() { el.classList.remove("in"); setTimeout(() => { el.remove(); mdui.removeColorScheme(el); }, 260); } };
   pushOverlay(page);
   requestAnimationFrame(() => el.classList.add("in"));
-  pullToRefresh(el, () => el.scrollTop, () => page.refresh());
+  if (pull) pullToRefresh(el, () => el.scrollTop, () => page.refresh());
   page.refresh();
   return page;
 }
