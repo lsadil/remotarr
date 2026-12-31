@@ -1,4 +1,4 @@
-import { $, icon, hydrateIcons, esc, spinner, pullToRefresh } from "./core.js";
+import { $, $$, icon, hydrateIcons, esc, spinner, pullToRefresh } from "./core.js";
 
 export const stack = [];
 export function pushOverlay(entry) { stack.push(entry); history.pushState({ depth: stack.length }, ""); document.body.classList.toggle("page-open", stack.some((s) => s.page)); }
@@ -27,6 +27,8 @@ export function openPage(title, render, actions = "") {
 }
 
 export function openSheet(html, bind) {
+  // an older message would cover the sheet's bottom buttons
+  $$("mdui-snackbar").forEach((s) => (s.open = false));
   const scrim = document.createElement("div"); scrim.className = "scrim";
   const el = document.createElement("div"); el.className = "sheet";
   el.innerHTML = `<div class="handle"></div>${html}`;
