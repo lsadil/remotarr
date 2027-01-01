@@ -172,7 +172,7 @@ function seasonHtml(se, eps, q, open) {
       <div class="grow" data-a="toggle-season" data-season="${se.seasonNumber}">
         <div class="title-m">${name}</div>
         <div class="body-s">${st.episodeFileCount ?? 0}/${st.totalEpisodeCount ?? eps.length} episodes${st.sizeOnDisk ? ` · ${size(st.sizeOnDisk)}` : ""}</div></div>
-      <mdui-switch data-a="mon-season" data-season="${se.seasonNumber}" ${se.monitored ? "checked" : ""}></mdui-switch>
+      <span class="split"><mdui-switch data-a="mon-season" data-season="${se.seasonNumber}" ${se.monitored ? "checked" : ""}></mdui-switch></span>
       <mdui-button-icon class="chev" data-a="toggle-season" data-season="${se.seasonNumber}" aria-label="Episodes">${icon("expand")}</mdui-button-icon>
     </div>
     <div class="season-body">

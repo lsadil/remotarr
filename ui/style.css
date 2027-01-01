@@ -102,6 +102,8 @@ mdui-button.destructive { color: var(--error); }
 .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
 .switch-row { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
 .switch-row .grow { flex: 1; }
+.split { display: flex; align-items: center; gap: 16px; }
+.split::before { content: ""; width: 1px; height: 32px; background: var(--outline-variant); }
 
 .spinner { display: grid; place-items: center; padding: 32px 0; }
 @keyframes spin { to { transform: rotate(360deg); } }

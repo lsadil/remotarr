@@ -66,7 +66,7 @@ const storeServers = (c) => store(c, () => { syncWatcher(); clearLibCache(); cle
 
 function serversPage(c) {
   const row = (s) => `<mdui-list-item rounded data-svc="${s.id}">${s.name}<span slot="description" data-sum="${s.id}">${summary(s.id)}</span>
-    <mdui-switch slot="end-icon" data-on="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch></mdui-list-item>`;
+    <span slot="end-icon" class="split"><mdui-switch data-on="${s.id}" ${settings[s.id + "Enabled"] ? "checked" : ""}></mdui-switch></span></mdui-list-item>`;
   c.innerHTML = `
     ${fold("Find servers", "", `
       <mdui-segmented-button-group id="setup-mode" selects="single" value="auto" full-width required>
