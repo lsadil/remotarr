@@ -1,10 +1,11 @@
-import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, empty, showError, load, save, renderTabs, pager, paint } from "./core.js";
+import { $, $$, icon, slotIcon, esc, posterImg, snack, fail, spinner, loading, empty, showError, load, save, renderTabs, pager, paint } from "./core.js";
 import { settings, arr, cache, cached, kinds } from "./state.js";
 import { back, openSheet } from "./overlays.js";
 import { registerView } from "./nav.js";
-import { onSearch, openSearch } from "./search.js";
+import { onSearch } from "./search.js";
 import { trackerName } from "./trackers.js";
 import { category, addToArr } from "./categories.js";
+import { openUrl } from "./settings-page.js";
 let discKind = null;
 let discTracker = null;
 const results = {};
@@ -35,18 +36,17 @@ const suggested = {};
 async function discoverPrompt(kind = discKind) {
   if (!kind || results[kind]) return;
   const list = discTabs.page(kind), cat = category(kind);
-  if (!suggested[kind]) paint(list, `<div class="empty">${icon("search")}<div>Find a ${cat.noun} to add</div>
-    <mdui-button variant="tonal" data-a="open-search" style="margin-top:16px">${slotIcon("search")}Search</mdui-button></div>`);
-  if (!cat.suggest) return;
+  if (!suggested[kind]) loading(list);
   const groups = await cached("suggest-" + kind, cat.suggest).catch(() => []);
   if (results[kind]) return;
   if (!groups.length) {
-    if (suggested[kind]) { delete suggested[kind]; discoverPrompt(kind); }
+    delete suggested[kind];
+    paint(list, empty("search", `No suggestions right now. Use the search icon to find a ${cat.noun}.`));
     return;
   }
   suggested[kind] = groups.flatMap(([, l]) => l);
-  paint(list, `<mdui-button variant="tonal" full-width data-a="open-search">${slotIcon("search")}Search ${nouns()}</mdui-button>`
-    + groups.map(([title, l]) => `<div class="section-title">${title}</div><div class="lib-grid">${l.map((m) => tile(m, suggested[kind].indexOf(m))).join("")}</div>`).join(""));
+  paint(list, groups.map(([title, l]) => `<div class="section-title">${title}</div><div class="lib-grid">${l.map((m) => tile(m, suggested[kind].indexOf(m))).join("")}</div>`).join("")
+    + (cat.suggestSource ? `<p class="hint credit">Suggestions from <a href="${cat.suggestSource.url}">${cat.suggestSource.name}</a></p>` : ""));
 }
 const discTabs = pager($("#disc-tabs"), $("#disc-list"), (v) => { setDiscKind(v); loadTrackerChips(); });
 function discoverUseKinds(k) {
@@ -85,12 +85,20 @@ function drawResults(kind) {
     }).join("")}</div>`);
 }
 
-$("#disc-list").addEventListener("click", (e) => {
-  if (e.target.closest("[data-a=open-search]")) return openSearch();
+$("#disc-list").addEventListener("click", async (e) => {
+  const link = e.target.closest(".credit a");
+  if (link) { e.preventDefault(); return openUrl(link.href); }
   const r = e.target.closest("[data-i], [data-suggested]"); if (!r) return;
-  const kind = r.closest("[data-pane]").dataset.pane, item = r.dataset.i ? results[kind][+r.dataset.i] : suggested[kind][+r.dataset.suggested];
-  if (item.id > 0) return category(kind).open(item.id);
-  openAddSheet(kind, item);
+  const kind = r.closest("[data-pane]").dataset.pane, cat = category(kind);
+  let item = r.dataset.i ? results[kind][+r.dataset.i] : suggested[kind][+r.dataset.suggested];
+  if (item.id > 0) return cat.open(item.id);
+  if (r.classList.contains("busy")) return;
+  r.classList.add("busy");
+  try {
+    if (r.dataset.suggested && cat.resolve) item = await cat.resolve(item);
+    await openAddSheet(kind, item);
+  } catch (err) { fail(err); }
+  r.classList.remove("busy");
 });
 
 async function openAddSheet(kind, item) {

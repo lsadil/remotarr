@@ -3,6 +3,7 @@ import { arr, categories } from "./state.js";
 import { openSeries, openMovie } from "./media-pages.js";
 import { libItems } from "./library.js";
 import { openReleases } from "./releases.js";
+import { airingShows } from "./tvmaze.js";
 
 const missingOf = (i) => Math.max(0, (i.statistics?.episodeCount ?? 0) - (i.statistics?.episodeFileCount ?? 0));
 const released = (i) => !isFuture(i.digitalRelease || i.physicalRelease || i.inCinemas);
@@ -22,6 +23,17 @@ const CATEGORIES = [
     sorts: { missing: { label: "Missing episodes", asc: false, cmp: (a, b) => missingOf(a) - missingOf(b) } },
     badges: "Missing episodes and downloads",
     autoHint: "Best release from any tracker, now and for new episodes",
+    suggest: async () => {
+      const [shows, ...known] = await Promise.all([airingShows(), arr("sonarr", "get", "/api/v3/series"), arr("sonarr", "get", "/api/v3/importlistexclusion")]);
+      const skip = new Set(known.flat().map((s) => s.tvdbId)), list = shows.filter((s) => !skip.has(s.tvdbId)), now = list.slice(0, 18);
+      return [["Popular now", now], ["New shows", list.filter((s) => s.isNew && !now.includes(s)).slice(0, 9)]].filter(([, l]) => l.length);
+    },
+    suggestSource: { name: "TVmaze", url: "https://www.tvmaze.com" },
+    resolve: async (s) => {
+      const [found] = await arr("sonarr", "get", "/api/v3/series/lookup", { query: { term: `tvdb:${s.tvdbId}` } });
+      if (!found) throw new Error(`Sonarr can't find ${s.title}`);
+      return found;
+    },
     lookupLine: (r) => dots(r.year, esc(r.network || ""), plural(r.statistics?.seasonCount ?? r.seasons?.filter((s) => s.seasonNumber > 0).length ?? 0, "season")),
     addFields: `<mdui-select id="add-mon" variant="outlined" label="Monitor" value="latestSeason">${slotIcon("expand", "end-icon")}
       <mdui-menu-item value="all">All episodes</mdui-menu-item><mdui-menu-item value="future">Future episodes only</mdui-menu-item>
@@ -69,7 +81,6 @@ const CATEGORIES = [
     sorts: {},
     badges: "Downloads",
     autoHint: "Best release from any tracker, as soon as there is one",
-    // Sonarr has no equivalent
     suggest: async () => {
       const list = (await arr("radarr", "get", "/api/v3/importlist/movie", { query: { includeRecommendations: true, includeTrending: true, includePopular: true } }))
         .filter((m) => !m.isExisting && !m.isExcluded);

@@ -208,7 +208,7 @@ async function aboutPage(c) {
       ${link(REPO + "/issues", "Report a problem")}
       ${link(REPO + "/blob/main/LICENSE", "Licence: GNU GPL v3 or later")}
     </mdui-list>
-    <p class="hint">Built with Tauri and mdui. Posters and artwork come from TMDB and TheTVDB through Sonarr and Radarr. Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, Bazarr, TMDB or TheTVDB.</p>`;
+    <p class="hint">Built with Tauri and mdui. Posters and artwork come from TMDB and TheTVDB through Sonarr and Radarr, show suggestions from TVmaze (CC BY-SA). Remotarr is not affiliated with Sonarr, Radarr, qBittorrent, Jellyfin, Bazarr, TMDB, TheTVDB or TVmaze.</p>`;
   c.onclick = (e) => { const l = e.target.closest("[data-url]"); if (l) openUrl(l.dataset.url); };
 }
 

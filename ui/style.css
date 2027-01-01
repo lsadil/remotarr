@@ -83,7 +83,11 @@ mdui-button.destructive { color: var(--error); }
 .fold-body { display: none; padding: 0 16px 16px; }
 .fold.open > .fold-body { display: block; }
 .hint { font-size: var(--mdui-typescale-body-small-size); font-weight: var(--mdui-typescale-body-small-weight); letter-spacing: var(--mdui-typescale-body-small-tracking); color: var(--on-surface-variant); margin: 2px 16px 8px; }
+.credit { margin: 16px 0 8px; text-align: center; }
+.credit a { display: inline-block; padding: 12px 4px; color: var(--primary); }
+.busy { opacity: .5; }
 .section-title { font-size: var(--mdui-typescale-title-small-size); font-weight: var(--mdui-typescale-title-small-weight); letter-spacing: var(--mdui-typescale-title-small-tracking); color: var(--primary); margin: 24px 0 8px; }
+#disc-list .section-title:first-child { margin-top: 8px; }
 
 .list { display: flex; flex-direction: column; gap: 2px; }
 .row {
