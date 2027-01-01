@@ -1,8 +1,6 @@
 import { load, save, snack } from "./core.js";
 
 const KEY = "remotarr-dismissed";
-// A failing tracker drops out of the warnings between retries, up to a day apart.
-const FORGET_AFTER = 3 * 86400000;
 let dismissed = load(KEY, {});
 const hooks = [];
 export const onDismissChange = (fn) => hooks.push(fn);
@@ -18,14 +16,11 @@ export function dismiss(keys, onUndo) {
   const added = keys.filter((k) => !(k in dismissed));
   added.forEach((k) => (dismissed[k] = null));
   changed();
-  snack("Warning dismissed", false, { label: "Undo", run: () => { restore(added); onUndo(); } });
+  snack("Warning dismissed for good", false, { label: "Undo", run: () => { restore(added); onUndo(); } });
 }
-/** Forgets warnings that ended, so they show if they come back. `current`: the keys of every warning there is now. */
-export function forgetEnded(current) {
-  const before = JSON.stringify(dismissed), now = Date.now();
-  for (const [k, goneSince] of Object.entries(dismissed)) {
-    if (goneSince && now - goneSince > FORGET_AFTER) delete dismissed[k];
-    else dismissed[k] = current.includes(k) ? null : goneSince || now;
-  }
-  if (JSON.stringify(dismissed) !== before) save(KEY, dismissed);
-}
+/** The part of each warning that is (or isn't) dismissed: one can name several trackers, each dismissed on its own. */
+export const pickIssues = (issues, wanted) => issues.flatMap((x) => {
+  const keys = x.keys.filter((k) => k in dismissed === wanted);
+  if (keys.length === x.keys.length) return x.keys.length || !wanted ? [x] : [];
+  return keys.length ? [{ ...x, keys, message: x.message.replace(/: .+$/, () => `: ${keys.map((k) => k.slice(trackerKey("").length)).join(", ")}`) }] : [];
+});

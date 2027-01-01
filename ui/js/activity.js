@@ -4,7 +4,7 @@ import { category } from "./categories.js";
 import { confirmDialog } from "./overlays.js";
 import { registerView } from "./nav.js";
 import { fetchHealth, openHealth } from "./health.js";
-import { isDismissed, onDismissChange } from "./dismissed.js";
+import { pickIssues, onDismissChange } from "./dismissed.js";
 import { livePct } from "./live.js";
 import { loadQueue } from "./media-pages.js";
 const DAY = 86400000;
@@ -163,7 +163,7 @@ async function loadHealth(el) {
 }
 onDismissChange(() => health && drawHealth($("#act-health")));
 function drawHealth(el) {
-  const { media } = health, issues = health.issues.filter((x) => !isDismissed(x.keys));
+  const { media } = health, issues = pickIssues(health.issues, false);
   const errors = issues.filter((x) => x.type === "error").length, warnings = issues.length - errors;
   const count = (n, word) => (n ? `${n} ${word}${n > 1 ? "s" : ""}` : "");
   const title = [count(errors, "error"), count(warnings, "warning")].filter(Boolean).join(", ") || (health.issues.length ? "No new warnings" : "All good");
